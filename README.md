@@ -1,0 +1,200 @@
+# FrpMesh · 隧网集群控制面
+
+用于统一管理**第三方 frps / frpc 集群**的 Web 面板，支持直接 API 接入、批量纳管、批量运维编排与全链路网络拓扑可视化。
+
+采用 **Bun 全栈一体化架构**：前后端共用一个 `package.json`、一份 `bun.lock`；开发与生产都是**单进程、单端口**（默认 `8080`），后端 Express 同时提供 `/api/v1` 与托管前端页面。
+
+![Runtime](https://img.shields.io/badge/Bun-1.4+-fbf0df) ![Frontend](https://img.shields.io/badge/React-18-61dafb) ![Storage](https://img.shields.io/badge/Storage-SQLite(WAL)-044a64)
+
+---
+
+## 功能总览
+
+### 1. 第三方 frps / frpc 直接接入（混合接入模式）
+- **纯原生 API 直连（默认，无侵入）**：只需目标 frp 已开启 `webServer`（Dashboard / Admin），填写管理地址、用户名与密码即可，后端代为请求（不受浏览器跨域限制），支持 HTTPS 自签名跳过校验与请求超时。
+- **自动兼容 FRP 新旧接口**：
+  - 兼容旧版 `{ code: 200, msg: "..." }` 包装和新版直接返回 JSON / 文本。
+  - 兼容 `snake_case` 与 `camelCase` 字段、`v1` 代理按类型查询与 `v2` 分页接口。
+  - 兼容 `clientID` 客户端标识（FRP v0.67+）及客户端在线/协议信息。
+- **frps 原生侧能力**：服务运行参数、连接数、累计流量、代理列表与上下行流量、客户端列表（在线/离线/IP/主机名/版本/协议）、清理离线代理（`DELETE /api/proxies?status=offline`）。
+- **frpc 原生侧能力**：代理运行状态、读取/写入 `frpc.toml`、热加载（`/api/reload`）、优雅停止（`/api/stop`），以及 **Store 动态代理**（增/查/改/删 `/api/store/proxies`，无需重启）。
+- **可选 SSH 托管（补齐 frps 写能力）**：配置 SSH 主机、密码/私钥、配置路径、systemd 服务名后，可安全读取/修改 `frps.toml`、自动备份远端文件、重启 `frps` / `frpc` 服务。命令模板严格白名单校验，不做任意命令透传。
+
+### 2. 批量接入
+- **CSV / JSON 批量导入**：支持文件上传或直接粘贴，自动按名称创建不存在的集群，支持按 endpoint 或 `(集群, 名称)` upsert、并发预探测连通性、跳过不可达新节点；提供 CSV（带 Excel BOM）与 JSON 模板下载。
+- **从 frps 自动发现 frpc 并批量纳管**：输入地址模板（如 `http://{{clientIP}}:7400`，支持 `{{clientIP}}` / `{{hostname}}` / `{{clientID}}`），自动列出该 frps 上报的客户端、已纳管状态、隧道端口，勾选后填一组通用管理凭据即可批量接入。
+
+### 3. 批量运维编排（11 种动作）
+| 动作 | 适用对象 | 通道 | 风险 |
+| --- | --- | --- | --- |
+| `node.check` 连通巡检 | frps / frpc | API | 低 |
+| `node.sync` 状态与拓扑同步 | frps / frpc | API | 低 |
+| `frpc.reload` 热加载配置 | frpc | Admin API | 中 |
+| `frpc.stop` 优雅停止 frpc | frpc | Admin API | 高 |
+| `proxy.create` 批量下发 Store 代理 | frpc (Store) | Store API | 中 |
+| `proxy.update` 批量更新 Store 代理 | frpc (Store) | Store API | 中 |
+| `proxy.delete` 批量删除 Store 代理 | frpc (Store) | Store API | 高 |
+| `config.merge` TOML 片段深合并下发 | frps (SSH) / frpc (API) | TOML 合并 + 写配置 | 高 |
+| `config.replace` 整份 TOML 配置替换 | frps (SSH) / frpc (API) | 写前备份 | 高 |
+| `service.restart` 重启 systemd 服务 | 开启 SSH 的节点 | SSH | 高 |
+| `frps.clearOffline` 清理离线代理 | frps | API | 低 |
+
+批量引擎能力：
+- **能力预检（Preflight）**：提前标出因类型不符、Store 未开启、未配 SSH、TOML/模板语法错误而不可执行的目标及原因。
+- **Dry-run 预演**：不发送任何写请求，只返回每台目标实际渲染后的代理参数/配置补丁供确认。
+- **参数化模板**：名称支持 `{{nodeName}}`、`{{clientId}}`、`{{index}}`、`{{index0}}`，`remotePort` 支持按目标顺序递增（`portStep`），自动生成新版嵌套 `ProxyDefinition`。
+- **执行控制**：并发池（1–20）、超时、失败重试（0–2 次）、遇错即停、中途取消、失败项一键重试。
+- **备份与回滚**：每次写配置前落 SQLite 备份，节点详情可一键回滚；远端 SSH 写入同时生成 `.bak-<时间戳>` 文件。
+
+### 4. 网络拓扑图
+- 按集群泳道展示 **公网入口 → frps 服务端 → frpc 客户端 → 内网映射服务** 四层拓扑。
+- **未直管客户端自动补全**：即使只接入了 frps，也会通过 `/api/clients` 把该 frps 下连着的第三方 frpc 画到图上（标“未直管”），可在图上直接一键预填纳管。
+- 实时状态配色、流量速率标签、链路流动动画、链路聚焦（上下游高亮、其余淡出）、仅看异常、隐藏服务节点、搜索定位、拖拽自定义布局、MiniMap 与 **PNG 导出**。
+- 点击节点打开侧边 Inspector 查看隧道端口与状态，可直接热加载、清理离线代理、快速新增 Store 映射或打开完整节点详情。
+
+### 5. 运维安全与企业特性
+- 角色权限：`admin`（管理员）/ `operator`（运维）/ `viewer`（只读）。
+- 密码使用 `scrypt` 加盐哈希；登录令牌 HMAC-SHA256 签名；HttpOnly Cookie + SameSite + 自定义请求头 CSRF 校验，兼容 Bearer Token；登录失败限流。
+- 节点管理密码与 SSH 私钥均使用 **AES-256-GCM 加密落库**，API 响应只返回 `hasPassword` / `hasSshSecret`。
+- SSRF 防护：仅允许 HTTP/HTTPS，拦截云元数据地址 `169.254.169.254`，禁止跟随 HTTP 重定向，超时与响应体限制。
+- 后台定时采集（默认 15 秒）、SQLite 时序指标留存、离线/降级告警自动生成与恢复、告警确认、全量操作审计日志、SSE 实时推送。
+
+---
+
+## 快速开始（本地）
+
+环境要求：**Bun >= 1.2**（推荐 Bun 1.4+，直接使用 Bun 原生执行 TypeScript 与内置 `node:sqlite`，无需安装 Node、Go 或独立数据库）。
+
+```bash
+bun install
+bun run dev
+```
+
+- 打开 **`http://localhost:8080`** 即可（前端页面、Vite HMR 热更新、`/api/v1` 接口与 SSE 全部在同一个进程、同一个端口）。
+- Bun 会自动读取项目根目录的 `.env` 文件（可复制 `.env.example` 为 `.env` 修改配置）。
+
+本地首次启动默认账号：
+- 用户名：`admin`
+- 密码：`admin123`（可在启动前通过环境变量 `ADMIN_USER` / `ADMIN_PASSWORD` 指定，仅首次建库生效；登录后可在「系统设置 → 修改密码」修改）
+
+### 生产模式运行
+
+```bash
+bun run build      # 使用 Vite 构建前端到 dist/client
+bun run start      # 以 NODE_ENV=production 用 Bun 直接运行后端，同一进程托管前端与 API（端口 8080）
+```
+
+### 使用 Docker Compose
+
+```bash
+# 生产环境请先设置强密码与密钥（可写入 .env）
+# PANEL_SECRET=<至少 32 位随机字符串>
+# ADMIN_PASSWORD=<管理员强密码>
+docker compose up -d --build
+```
+
+访问 `http://localhost:8080`。SQLite 数据保存在 `frpmesh-data` 卷中。
+
+---
+
+## 第三方 frp 侧配置准备
+
+### frps（服务端）
+开启 Dashboard `webServer` 后即可被面板直接监控与发现客户端：
+
+```toml
+bindPort = 7000
+
+webServer.addr = "0.0.0.0"
+webServer.port = 7500
+webServer.user = "admin"
+webServer.password = "your-strong-dashboard-password"
+```
+
+若需要面板直接修改 `frps.toml` 或重启 frps，在「接入节点 → SSH 托管」中额外填写该主机的 SSH 连接信息、`configPath`（如 `/etc/frp/frps.toml`）与 `serviceName`（如 `frps`）。使用 `useSudo` 时请确保对应 SSH 用户已配置 `NOPASSWD` sudo。
+
+### frpc（客户端）
+开启 Admin `webServer`，强烈建议同时配置 `clientID` 与 `[store]`：
+
+```toml
+serverAddr = "your-frps.example.com"
+serverPort = 7000
+clientID = "shop-shanghai-01"
+
+webServer.addr = "0.0.0.0"   # 若仅本机管理可保持 127.0.0.1 并通过 SSH 隧道/映射暴露给面板
+webServer.port = 7400
+webServer.user = "admin"
+webServer.password = "your-strong-admin-password"
+
+[store]
+path = "./store.json"
+```
+
+> **安全提示**：不要将 7500 / 7400 直接暴露到公网。推荐使用内网地址、VPN、堡垒机或安全组 IP 白名单让面板后端访问。frpc 的 Store 仅在配置了 `store.path` 时可写；文件内静态代理请在「配置文件」或批量「合并 TOML」中修改后热加载。
+
+---
+
+## 批量导入字段说明
+
+CSV 表头（同时兼容部分中文别名）：
+
+```csv
+kind,name,endpoint,username,password,cluster,serverAddr,serverPort,clientId,tags,tlsSkipVerify,sshHost,sshPort,sshUser,sshPassword,configPath,serviceName
+frps,hk-frps-01,http://203.0.113.10:7500,admin,pass123,香港集群,,,,"海外,骨干",false,,,,,,
+frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,香港集群,hk-frps.example.com,7000,edge-01,"门店,Windows",false,,,,,,
+```
+
+也可直接导入仅含 `kind,name,endpoint,username,password,cluster` 的精简 CSV；frpc 建议补充 `serverAddr` / `serverPort` / `clientId` 以获得更准确的拓扑连线。
+
+---
+
+## 环境变量
+
+见 `.env.example`：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PORT` / `HOST` | `8080` / `0.0.0.0` | 服务监听地址 |
+| `PANEL_SECRET` | 自动生成并持久化到 `DATA_DIR/.panel-key` | 会话签名密钥；生产建议显式设置 |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / `admin123` | 首次初始化管理员账号 |
+| `DATA_DIR` / `DB_PATH` | `./data` | SQLite 数据库与密钥目录 |
+| `POLL_INTERVAL_SEC` | `15` | 默认采集周期（秒），运行中可在设置页修改 |
+| `METRICS_RETENTION_HOURS` | `72` | 时序样本保留小时数 |
+| `SEED_DEMO` | `true` | 首次启动是否写入演示沙箱 |
+
+---
+
+## 演示沙箱说明
+
+默认首次启动写入 3 个集群（华东核心生产、华南边缘接入、海外加速骨干）、4 个 frps、18 个纳管 frpc，并在 frps 客户端上报中附带若干“未直管”客户端：
+
+- 所有演示节点 endpoint 形如 `demo://...` 并带 `演示沙箱` 标识，**绝不发出外部网络请求**。
+- 演示节点有持续变化的上下行流量与连接数、历史 6 小时指标曲线、离线/降级样本、Store 动态增删改、TOML 读写备份、批量任务执行，均可在沙箱中真实操作并看到状态变化。
+- 在「系统设置 → 演示沙箱管理」中可一键重置演示状态或移除全部演示节点；也可设置 `SEED_DEMO=false` 关闭初始演示数据。
+
+---
+
+## 测试与验证
+
+```bash
+bun run typecheck   # 前后端 TypeScript 类型检查
+bun run test        # bun test：单元与 API 集成测试（内置本地 mock 第三方 frps/frpc，无需真实 frp 二进制）
+bun run build       # 前端生产构建
+bun run verify      # 以上全部依次执行
+
+# 针对运行中的服务做冒烟测试
+bun run smoke
+```
+
+## 目录结构（单包全栈）
+
+```text
+shared/             前后端共享 DTO 类型
+server/             Express 后端：认证、SQLite、FRP 适配器、SSH、批量引擎、拓扑、监控与静态托管
+src/                React 前端：总览、拓扑、节点、批量中心、审计、设置
+scripts/dev.ts      一体化开发入口（单进程单端口挂载 Express API + Vite middlewareMode HMR）
+scripts/smoke.mjs   针对运行服务的端到端冒烟测试
+docs/               设计文档、实施计划与前后端 API 契约
+Dockerfile          基于 oven/bun 的全栈一体化镜像构建
+docker-compose.yml  一键容器编排
+```

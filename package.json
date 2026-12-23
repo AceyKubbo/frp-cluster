@@ -1,0 +1,49 @@
+{
+  "name": "frpmesh-cluster-panel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FrpMesh - 第三方 FRP 集群管理、批量运维与网络拓扑面板",
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.2.0"
+  },
+  "scripts": {
+    "dev": "NODE_ENV=development bun scripts/dev.ts",
+    "dev:api": "NODE_ENV=development bun --watch server/index.ts",
+    "build": "vite build",
+    "start": "NODE_ENV=production bun server/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
+    "test": "bun test tests",
+    "smoke": "bun scripts/smoke.mjs",
+    "verify": "bun run typecheck && bun run test && bun run build"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^1.1.8",
+    "@iarna/toml": "^2.2.5",
+    "@xyflow/react": "^12.9.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "html-to-image": "^1.11.11",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.1.1",
+    "recharts": "^2.15.0",
+    "ssh2": "^1.16.0",
+    "undici": "^7.1.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.5",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/ssh2": "^1.15.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

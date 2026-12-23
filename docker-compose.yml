@@ -1,0 +1,24 @@
+services:
+  frpmesh:
+    build: .
+    container_name: frpmesh-panel
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      PANEL_SECRET: ${PANEL_SECRET:-please-change-this-secret-in-production}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      POLL_INTERVAL_SEC: ${POLL_INTERVAL_SEC:-15}
+    volumes:
+      - frpmesh-data:/app/data
+    # 如第三方 frps/frpc 管理端在宿主机或内网：
+    # Linux 下可通过 host.docker.internal 访问宿主机
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  frpmesh-data:

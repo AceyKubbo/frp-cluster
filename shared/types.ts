@@ -1,0 +1,455 @@
+export type NodeKind = 'frps' | 'frpc';
+export type NodeStatus = 'online' | 'offline' | 'degraded' | 'unknown';
+export type Role = 'admin' | 'operator' | 'viewer';
+
+export interface UserDto {
+  id: string;
+  username: string;
+  displayName: string;
+  role: Role;
+  createdAt?: string;
+  lastLoginAt?: string;
+}
+
+export interface NodeCapabilities {
+  api: boolean;
+  store: boolean;
+  ssh: boolean;
+  configRead: boolean;
+  configWrite: boolean;
+  restart: boolean;
+  clearOffline: boolean;
+}
+
+export interface NodeSummary {
+  curConns: number;
+  clientCount: number;
+  onlineClientCount: number;
+  proxyOnline: number;
+  proxyTotal: number;
+  trafficIn: number;
+  trafficOut: number;
+  todayTrafficIn: number;
+  todayTrafficOut: number;
+  rateIn: number;
+  rateOut: number;
+}
+
+export interface ClusterDto {
+  id: string;
+  name: string;
+  code: string;
+  environment: 'production' | 'staging' | 'edge' | string;
+  region: string;
+  description: string;
+  color: string;
+  tags: string[];
+  isDemo: boolean;
+  nodeCount: number;
+  onlineCount: number;
+  frpsCount: number;
+  frpcCount: number;
+  createdAt: string;
+}
+
+export interface NodeDto {
+  id: string;
+  clusterId: string;
+  clusterName: string;
+  clusterColor?: string;
+  kind: NodeKind;
+  name: string;
+  endpoint: string;
+  username: string;
+  hasPassword: boolean;
+  tlsSkipVerify: boolean;
+  timeoutMs: number;
+  serverAddr: string;
+  serverPort: number | null;
+  clientId: string;
+  upstreamNodeId: string | null;
+  tags: string[];
+  isDemo: boolean;
+  sshEnabled: boolean;
+  sshHost: string;
+  sshPort: number;
+  sshUser: string;
+  sshAuthType: 'password' | 'key';
+  hasSshSecret: boolean;
+  configPath: string;
+  serviceName: string;
+  useSudo: boolean;
+  status: NodeStatus;
+  latencyMs: number | null;
+  version: string;
+  lastSeenAt: string | null;
+  checkedAt: string | null;
+  error: string;
+  capabilities: NodeCapabilities;
+  summary: NodeSummary;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SshFieldsInput {
+  sshEnabled?: boolean;
+  sshHost?: string;
+  sshPort?: number;
+  sshUser?: string;
+  sshPassword?: string;
+  sshPrivateKey?: string;
+  sshAuthType?: 'password' | 'key';
+  configPath?: string;
+  serviceName?: string;
+  useSudo?: boolean;
+}
+
+export interface NodeUpsertInput extends SshFieldsInput {
+  clusterId: string;
+  kind: NodeKind;
+  name: string;
+  endpoint: string;
+  username?: string;
+  password?: string;
+  tlsSkipVerify?: boolean;
+  timeoutMs?: number;
+  serverAddr?: string;
+  serverPort?: number | null;
+  clientId?: string;
+  upstreamNodeId?: string | null;
+  tags?: string[];
+}
+
+export interface ProxyDto {
+  name: string;
+  type: string;
+  status: string;
+  localAddr: string;
+  remoteAddr: string;
+  localIP?: string;
+  localPort?: number;
+  remotePort?: number;
+  customDomains?: string[];
+  subdomain?: string;
+  plugin?: string;
+  source?: 'store' | 'file' | 'server' | string;
+  curConns: number;
+  todayTrafficIn: number;
+  todayTrafficOut: number;
+  err?: string;
+  clientId?: string;
+  user?: string;
+  lastStartTime?: string;
+  lastCloseTime?: string;
+  raw?: Record<string, unknown>;
+}
+
+export interface ClientInfoDto {
+  key: string;
+  clientID: string;
+  user: string;
+  runID: string;
+  hostname: string;
+  clientIP: string;
+  version: string;
+  wireProtocol: string;
+  online: boolean;
+  firstConnectedAt?: number;
+  lastConnectedAt?: number;
+  disconnectedAt?: number;
+  managedNodeId?: string;
+  managedNodeName?: string;
+}
+
+export interface NodeDetailDto {
+  node: NodeDto;
+  serverInfo: Record<string, unknown> | null;
+  proxies: ProxyDto[];
+  clients: ClientInfoDto[];
+  storeProxies: Record<string, unknown>[];
+  capabilities: NodeCapabilities;
+  configAvailable: boolean;
+  checkedAt: string;
+}
+
+export interface MetricPoint {
+  ts: string;
+  trafficIn: number;
+  trafficOut: number;
+  rateIn: number;
+  rateOut: number;
+  curConns: number;
+  clientCount: number;
+  proxyOnline: number;
+  proxyTotal: number;
+}
+
+export interface DiscoveredClient {
+  client: ClientInfoDto;
+  suggestedEndpoint: string;
+  proxyCount: number;
+  remotePorts: number[];
+  managedNodeId?: string;
+  managedNodeName?: string;
+}
+
+export interface ImportResultItem {
+  index: number;
+  name: string;
+  status: 'created' | 'updated' | 'failed';
+  nodeId?: string;
+  error?: string;
+  latencyMs?: number;
+}
+
+export interface ImportResult {
+  total: number;
+  created: number;
+  updated: number;
+  failed: number;
+  results: ImportResultItem[];
+}
+
+export interface TopologyLane {
+  id: string;
+  clusterId: string;
+  title: string;
+  subtitle: string;
+  environment: string;
+  color: string;
+  nodeCount: number;
+  unhealthyCount: number;
+}
+
+export interface TopologyNode {
+  id: string;
+  kind: 'entry' | 'frps' | 'frpc' | 'service';
+  laneId: string;
+  clusterId: string;
+  label: string;
+  sublabel: string;
+  status: NodeStatus;
+  managed: boolean;
+  refId?: string;
+  badges: string[];
+  ports: number[];
+  metrics: {
+    rateIn?: number;
+    rateOut?: number;
+    curConns?: number;
+    proxyOnline?: number;
+    proxyTotal?: number;
+    clientCount?: number;
+  };
+  proxies?: ProxyDto[];
+  metadata?: Record<string, string | number | boolean | null>;
+}
+
+export interface TopologyEdge {
+  id: string;
+  source: string;
+  target: string;
+  label: string;
+  status: NodeStatus;
+  proxyType?: string;
+  rate?: number;
+}
+
+export interface TopologyGraph {
+  generatedAt: string;
+  lanes: TopologyLane[];
+  nodes: TopologyNode[];
+  edges: TopologyEdge[];
+  summary: {
+    clusters: number;
+    frps: number;
+    frpc: number;
+    discoveredOnly: number;
+    tunnels: number;
+    unhealthy: number;
+  };
+}
+
+export type BatchAction =
+  | 'node.check'
+  | 'node.sync'
+  | 'frpc.reload'
+  | 'frpc.stop'
+  | 'proxy.create'
+  | 'proxy.update'
+  | 'proxy.delete'
+  | 'config.merge'
+  | 'config.replace'
+  | 'service.restart'
+  | 'frps.clearOffline';
+
+export type BatchJobStatus = 'queued' | 'running' | 'completed' | 'partial' | 'failed' | 'cancelled' | 'dry_run';
+export type BatchItemStatus = 'pending' | 'running' | 'success' | 'failed' | 'skipped' | 'cancelled';
+
+export interface BatchOptions {
+  concurrency: number;
+  stopOnError: boolean;
+  timeoutMs: number;
+  dryRun: boolean;
+  retryCount: number;
+}
+
+export interface BatchSelector {
+  clusterIds?: string[];
+  kinds?: NodeKind[];
+  status?: NodeStatus[];
+  tags?: string[];
+}
+
+export interface BatchCreateInput {
+  name?: string;
+  action: BatchAction;
+  targetIds?: string[];
+  selector?: BatchSelector;
+  params?: Record<string, unknown>;
+  options?: Partial<BatchOptions>;
+}
+
+export interface PreflightItem {
+  nodeId: string;
+  nodeName: string;
+  kind: NodeKind;
+  eligible: boolean;
+  reason?: string;
+  resolvedParams?: Record<string, unknown>;
+}
+
+export interface PreflightResult {
+  total: number;
+  eligible: number;
+  skipped: number;
+  items: PreflightItem[];
+}
+
+export interface BatchJobDto {
+  id: string;
+  name: string;
+  action: BatchAction;
+  status: BatchJobStatus;
+  total: number;
+  completed: number;
+  succeeded: number;
+  failed: number;
+  skipped: number;
+  running: number;
+  progress: number;
+  options: BatchOptions;
+  params: Record<string, unknown>;
+  createdBy: string;
+  createdAt: string;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  parentJobId?: string | null;
+}
+
+export interface BatchJobItemDto {
+  id: string;
+  jobId: string;
+  nodeId: string;
+  nodeName: string;
+  kind: NodeKind;
+  status: BatchItemStatus;
+  attempt: number;
+  durationMs?: number | null;
+  message?: string;
+  output?: string;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  backupId?: string | null;
+}
+
+export interface BatchActionMeta {
+  action: BatchAction;
+  label: string;
+  group: string;
+  description: string;
+  kinds: NodeKind[];
+  risk: 'low' | 'medium' | 'high';
+  defaultParams: Record<string, unknown>;
+}
+
+export interface AuditLogDto {
+  id: string;
+  userId?: string | null;
+  username: string;
+  action: string;
+  resourceType: string;
+  resourceId?: string | null;
+  targetName?: string;
+  status: 'success' | 'failed' | 'info';
+  detail?: string;
+  ip?: string;
+  createdAt: string;
+}
+
+export interface AlertDto {
+  id: string;
+  nodeId?: string | null;
+  nodeName?: string;
+  severity: 'critical' | 'warning' | 'info';
+  title: string;
+  message: string;
+  status: 'active' | 'acked' | 'resolved';
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt?: string | null;
+}
+
+export interface ClusterHealthDto {
+  cluster: ClusterDto;
+  rateIn: number;
+  rateOut: number;
+  proxyOnline: number;
+  proxyTotal: number;
+  healthScore: number;
+}
+
+export interface OverviewDto {
+  generatedAt: string;
+  kpis: {
+    totalNodes: number;
+    onlineNodes: number;
+    offlineNodes: number;
+    degradedNodes: number;
+    frpsCount: number;
+    frpcCount: number;
+    onlineProxies: number;
+    totalProxies: number;
+    onlineClients: number;
+    totalClients: number;
+    activeConns: number;
+    rateIn: number;
+    rateOut: number;
+    totalTrafficIn: number;
+    totalTrafficOut: number;
+    activeJobs: number;
+    activeAlerts: number;
+  };
+  clusters: ClusterHealthDto[];
+  alerts: AlertDto[];
+  recentJobs: BatchJobDto[];
+  protocolDistribution: Record<string, number>;
+  versionDistribution: Record<string, number>;
+  chart: MetricPoint[];
+}
+
+export interface SettingsDto {
+  pollIntervalSec: number;
+  metricsRetentionHours: number;
+  allowSelfSigned: boolean;
+  demoEnabled: boolean;
+}
+
+export interface ConfigBackupDto {
+  id: string;
+  nodeId: string;
+  nodeName: string;
+  note: string;
+  size: number;
+  createdAt: string;
+}
