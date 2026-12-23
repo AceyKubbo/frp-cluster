@@ -198,7 +198,7 @@ export function BatchJobDetailDrawer({
                 type="button"
                 className="btn btn-ghost btn-sm"
                 title="导出结果 JSON"
-                onClick={() => downloadBlob(`frpmesh-job-${job.id.slice(0, 8)}.json`, JSON.stringify({ job, items }, null, 2), 'application/json;charset=utf-8')}
+                onClick={() => downloadBlob(`frpcluster-job-${job.id.slice(0, 8)}.json`, JSON.stringify({ job, items }, null, 2), 'application/json;charset=utf-8')}
               >
                 <Download size={14} />
               </button>

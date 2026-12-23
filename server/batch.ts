@@ -605,7 +605,7 @@ export class BatchRunner {
       this.startTimers.delete(timer);
       const p = this.runJob(id)
         .catch((err) => {
-          console.error(`[FrpMesh] 批量任务 ${id} 执行异常:`, err);
+          console.error(`[frpCluster] 批量任务 ${id} 执行异常:`, err);
         })
         .finally(() => {
           this.runningPromises.delete(id);

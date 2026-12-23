@@ -3,10 +3,10 @@ import type { Node } from '@xyflow/react';
 import type { TopologyGraph, TopologyNode, TopologyEdge, TopologyLane } from '../../../shared/types';
 
 export const NODE_DIM: Record<TopologyNode['kind'], { width: number; height: number }> = {
-  entry: { width: 196, height: 78 },
-  frps: { width: 236, height: 108 },
-  frpc: { width: 222, height: 98 },
-  service: { width: 208, height: 82 },
+  entry: { width: 212, height: 88 },
+  frps: { width: 252, height: 120 },
+  frpc: { width: 238, height: 110 },
+  service: { width: 224, height: 92 },
 };
 
 export interface LayoutOptions {

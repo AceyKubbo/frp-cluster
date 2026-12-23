@@ -289,6 +289,7 @@ export function SettingsPage() {
             </div>
             {!isAdmin && <Badge variant="outline">只读</Badge>}
           </div>
+          <div className="card-body">
           {settingsLoading ? (
             <SkeletonRows rows={4} height={40} />
           ) : (
@@ -324,6 +325,7 @@ export function SettingsPage() {
               </div>
             </>
           )}
+          </div>
         </div>
 
         {/* 2. Demo sandbox */}
@@ -335,6 +337,7 @@ export function SettingsPage() {
             </div>
             <Badge variant="blue">内置模拟器</Badge>
           </div>
+          <div className="card-body">
           <p className="text-sm text-secondary" style={{ lineHeight: 1.7 }}>
             控制面内置多集群模拟拓扑与可写 Store / 配置模拟器，无需任何真实机器即可完整体验拓扑发现、批量编排、配置备份回滚与告警恢复流程。
           </p>
@@ -368,6 +371,7 @@ export function SettingsPage() {
             <span className="text-xs text-muted">准备接入真实第三方集群？先清除演示数据让拓扑更清爽。</span>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/nodes')}>批量接入真实节点 →</button>
           </div>
+          </div>
         </div>
 
         {/* 3. Guide card */}
@@ -388,6 +392,7 @@ export function SettingsPage() {
             />
           </div>
 
+          <div className="card-body">
           <div className="steps-strip mb-14">
             <div className="step-strip-item"><span className="step-strip-num mono">1</span> 远端开启 webServer 并设置账密</div>
             <div className="step-strip-item"><span className="step-strip-num mono">2</span> 点击「接入节点」填写管理地址</div>
@@ -429,6 +434,7 @@ export function SettingsPage() {
               </div>
             </div>
           )}
+          </div>
         </div>
 
         {/* 4. Change own password + role card */}
@@ -441,6 +447,7 @@ export function SettingsPage() {
             <Badge variant={user?.role === 'admin' ? 'amber' : user?.role === 'operator' ? 'teal' : 'neutral'}>{roleLabel(user?.role)}</Badge>
           </div>
 
+          <div className="card-body">
           <div className="role-desc-box mb-14">
             <ShieldCheck size={15} className="text-teal" />
             <span className="text-xs text-secondary">
@@ -467,6 +474,7 @@ export function SettingsPage() {
               {pwdSaving ? <Spinner size={13} /> : <KeyRound size={13} />} 更新密码
             </button>
           </form>
+          </div>
         </div>
       </div>
 
@@ -481,6 +489,7 @@ export function SettingsPage() {
             <Badge variant="outline">{users.length} 个账号</Badge>
           </div>
 
+          <div className="card-body">
           <form className="new-user-row" onSubmit={createUser}>
             <input className="input input-sm" placeholder="登录用户名" value={newUser.username} onChange={(e) => setNewUser((p) => ({ ...p, username: e.target.value }))} />
             <input className="input input-sm" placeholder="显示姓名" value={newUser.displayName} onChange={(e) => setNewUser((p) => ({ ...p, displayName: e.target.value }))} />
@@ -538,13 +547,14 @@ export function SettingsPage() {
               </table>
             </div>
           )}
+          </div>
         </div>
       )}
 
       <div className="about-bar">
         <div className="flex items-center gap-10">
           <ShieldCheck size={15} className="text-teal" />
-          <span className="mono text-xs">FrpMesh v1.0.0</span>
+          <span className="mono text-xs">frpCluster v1.0.0</span>
           <span className="text-muted">·</span>
           <span className="text-xs text-secondary">SQLite WAL 持久化</span>
           <span className="text-muted">·</span>

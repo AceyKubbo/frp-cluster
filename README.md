@@ -1,4 +1,4 @@
-# FrpMesh · 隧网集群控制面
+# frpCluster · 集群控制面板
 
 用于统一管理**第三方 frps / frpc 集群**的 Web 面板，支持直接 API 接入、批量纳管、批量运维编排与全链路网络拓扑可视化。
 
@@ -93,7 +93,7 @@ bun run start      # 以 NODE_ENV=production 用 Bun 直接运行后端，同一
 docker compose up -d --build
 ```
 
-访问 `http://localhost:18765`。SQLite 数据保存在 `frpmesh-data` 卷中。
+访问 `http://localhost:18765`。SQLite 数据保存在 `frpcluster-data` 卷中。
 
 ---
 

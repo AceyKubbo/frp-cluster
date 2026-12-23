@@ -283,7 +283,7 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
   const frpcPort = await listenServer(frpcSrv);
   const httpsPort = await listenServer(httpsFrpcSrv);
 
-  const tmp = makeTempDir('frpmesh-test-api-');
+  const tmp = makeTempDir('frpcluster-test-api-');
   const handle: AppHandle = createApp({
     dbPath: path.join(tmp, 'app.db'),
     dataDir: tmp,
@@ -622,7 +622,7 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
 });
 
 test('演示沙箱：种子数据、Store 开启分布与拓扑发现客户端数量合理', async () => {
-  const tmp = makeTempDir('frpmesh-test-demo-');
+  const tmp = makeTempDir('frpcluster-test-demo-');
   const handle = createApp({ dbPath: path.join(tmp, 'd.db'), dataDir: tmp, seedDemo: true, startMonitor: false, adminPassword: 'TestAdminPass1' });
   try {
     const { listNodeDtos } = await import('../server/db');

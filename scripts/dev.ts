@@ -1,5 +1,5 @@
 /**
- * FrpMesh 一体化开发服务器（Bun 单进程、单端口）
+ * frpCluster 一体化开发服务器（Bun 单进程、单端口）
  * - /api 请求（含 SSE /api/v1/events）交给 Express 后端
  * - 其余页面与模块请求交给 Vite middlewareMode（保留 React HMR 热更新）
  *
@@ -52,22 +52,22 @@ async function loadBackendModule(): Promise<AppModule> {
     } catch (err) {
       const message = describeError(err);
       if (noWait) {
-        console.error(`[FrpMesh] 后端启动失败：${message}`);
-        console.error('[FrpMesh] 请确认后端代码已完整生成（server/app.ts 存在且依赖完整），或使用 --timeout 调整等待时间。');
+        console.error(`[frpCluster] 后端启动失败：${message}`);
+        console.error('[frpCluster] 请确认后端代码已完整生成（server/app.ts 存在且依赖完整），或使用 --timeout 调整等待时间。');
         process.exit(1);
       }
 
       attempt += 1;
       if (message !== lastMessage || attempt % 20 === 0) {
         const waitedSec = Math.round((Date.now() - startedAt) / 1000);
-        console.log(`[FrpMesh] 等待后端入口就绪：${message}（已等待 ${waitedSec}s，文件生成后将自动启动，无需重跑）`);
+        console.log(`[frpCluster] 等待后端入口就绪：${message}（已等待 ${waitedSec}s，文件生成后将自动启动，无需重跑）`);
         lastMessage = message;
       }
 
       if (Date.now() - startedAt > maxWaitMs) {
-        console.error(`[FrpMesh] 等待后端入口超时（${Math.round(maxWaitMs / 1000)} 秒）：${message}`);
+        console.error(`[frpCluster] 等待后端入口超时（${Math.round(maxWaitMs / 1000)} 秒）：${message}`);
         if (!fs.existsSync(indexEntry)) {
-          console.error('[FrpMesh] 当前 server/index.ts 也不存在，请确认在完整的项目根目录执行命令。');
+          console.error('[frpCluster] 当前 server/index.ts 也不存在，请确认在完整的项目根目录执行命令。');
         }
         process.exit(1);
       }
@@ -82,7 +82,7 @@ let vite: Awaited<ReturnType<typeof createViteServer>> | undefined;
 let server: http.Server | undefined;
 
 const shutdown = async (signal: string) => {
-  console.log(`\n收到 ${signal}，正在关闭 FrpMesh 开发服务器...`);
+  console.log(`\n收到 ${signal}，正在关闭 frpCluster 开发服务器...`);
   try {
     server?.closeAllConnections?.();
     server?.close();
@@ -115,7 +115,7 @@ async function main() {
     }
     if (!vite) {
       res.statusCode = 503;
-      res.end('FrpMesh dev server is starting...');
+      res.end('frpCluster dev server is starting...');
       return;
     }
     (vite.middlewares as any)(req, res, () => {
@@ -155,7 +155,7 @@ async function main() {
     server!.listen(port, host);
   }).catch((err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {
-      console.error(`\n[FrpMesh] 端口 ${port} 已被其他进程占用（EADDRINUSE）。`);
+      console.error(`\n[frpCluster] 端口 ${port} 已被其他进程占用（EADDRINUSE）。`);
       console.error(`  - 若是刚才启动的旧实例：请先在原终端按 Ctrl+C 停止，或用 taskkill /PID <进程ID> /T /F 结束。`);
       console.error(`  - 或换端口启动（PowerShell）：$env:PORT=18766; bun run dev`);
       process.exit(1);
@@ -166,13 +166,13 @@ async function main() {
   process.on('SIGINT', () => void shutdown('SIGINT'));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
-  console.log('\n  ┌─────────────────────────────────────────────────────────┐');
-  console.log('  │   FrpMesh 一体化开发模式已启动（Bun + Express + Vite）    │');
-  console.log(`  │   访问地址: http://localhost:${String(port).padEnd(5, ' ')} （页面与 API 同端口）`.padEnd(63, ' ') + '│');
-  console.log('  └─────────────────────────────────────────────────────────┘\n');
+  console.log('\n--------------------------------------------------------------');
+  console.log('  frpCluster 一体化开发模式已启动（Bun + Express + Vite）');
+  console.log(`  访问地址:   http://localhost:${port} （页面与 API 同端口）`);
+  console.log('--------------------------------------------------------------\n');
 }
 
 main().catch((err) => {
-  console.error('[FrpMesh] 启动失败:', err);
+  console.error('[frpCluster] 启动失败:', err);
   process.exit(1);
 });

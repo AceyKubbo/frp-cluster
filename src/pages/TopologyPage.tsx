@@ -364,7 +364,7 @@ function TopologyInner() {
       });
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = `frpmesh-topology-${dateStamp()}.png`;
+      a.download = `frpcluster-topology-${dateStamp()}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

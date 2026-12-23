@@ -110,9 +110,9 @@ export function AuditPage() {
           详情: r.detail || '',
           来源IP: r.ip || '',
         }));
-        downloadBlob(`frpmesh-audit-${stamp}.csv`, toCsv(csvRows), 'text/csv;charset=utf-8');
+        downloadBlob(`frpcluster-audit-${stamp}.csv`, toCsv(csvRows), 'text/csv;charset=utf-8');
       } else {
-        downloadBlob(`frpmesh-audit-${stamp}.json`, JSON.stringify(rows, null, 2), 'application/json;charset=utf-8');
+        downloadBlob(`frpcluster-audit-${stamp}.json`, JSON.stringify(rows, null, 2), 'application/json;charset=utf-8');
       }
       toast.success('审计日志已导出', `${rows.length} 条记录`);
     } finally {

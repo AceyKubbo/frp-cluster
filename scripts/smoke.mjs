@@ -1,5 +1,5 @@
 /**
- * 端到端冒烟测试（针对已启动的 FrpMesh 服务）
+ * 端到端冒烟测试（针对已启动的 frpCluster 服务）
  * 用法：先启动服务（npm run dev:server 或 npm start），再执行 node scripts/smoke.mjs
  */
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:18765').replace(/\/$/, '');
@@ -57,7 +57,7 @@ async function waitJob(id, timeoutMs = 45000) {
 }
 
 async function main() {
-  console.log(`FrpMesh 冒烟测试 -> ${BASE}`);
+  console.log(`frpCluster 冒烟测试 -> ${BASE}`);
 
   const health = await request('/api/healthz');
   assert(health.status === 200 && health.data?.ok, `健康检查失败: ${health.status}`);

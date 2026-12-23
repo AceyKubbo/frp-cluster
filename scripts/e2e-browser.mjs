@@ -234,9 +234,16 @@ async function main() {
   pass('审计日志表格渲染', `${auditRows} 行`);
   await shot(page, '09-audit.png');
 
+  // 系统设置页（检查卡片内边距、表单与用户管理渲染）
+  await page.click('.nav-item:has-text("系统设置")');
+  await page.waitForSelector('.settings-grid .card-body', { timeout: 15000 });
+  await page.waitForTimeout(700);
+  await shot(page, '09b-settings.png');
+  pass('系统设置页渲染（卡片内容包裹与内边距）');
+
   // 6. 浅色主题检查（总览与拓扑）
   await page.evaluate(() => {
-    localStorage.setItem('frpmesh-theme', 'light');
+    localStorage.setItem('frpcluster-theme', 'light');
     document.documentElement.dataset.theme = 'light';
   });
   await page.goto(`${BASE}/overview`, { waitUntil: 'networkidle' });

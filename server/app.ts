@@ -658,7 +658,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
   app.use(express.text({ type: ['text/plain', 'application/toml'], limit: '8mb' }));
 
   app.get('/api/healthz', (_req, res) => {
-    res.json({ ok: true, name: 'FrpMesh', version: '1.0.0', time: nowIso() });
+    res.json({ ok: true, name: 'frpCluster', version: '1.0.0', time: nowIso() });
   });
 
   const api = express.Router();
@@ -847,7 +847,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
         { kind: 'frpc', name: 'shop-sh-01', endpoint: 'http://10.1.1.11:7400', username: 'admin', password: 'your-admin-password', cluster: '上海门店', serverAddr: 'hk-frps.example.com', serverPort: 7000, clientId: 'shop-sh-01', tags: ['门店'] },
       ];
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.setHeader('Content-Disposition', 'attachment; filename="frpmesh-nodes-template.json"');
+      res.setHeader('Content-Disposition', 'attachment; filename="frpcluster-nodes-template.json"');
       res.send(JSON.stringify(sample, null, 2));
       return;
     }
@@ -857,7 +857,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       'frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,香港集群,hk-frps.example.com,7000,edge-01,"门店,业务",false,,,,,',
     ];
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="frpmesh-nodes-template.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="frpcluster-nodes-template.csv"');
     res.send(String.fromCharCode(0xfeff) + [header, ...rows].join('\r\n'));
   });
 
@@ -1509,7 +1509,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
     const preflight = err?.preflight || err?.details?.preflight;
     const details = err instanceof HttpError ? err.details : undefined;
     if (status >= 500) {
-      console.error(`[FrpMesh] 未处理服务异常: ${message}`);
+      console.error(`[frpCluster] 未处理服务异常: ${message}`);
     }
     const payload: Record<string, unknown> = { error: status === 500 && process.env.NODE_ENV === 'production' ? '服务器内部错误' : message };
     if (details !== undefined) payload.details = details;

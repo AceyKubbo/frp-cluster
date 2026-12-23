@@ -121,7 +121,7 @@ function resolveClusterIdForSeed(db: DatabaseSync, spec: ClusterSeed, createdAt:
     spec.code,
     spec.environment,
     spec.region,
-    `${spec.name} 演示环境（FrpMesh 内置沙箱数据）`,
+    `${spec.name} 演示环境（frpCluster 内置沙箱数据）`,
     spec.color,
     JSON.stringify(spec.tags),
     createdAt,

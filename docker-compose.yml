@@ -1,7 +1,7 @@
 services:
-  frpmesh:
+  frpcluster:
     build: .
-    container_name: frpmesh-panel
+    container_name: frpcluster-panel
     restart: unless-stopped
     ports:
       - "18765:18765"
@@ -14,11 +14,11 @@ services:
       SEED_DEMO: ${SEED_DEMO:-true}
       POLL_INTERVAL_SEC: ${POLL_INTERVAL_SEC:-15}
     volumes:
-      - frpmesh-data:/app/data
+      - frpcluster-data:/app/data
     # 如第三方 frps/frpc 管理端在宿主机或内网：
     # Linux 下可通过 host.docker.internal 访问宿主机
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
 volumes:
-  frpmesh-data:
+  frpcluster-data:

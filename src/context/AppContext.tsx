@@ -18,7 +18,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
     try {
-      const saved = localStorage.getItem('frpmesh-theme');
+      const saved = localStorage.getItem('frpcluster-theme');
       if (saved === 'light' || saved === 'dark') return saved;
     } catch {
       // ignore storage errors
@@ -29,7 +29,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
-      localStorage.setItem('frpmesh-theme', theme);
+      localStorage.setItem('frpcluster-theme', theme);
     } catch {
       // ignore
     }

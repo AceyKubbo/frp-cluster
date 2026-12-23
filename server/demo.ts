@@ -163,7 +163,7 @@ export function generateDemoFrpcCatalog(
     }
     const customDomains =
       tpl.type === 'http' || tpl.type === 'https'
-        ? [`${tpl.suffix}-${short}-${idx}.demo.frpmesh.local`]
+        ? [`${tpl.suffix}-${short}-${idx}.demo.frpcluster.local`]
         : undefined;
 
     const isErr = Boolean(opts.degraded && idx === 1);

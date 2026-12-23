@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "frpmesh-cluster-panel",
+      "name": "frpcluster",
       "dependencies": {
         "@dagrejs/dagre": "^1.1.8",
         "@iarna/toml": "^2.2.5",

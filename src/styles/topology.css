@@ -121,7 +121,7 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 8px 11px;
+  padding: 10px 13px;
   border: 0;
   border-bottom: 1px solid var(--border);
   background: transparent;
@@ -258,7 +258,7 @@ html[data-theme="light"] .topology-stage::after {
   background: var(--bg-panel);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 14px 16px;
   box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
@@ -442,7 +442,7 @@ html[data-theme="light"] .topology-stage::after {
 
 .topo-service-card {
   border-radius: 9px;
-  padding: 9px 11px;
+  padding: 12px 14px;
   background: var(--bg-secondary);
   border-color: var(--border-strong);
 }
@@ -612,7 +612,7 @@ html[data-theme="light"] .topology-stage::after {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 10px 7px 12px;
+  padding: 10px 14px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -620,7 +620,7 @@ html[data-theme="light"] .topology-stage::after {
   border-bottom: 1px solid transparent;
 }
 .topo-legend-body {
-  padding: 0 12px 10px;
+  padding: 0 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -784,7 +784,7 @@ html[data-theme="light"] .topology-stage::after {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 7px;
-  padding: 7px 10px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -828,7 +828,7 @@ html[data-theme="light"] .topology-stage::after {
   background: var(--amber-soft);
   border: 1px solid var(--amber-border);
   border-radius: 9px;
-  padding: 11px 12px;
+  padding: 14px 15px;
 }
 .insp-empty-proxies {
   padding: 14px 10px;
@@ -882,7 +882,7 @@ html[data-theme="light"] .topology-stage::after {
   border: 1px solid var(--border-strong);
   background: var(--bg-secondary);
   border-radius: 8px;
-  padding: 9px 11px;
+  padding: 12px 14px;
   color: var(--text-primary);
 }
 .insp-endpoint-box:hover {

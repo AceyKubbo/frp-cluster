@@ -1,4 +1,4 @@
-# FrpMesh API 与前后端契约（实现必须严格遵守）
+# frpCluster API 与前后端契约（实现必须严格遵守）
 
 所有接口前缀 `/api/v1`，返回 JSON（SSE 与模板下载除外）。共享类型定义在 `shared/types.ts`，前后端直接 import 这些类型，不要自行改变字段名。
 

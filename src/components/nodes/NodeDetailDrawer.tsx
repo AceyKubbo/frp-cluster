@@ -1105,7 +1105,7 @@ export function NodeDetailDrawer({
                 : confirmAction === 'clearOffline'
                   ? '调用 frps DELETE /api/proxies?status=offline 清理离线状态的代理统计，不会中断在线隧道。'
                   : confirmAction === 'deleteNode'
-                    ? '仅从 FrpMesh 控制面删除该节点的纳管记录与凭据，不会修改远端服务器。'
+                    ? '仅从 frpCluster 控制面删除该节点的纳管记录与凭据，不会修改远端服务器。'
                     : '调用 frpc 原生接口热加载最新磁盘配置。'
           }
           confirmText={

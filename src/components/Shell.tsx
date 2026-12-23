@@ -76,7 +76,7 @@ export function Shell() {
   const [demoBanner, setDemoBanner] = useState(false);
   const [dismissedDemo, setDismissedDemo] = useState(() => {
     try {
-      return localStorage.getItem('frpmesh-demo-banner-dismissed') === '1';
+      return localStorage.getItem('frpcluster-demo-banner-dismissed') === '1';
     } catch {
       return false;
     }
@@ -245,7 +245,7 @@ export function Shell() {
   const dismissBanner = () => {
     setDismissedDemo(true);
     try {
-      localStorage.setItem('frpmesh-demo-banner-dismissed', '1');
+      localStorage.setItem('frpcluster-demo-banner-dismissed', '1');
     } catch {
       // ignore
     }
@@ -275,7 +275,7 @@ export function Shell() {
         <div className="sidebar-brand">
           <BrandLogo size={32} />
           <div className="sidebar-brand-text">
-            <div className="sidebar-brand-name">FrpMesh</div>
+            <div className="sidebar-brand-name">frpCluster</div>
             <div className="sidebar-brand-sub mono">FRP CONTROL PLANE</div>
           </div>
           <button type="button" className="btn-icon btn-ghost sidebar-close-mobile" onClick={() => setMobileNavOpen(false)} aria-label="关闭菜单">
@@ -343,7 +343,7 @@ export function Shell() {
               <Menu size={20} />
             </button>
             <div className="topbar-title-wrap">
-              <div className="topbar-eyebrow mono">{currentNav.eyebrow} / FRPMESH</div>
+              <div className="topbar-eyebrow mono">{currentNav.eyebrow} / FRPCLUSTER</div>
               <div className="topbar-title">{currentNav.title}</div>
             </div>
           </div>

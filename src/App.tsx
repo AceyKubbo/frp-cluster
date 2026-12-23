@@ -16,8 +16,8 @@ function BrandBootScreen() {
     <div className="brand-boot-screen">
       <div className="brand-boot-inner">
         <BrandLogo size={56} />
-        <div className="brand-boot-name">FrpMesh</div>
-        <div className="brand-boot-sub mono">FRP CONTROL PLANE · 隧网</div>
+        <div className="brand-boot-name">frpCluster</div>
+        <div className="brand-boot-sub mono">FRP CLUSTER CONTROL PLANE</div>
         <div className="brand-boot-bar"><span /></div>
       </div>
     </div>
