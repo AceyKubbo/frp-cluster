@@ -53,15 +53,11 @@ export function TopoEdge(props: EdgeProps) {
     opacity = 1;
   } else if (status === 'offline') {
     stroke = 'rgba(255, 100, 124, 0.68)';
-    strokeDash();
+    dash = '6 5';
+    strokeWidth = 1.6;
   } else if (status === 'degraded') {
     stroke = 'rgba(255, 180, 84, 0.72)';
     strokeWidth = 1.9;
-  }
-
-  function strokeDash() {
-    dash = '6 5';
-    strokeWidth = 1.6;
   }
 
   const flowActive = Boolean(data.animatedFlow) && status === 'online' && !dimmed;

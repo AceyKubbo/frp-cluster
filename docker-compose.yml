@@ -4,10 +4,10 @@ services:
     container_name: frpmesh-panel
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "18765:18765"
     environment:
       NODE_ENV: production
-      PORT: 8080
+      PORT: 18765
       PANEL_SECRET: ${PANEL_SECRET:-please-change-this-secret-in-production}
       ADMIN_USER: ${ADMIN_USER:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}

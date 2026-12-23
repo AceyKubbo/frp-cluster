@@ -2,7 +2,7 @@
 
 用于统一管理**第三方 frps / frpc 集群**的 Web 面板，支持直接 API 接入、批量纳管、批量运维编排与全链路网络拓扑可视化。
 
-采用 **Bun 全栈一体化架构**：前后端共用一个 `package.json`、一份 `bun.lock`；开发与生产都是**单进程、单端口**（默认 `8080`），后端 Express 同时提供 `/api/v1` 与托管前端页面。
+采用 **Bun 全栈一体化架构**：前后端共用一个 `package.json`、一份 `bun.lock`；开发与生产都是**单进程、单端口**（默认 `18765`），后端 Express 同时提供 `/api/v1` 与托管前端页面。
 
 ![Runtime](https://img.shields.io/badge/Bun-1.4+-fbf0df) ![Frontend](https://img.shields.io/badge/React-18-61dafb) ![Storage](https://img.shields.io/badge/Storage-SQLite(WAL)-044a64)
 
@@ -70,7 +70,7 @@ bun install
 bun run dev
 ```
 
-- 打开 **`http://localhost:8080`** 即可（前端页面、Vite HMR 热更新、`/api/v1` 接口与 SSE 全部在同一个进程、同一个端口）。
+- 打开 **`http://localhost:18765`** 即可（前端页面、Vite HMR 热更新、`/api/v1` 接口与 SSE 全部在同一个进程、同一个端口）。
 - Bun 会自动读取项目根目录的 `.env` 文件（可复制 `.env.example` 为 `.env` 修改配置）。
 
 本地首次启动默认账号：
@@ -81,7 +81,7 @@ bun run dev
 
 ```bash
 bun run build      # 使用 Vite 构建前端到 dist/client
-bun run start      # 以 NODE_ENV=production 用 Bun 直接运行后端，同一进程托管前端与 API（端口 8080）
+bun run start      # 以 NODE_ENV=production 用 Bun 直接运行后端，同一进程托管前端与 API（端口 18765）
 ```
 
 ### 使用 Docker Compose
@@ -93,7 +93,7 @@ bun run start      # 以 NODE_ENV=production 用 Bun 直接运行后端，同一
 docker compose up -d --build
 ```
 
-访问 `http://localhost:8080`。SQLite 数据保存在 `frpmesh-data` 卷中。
+访问 `http://localhost:18765`。SQLite 数据保存在 `frpmesh-data` 卷中。
 
 ---
 
@@ -154,7 +154,7 @@ frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,香港集群,hk-frps.example
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `PORT` / `HOST` | `8080` / `0.0.0.0` | 服务监听地址 |
+| `PORT` / `HOST` | `18765` / `0.0.0.0` | 服务监听地址 |
 | `PANEL_SECRET` | 自动生成并持久化到 `DATA_DIR/.panel-key` | 会话签名密钥；生产建议显式设置 |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / `admin123` | 首次初始化管理员账号 |
 | `DATA_DIR` / `DB_PATH` | `./data` | SQLite 数据库与密钥目录 |
@@ -182,8 +182,12 @@ bun run test        # bun test：单元与 API 集成测试（内置本地 mock 
 bun run build       # 前端生产构建
 bun run verify      # 以上全部依次执行
 
-# 针对运行中的服务做冒烟测试
+# 针对运行中的服务做冒烟测试（默认打 http://127.0.0.1:18765）
 bun run smoke
+
+# 浏览器端到端测试（使用本机 Chrome/Edge 与 playwright-core，无需下载浏览器）
+# 会先检查登录、总览、拓扑、节点详情、批量预检、作业列表、审计与浅色主题，截图保存在 test-results/
+bun run test:e2e
 ```
 
 ## 目录结构（单包全栈）

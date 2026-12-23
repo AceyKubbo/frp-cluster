@@ -232,17 +232,17 @@ export function OverviewPage() {
           </div>
           <div className="kpi-body-row">
             <div className="kpi-value mono">{formatNumber(kpis.totalNodes)}</div>
-            <div className="kpi-compose-bar" title="状态构成">
-              {kpis.totalNodes > 0 ? (
-                <>
-                  <span style={{ flex: kpis.onlineNodes, background: '#35d6c1' }} />
-                  <span style={{ flex: kpis.degradedNodes, background: '#ffb454' }} />
-                  <span style={{ flex: kpis.offlineNodes, background: '#ff647c' }} />
-                </>
-              ) : (
-                <span style={{ flex: 1, background: 'var(--border)' }} />
-              )}
-            </div>
+          </div>
+          <div className="kpi-compose-bar" title="状态构成">
+            {kpis.totalNodes > 0 ? (
+              <>
+                <span style={{ flex: kpis.onlineNodes, background: '#35d6c1' }} />
+                <span style={{ flex: kpis.degradedNodes, background: '#ffb454' }} />
+                <span style={{ flex: kpis.offlineNodes, background: '#ff647c' }} />
+              </>
+            ) : (
+              <span style={{ flex: 1, background: 'var(--border)' }} />
+            )}
           </div>
           <div className="kpi-sub-stats">
             <span className="text-teal">在线 {kpis.onlineNodes}</span>
@@ -283,7 +283,7 @@ export function OverviewPage() {
               <span className="kpi-rate-val text-info">{formatBps(kpis.rateOut)}</span>
             </div>
           </div>
-          <div className="kpi-foot-note mono">累计 ↓{formatBytes(kpis.totalTrafficIn)} ↑{formatBytes(kpis.totalTrafficOut)}</div>
+          <div className="kpi-foot-note mono">累计 ↓ {formatBytes(kpis.totalTrafficIn)} · ↑ {formatBytes(kpis.totalTrafficOut)}</div>
         </div>
 
         <div className="kpi-card accent-amber">

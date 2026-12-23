@@ -1,5 +1,5 @@
 import * as dagre from '@dagrejs/dagre';
-import type { Node, Edge } from '@xyflow/react';
+import type { Node } from '@xyflow/react';
 import type { TopologyGraph, TopologyNode, TopologyEdge, TopologyLane } from '../../../shared/types';
 
 export const NODE_DIM: Record<TopologyNode['kind'], { width: number; height: number }> = {
@@ -24,6 +24,14 @@ export interface LayoutResult {
 function matchesCluster(n: TopologyNode, filter: string): boolean {
   if (filter === 'all') return true;
   return n.clusterId === filter || n.laneId === filter || `lane-${n.clusterId}` === filter;
+}
+
+interface LanePrepared {
+  lane: TopologyLane;
+  children: TopologyNode[];
+  offsets: Map<string, { x: number; y: number }>;
+  contentW: number;
+  contentH: number;
 }
 
 export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions): LayoutResult {
@@ -55,12 +63,10 @@ export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions)
     if (!orderedLaneIds.includes(lid)) orderedLaneIds.push(lid);
   });
 
-  const rfNodes: Node[] = [];
-  let cursorY = 0;
-
-  for (const lid of orderedLaneIds) {
+  // 先逐泳道计算紧凑的 dagre 局部坐标
+  const prepared: LanePrepared[] = orderedLaneIds.map((lid) => {
     const children = groups.get(lid)!;
-    const lane = laneMap.get(lid) || {
+    const lane: TopologyLane = laneMap.get(lid) || {
       id: lid,
       clusterId: children[0]?.clusterId || '',
       title: children[0]?.label || '集群泳道',
@@ -72,7 +78,7 @@ export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions)
     };
 
     const g = new dagre.graphlib.Graph();
-    g.setGraph({ rankdir: 'LR', nodesep: 26, ranksep: 95, marginx: 24, marginy: 24, edgesep: 16 });
+    g.setGraph({ rankdir: 'LR', nodesep: 18, ranksep: 80, marginx: 20, marginy: 20, edgesep: 12 });
     g.setDefaultEdgeLabel(() => ({}));
 
     const childIds = new Set(children.map((c) => c.id));
@@ -86,59 +92,90 @@ export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions)
 
     dagre.layout(g);
 
-    const dagrePos = new Map<string, { x: number; y: number }>();
+    let minX = Infinity;
+    let minY = Infinity;
+    const raw = new Map<string, { x: number; y: number }>();
     children.forEach((c) => {
       const p = g.node(c.id) as { x: number; y: number } | undefined;
       const dim = NODE_DIM[c.kind] || NODE_DIM.frpc;
-      if (p) dagrePos.set(c.id, { x: p.x - dim.width / 2, y: p.y - dim.height / 2 });
-      else dagrePos.set(c.id, { x: 24, y: 24 });
+      const pos = p ? { x: p.x - dim.width / 2, y: p.y - dim.height / 2 } : { x: 24, y: 24 };
+      raw.set(c.id, pos);
+      if (pos.x < minX) minX = pos.x;
+      if (pos.y < minY) minY = pos.y;
+    });
+    if (!Number.isFinite(minX)) minX = 0;
+    if (!Number.isFinite(minY)) minY = 0;
+
+    let contentW = 400;
+    let contentH = 160;
+    const offsets = new Map<string, { x: number; y: number }>();
+    children.forEach((c) => {
+      const r = raw.get(c.id)!;
+      const dim = NODE_DIM[c.kind] || NODE_DIM.frpc;
+      const ox = r.x - minX;
+      const oy = r.y - minY;
+      offsets.set(c.id, { x: ox, y: oy });
+      contentW = Math.max(contentW, ox + dim.width);
+      contentH = Math.max(contentH, oy + dim.height);
     });
 
-    let minDagreY = Infinity;
-    children.forEach((c) => {
-      const dp = dagrePos.get(c.id)!;
-      if (dp.y < minDagreY) minDagreY = dp.y;
-    });
-    const targetTopY = cursorY + 72;
-    const shiftY = targetTopY - minDagreY;
+    return { lane, children, offsets, contentW, contentH };
+  });
+
+  // 多集群总览时采用双列泳道网格排布，避免纵向拉成一条过细的长条导致缩放极小
+  const cols = clusterFilter === 'all' && prepared.length >= 2 ? 2 : 1;
+  const colW = Math.max(760, ...prepared.map((p) => p.contentW + 72));
+  const colGap = 56;
+  const rowGap = 44;
+  const laneTopPad = 72;
+  const laneBottomPad = 34;
+  const laneSidePad = 36;
+
+  const rowHeights: number[] = [];
+  prepared.forEach((p, i) => {
+    const r = Math.floor(i / cols);
+    rowHeights[r] = Math.max(rowHeights[r] || 0, p.contentH + laneTopPad + laneBottomPad);
+  });
+  const rowY: number[] = [];
+  let runningY = 0;
+  for (let r = 0; r < rowHeights.length; r++) {
+    rowY[r] = runningY;
+    runningY += rowHeights[r] + rowGap;
+  }
+
+  const rfNodes: Node[] = [];
+  prepared.forEach((p, i) => {
+    const cIdx = i % cols;
+    const rIdx = Math.floor(i / cols);
+    const laneBaseX = cIdx * (colW + colGap);
+    const laneBaseY = rowY[rIdx] || 0;
 
     const finalPositions = new Map<string, { x: number; y: number }>();
-    children.forEach((c) => {
-      const dp = dagrePos.get(c.id)!;
-      const saved = savedPositions.get(c.id);
-      finalPositions.set(c.id, saved ? { x: saved.x, y: saved.y } : { x: dp.x, y: dp.y + shiftY });
-    });
-
-    // Compute lane bounding box from final positions
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    children.forEach((c) => {
-      const pos = finalPositions.get(c.id)!;
+    let minChildX = Infinity;
+    let maxChildX = -Infinity;
+    let maxChildY = -Infinity;
+    p.children.forEach((c) => {
       const dim = NODE_DIM[c.kind] || NODE_DIM.frpc;
-      if (pos.x < minX) minX = pos.x;
-      if (pos.x + dim.width > maxX) maxX = pos.x + dim.width;
-      if (pos.y < minY) minY = pos.y;
-      if (pos.y + dim.height > maxY) maxY = pos.y + dim.height;
+      const offset = p.offsets.get(c.id)!;
+      const saved = savedPositions.get(c.id);
+      const pos = saved ? { x: saved.x, y: saved.y } : { x: laneBaseX + laneSidePad + offset.x, y: laneBaseY + laneTopPad + offset.y };
+      finalPositions.set(c.id, pos);
+      if (pos.x < minChildX) minChildX = pos.x;
+      if (pos.x + dim.width > maxChildX) maxChildX = pos.x + dim.width;
+      if (pos.y + dim.height > maxChildY) maxChildY = pos.y + dim.height;
     });
-    if (!Number.isFinite(minX)) {
-      minX = 0;
-      maxX = 600;
-      minY = targetTopY;
-      maxY = targetTopY + 120;
-    }
+    if (!Number.isFinite(minChildX)) minChildX = laneBaseX + laneSidePad;
+    if (!Number.isFinite(maxChildX)) maxChildX = minChildX + 600;
+    if (!Number.isFinite(maxChildY)) maxChildY = laneBaseY + laneTopPad + 120;
 
-    const laneX = minX - 36;
-    const laneY = cursorY;
-    const laneW = Math.max(480, maxX - minX + 72);
-    const laneH = maxY - laneY - 34 + 34 + 0; // top offset 72 + content + bottom padding 34
-    const computedLaneH = maxY - laneY + 34;
+    const laneX = Math.min(laneBaseX, minChildX - laneSidePad);
+    const laneW = Math.max(colW, maxChildX - laneX + laneSidePad);
+    const computedLaneH = Math.max(laneTopPad + 80 + laneBottomPad, maxChildY - laneBaseY + laneBottomPad);
 
     rfNodes.push({
-      id: lane.id,
+      id: p.lane.id,
       type: 'lane',
-      position: { x: laneX, y: laneY },
+      position: { x: laneX, y: laneBaseY },
       width: laneW,
       height: computedLaneH,
       style: { width: laneW, height: computedLaneH, zIndex: 0 },
@@ -147,19 +184,19 @@ export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions)
       selectable: false,
       focusable: false,
       data: {
-        label: lane.title,
-        sublabel: lane.subtitle,
-        laneTitle: lane.title,
-        laneSubtitle: `${lane.environment ? lane.environment.toUpperCase() + ' · ' : ''}${lane.subtitle || ''}`,
-        laneEnv: lane.environment,
-        laneColor: lane.color,
-        laneUnhealthy: lane.unhealthyCount,
+        label: p.lane.title,
+        sublabel: p.lane.subtitle,
+        laneTitle: p.lane.title,
+        laneSubtitle: `${p.lane.environment ? p.lane.environment.toUpperCase() + ' · ' : ''}${p.lane.subtitle || ''}`,
+        laneEnv: p.lane.environment,
+        laneColor: p.lane.color,
+        laneUnhealthy: p.lane.unhealthyCount,
         kind: 'lane',
-        status: lane.unhealthyCount > 0 ? 'degraded' : 'online',
+        status: p.lane.unhealthyCount > 0 ? 'degraded' : 'online',
       },
     });
 
-    children.forEach((c) => {
+    p.children.forEach((c) => {
       const pos = finalPositions.get(c.id)!;
       const dim = NODE_DIM[c.kind] || NODE_DIM.frpc;
       rfNodes.push({
@@ -178,15 +215,15 @@ export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions)
           ports: c.ports || [],
           metrics: c.metrics || {},
           managed: c.managed,
-          laneColor: lane.color,
+          laneColor: p.lane.color,
           proxiesCount: c.proxies?.length || 0,
+          refId: c.refId,
+          metadata: c.metadata,
+          proxies: c.proxies,
         },
       });
     });
-
-    void laneH;
-    cursorY = Math.max(laneY + computedLaneH + 46, maxY + 34 + 46);
-  }
+  });
 
   return { baseNodes: rfNodes, visibleTopoNodes, visibleEdges };
 }

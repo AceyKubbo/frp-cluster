@@ -15,6 +15,7 @@
     "start": "NODE_ENV=production bun server/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
     "test": "bun test tests",
+    "test:e2e": "bun scripts/e2e-browser.mjs",
     "smoke": "bun scripts/smoke.mjs",
     "verify": "bun run typecheck && bun run test && bun run build"
   },
@@ -42,7 +43,7 @@
     "@types/react-dom": "^18.3.5",
     "@types/ssh2": "^1.15.1",
     "@vitejs/plugin-react": "^4.3.4",
-    "tsx": "^4.19.2",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
   }

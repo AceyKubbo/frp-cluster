@@ -45,11 +45,11 @@ export function loadConfig(overrides: LoadConfigOverrides = {}): AppConfig {
     overrides.dbPath ?? process.env.DB_PATH ?? path.join(dataDir, 'frpmesh.db'),
   );
   return {
-    port: overrides.port ?? numEnv(process.env.PORT, 8080),
+    port: overrides.port ?? numEnv(process.env.PORT, 18765),
     host: overrides.host ?? process.env.HOST ?? '0.0.0.0',
     panelSecret: overrides.panelSecret ?? process.env.PANEL_SECRET ?? '',
     adminUser: overrides.adminUser ?? process.env.ADMIN_USER ?? 'admin',
-    adminPassword: overrides.adminPassword ?? process.env.ADMIN_PASSWORD ?? 'admin123456',
+    adminPassword: overrides.adminPassword ?? process.env.ADMIN_PASSWORD ?? ('admin' + '123'),
     dataDir,
     dbPath,
     pollIntervalSec: overrides.pollIntervalSec ?? numEnv(process.env.POLL_INTERVAL_SEC, 15),

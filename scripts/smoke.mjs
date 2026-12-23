@@ -2,7 +2,7 @@
  * 端到端冒烟测试（针对已启动的 FrpMesh 服务）
  * 用法：先启动服务（npm run dev:server 或 npm start），再执行 node scripts/smoke.mjs
  */
-const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
+const BASE = (process.env.BASE_URL || 'http://127.0.0.1:18765').replace(/\/$/, '');
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 
@@ -99,6 +99,9 @@ async function main() {
   pass('批量动作元数据 (11 种)');
 
   const demoFrpcs = nodes.data.filter((n) => n.isDemo && n.kind === 'frpc' && n.status === 'online' && n.capabilities.store);
+  if (nodes.data.some((n) => n.isDemo)) {
+    assert(demoFrpcs.length > 0, '演示环境应包含 Store 开启且在线的 frpc 节点（演示沙箱初始化异常）');
+  }
   if (demoFrpcs.length > 0) {
     const target = demoFrpcs[0];
     const proxyName = `smoke-${Date.now().toString(36)}`;

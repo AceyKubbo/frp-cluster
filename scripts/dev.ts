@@ -22,7 +22,7 @@ const maxWaitMs =
     ? Number(args[timeoutFlagIdx + 1]) * 1000
     : 15 * 60 * 1000;
 
-const port = Number(process.env.PORT || 8080);
+const port = Number(process.env.PORT || 18765);
 const host = process.env.HOST || '0.0.0.0';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -157,7 +157,7 @@ async function main() {
     if (err.code === 'EADDRINUSE') {
       console.error(`\n[FrpMesh] 端口 ${port} 已被其他进程占用（EADDRINUSE）。`);
       console.error(`  - 若是刚才启动的旧实例：请先在原终端按 Ctrl+C 停止，或用 taskkill /PID <进程ID> /T /F 结束。`);
-      console.error(`  - 或换端口启动（PowerShell）：$env:PORT=8081; bun run dev`);
+      console.error(`  - 或换端口启动（PowerShell）：$env:PORT=18766; bun run dev`);
       process.exit(1);
     }
     throw err;
