@@ -34,6 +34,14 @@ function defaultParamsFor(action: BatchAction): Record<string, unknown> {
       return { strictConfig: false };
     case 'service.restart':
       return { useSudo: false };
+    case 'frp.upgrade':
+      return {
+        version: '',
+        binaryPath: '',
+        downloadBaseUrl: 'https://github.com/fatedier/frp/releases/download/v{{version}}',
+        restart: true,
+        useSudo: '',
+      };
     case 'proxy.create':
       return {
         mode: 'form',
@@ -94,6 +102,17 @@ function cleanParams(action: BatchAction, p: Record<string, unknown>): Record<st
       return {};
     case 'service.restart':
       return { useSudo: Boolean(p.useSudo) };
+    case 'frp.upgrade': {
+      const out: Record<string, unknown> = {
+        version: str('version').replace(/^v/i, ''),
+        restart: p.restart !== false,
+      };
+      if (str('binaryPath')) out.binaryPath = str('binaryPath');
+      if (str('downloadBaseUrl')) out.downloadBaseUrl = str('downloadBaseUrl');
+      if (p.useSudo === true || p.useSudo === 'true') out.useSudo = true;
+      else if (p.useSudo === false || p.useSudo === 'false') out.useSudo = false;
+      return out;
+    }
     case 'proxy.create': {
       if (p.mode === 'json') {
         return { templateJson: String(p.templateJson ?? '') };
@@ -300,7 +319,7 @@ export function BatchLaunchPanel({
   const [listQuery, setListQuery] = useState('');
 
   const [concurrency, setConcurrency] = useState(5);
-  const [timeoutMs, setTimeoutMs] = useState(15000);
+  const [timeoutMs, setTimeoutMs] = useState(() => (initialAction === 'frp.upgrade' ? 120000 : 15000));
   const [retryCount, setRetryCount] = useState(0);
   const [stopOnError, setStopOnError] = useState(false);
   const [dryRun, setDryRun] = useState(false);
@@ -365,6 +384,8 @@ export function BatchLaunchPanel({
     setPreflight(null);
     setPreflightSig('');
     setPreflightError('');
+    if (next === 'frp.upgrade') setTimeoutMs(120000);
+    else setTimeoutMs((v) => (v === 120000 ? 15000 : v));
   };
 
   const setP = (key: string, val: unknown) => {
@@ -479,6 +500,28 @@ export function BatchLaunchPanel({
     }
     if (action === 'config.merge' && !String(params.patchToml || '').trim()) return 'TOML 合并片段不能为空';
     if (action === 'config.replace' && !String(params.content || '').trim()) return '完整 TOML 配置不能为空';
+    if (action === 'frp.upgrade') {
+      const version = String(params.version || '').trim().replace(/^v/i, '');
+      if (!version) return '请填写目标版本号 version（例如 0.61.0）';
+      if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
+        return '目标版本号格式不正确，需为 0.61.0 形式（不支持 latest）';
+      }
+      const bp = String(params.binaryPath || '').trim();
+      if (bp && (!/^\/[A-Za-z0-9._/-]+$/.test(bp) || bp.includes('..') || bp.endsWith('/') || bp.includes('//'))) {
+        return 'binaryPath 必须为以 / 开头且不包含 .. 的安全绝对路径';
+      }
+      const base = String(params.downloadBaseUrl || '').trim();
+      if (base) {
+        if (/[\s"'`$\\;|<>()]/.test(base)) return '下载地址模板不能包含空白、引号或 shell 特殊字符';
+        const sample = base.replace(/\{\{\s*(version|arch|kind|asset)\s*\}\}/g, '0.61.0');
+        try {
+          const u = new URL(sample);
+          if (u.protocol !== 'http:' && u.protocol !== 'https:') return '下载地址仅支持 http / https 协议';
+        } catch {
+          return '下载地址模板不是合法的 URL';
+        }
+      }
+    }
     return '';
   }, [action, params]);
 
@@ -1191,6 +1234,75 @@ export function BatchLaunchPanel({
                   <Toggle checked={Boolean(params.useSudo)} onChange={(v) => setP('useSudo', v)} label="使用 sudo -n 执行" description="远端非 root 用户通过 SSH 执行 sudo -n systemctl restart <serviceName>" />
                   <div className="field-hint mt-8">目标节点需已开启 SSH 托管，否则预检将跳过对应节点。</div>
                 </div>
+              )}
+
+              {action === 'frp.upgrade' && (
+                <>
+                  <div className="inline-alert inline-alert-info mb-12">
+                    仅对已在面板<strong>纳管且开启 SSH 托管</strong>的 frps / frpc 节点生效；未纳管客户端或未开启 SSH 的节点无法处理，预检会自动跳过。
+                  </div>
+                  <div className="grid-2">
+                    <Field label="目标版本号 version" required hint="如 0.61.0（可带 v 前缀，自动去除）；不支持 latest">
+                      <input
+                        className="input font-mono"
+                        value={String(params.version || '')}
+                        onChange={(e) => setP('version', e.target.value)}
+                        placeholder="0.61.0"
+                      />
+                    </Field>
+                    <Field label="二进制路径 binaryPath（可选）" hint="留空自动探测 systemd ExecStart 与常见 PATH；如 /usr/local/bin/frpc">
+                      <input
+                        className="input font-mono"
+                        value={String(params.binaryPath || '')}
+                        onChange={(e) => setP('binaryPath', e.target.value)}
+                        placeholder="留空自动探测"
+                      />
+                    </Field>
+                  </div>
+                  <Field
+                    label="升级包下载地址模板 downloadBaseUrl"
+                    hint="支持 {{version}} / {{arch}} / {{kind}} / {{asset}} 占位符；默认 GitHub 官方发布地址，国内可按需替换为镜像前缀"
+                    className="mt-10"
+                  >
+                    <input
+                      className="input font-mono"
+                      value={String(params.downloadBaseUrl || '')}
+                      onChange={(e) => setP('downloadBaseUrl', e.target.value)}
+                      placeholder="https://github.com/fatedier/frp/releases/download/v{{version}}"
+                    />
+                  </Field>
+                  <div className="flex flex-wrap items-center gap-6 mt-8">
+                    <span className="text-xs text-muted">快捷填充：</span>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-xs"
+                      onClick={() => setP('downloadBaseUrl', 'https://github.com/fatedier/frp/releases/download/v{{version}}')}
+                    >
+                      GitHub 官方
+                    </button>
+                    <span className="text-xs text-muted">支持直接写完整 URL 模板（包含 {'{{asset}}'} 时不再自动拼接文件名）</span>
+                  </div>
+                  <div className="grid-2 mt-12">
+                    <div className="pt-20">
+                      <Toggle
+                        checked={params.restart !== false}
+                        onChange={(v) => setP('restart', v)}
+                        label="替换后重启 systemd 服务（restart）"
+                        description="重启后校验 active；失败或版本不匹配自动回滚旧二进制"
+                      />
+                    </div>
+                    <Field label="sudo 执行方式 useSudo" hint="留空沿用节点 SSH 托管配置">
+                      <select className="select font-mono" value={String(params.useSudo ?? '')} onChange={(e) => setP('useSudo', e.target.value)}>
+                        <option value="">沿用节点配置</option>
+                        <option value="true">sudo -n（需 NOPASSWD）</option>
+                        <option value="false">不使用 sudo</option>
+                      </select>
+                    </Field>
+                  </div>
+                  <div className="field-hint mt-8">
+                    执行流程：SSH 探测系统与 CPU 架构 → 下载 frp_&lt;version&gt;_linux_&lt;arch&gt;.tar.gz → 在目标目录校验新版 --version → 备份为 &lt;binary&gt;.bak-&lt;时间戳&gt; → 原子替换 → 重启并检查服务状态。
+                  </div>
+                </>
               )}
 
               {['node.check', 'node.sync', 'frpc.stop', 'frps.clearOffline'].includes(action) && (

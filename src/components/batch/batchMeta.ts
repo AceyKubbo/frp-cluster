@@ -12,6 +12,7 @@ import {
   Power,
   Boxes,
   KeyRound,
+  HardDriveDownload,
 } from 'lucide-react';
 import type { BatchAction, BatchActionMeta } from '../../../shared/types';
 
@@ -28,6 +29,7 @@ export const BATCH_ACTION_ORDER: BatchAction[] = [
   'config.merge',
   'config.replace',
   'service.restart',
+  'frp.upgrade',
   'frpc.stop',
   'frps.clearOffline',
 ];
@@ -46,6 +48,7 @@ export const ACTION_ICONS: Record<BatchAction, LucideIcon> = {
   'config.merge': GitBranch,
   'config.replace': FileCode2,
   'service.restart': Power,
+  'frp.upgrade': HardDriveDownload,
   'frps.clearOffline': Boxes,
 };
 
@@ -161,6 +164,19 @@ export const ACTION_FALLBACK: Record<BatchAction, Omit<BatchActionMeta, 'action'
     kinds: ['frps', 'frpc'],
     risk: 'high',
     defaultParams: { useSudo: false },
+  },
+  'frp.upgrade': {
+    label: '批量升级 frp 版本',
+    group: '主机运维',
+    description: '通过 SSH 在已纳管且开启 SSH 的 frps / frpc 主机上下载并替换指定版本 frp 二进制：自动识别架构与路径，备份后替换，重启失败自动回滚。未纳管或未开启 SSH 的节点会跳过。',
+    kinds: ['frps', 'frpc'],
+    risk: 'high',
+    defaultParams: {
+      version: '',
+      binaryPath: '',
+      downloadBaseUrl: 'https://github.com/fatedier/frp/releases/download/v{{version}}',
+      restart: true,
+    },
   },
   'frps.clearOffline': {
     label: '清理离线代理',

@@ -587,6 +587,7 @@ export function NodesPage() {
             </button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => openBatchFor('proxy.create', Array.from(selected), '批量下发代理')}>下发代理</button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => openBatchFor('config.merge', Array.from(selected), '批量合并配置')}>合并配置</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => openBatchFor('frp.upgrade', Array.from(selected), '批量升级 frp 版本')}>升级版本</button>
             <button type="button" className="btn btn-danger-outline btn-sm" onClick={() => openBatchFor(undefined, Array.from(selected))}>更多批量…</button>
           </div>
           <button type="button" className="btn btn-ghost btn-xs dock-clear" onClick={() => setSelected(new Set())}>清除选择</button>

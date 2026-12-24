@@ -30,7 +30,7 @@
 - **CSV / JSON 批量导入**：支持文件上传或直接粘贴，自动按名称创建不存在的集群，支持按 endpoint 或 `(集群, 名称)` upsert、并发预探测连通性、跳过不可达新节点；提供 CSV（带 Excel BOM）与 JSON 模板下载。
 - **从 frps 自动发现 frpc 并批量纳管（隧道直连优先）**：默认**不再取客户端上报的动态公网 IP（`clientIP`）**拼管理地址，而是识别该客户端在 frps 上指向本地 webServer（默认 `:7400` 或自定义端口，或明确命名为 `frpc-admin`/`webserver`）的 `tcp`/`http`/`https` 隧道，生成 `http://<frps入口>:<remotePort>` 或 `http(s)://<域名>[:vhost端口]` 直连地址；支持覆盖 frps 对外入口地址、本地 webServer 端口。默认只勾选「在线 + 隧道在线 + 经 frps 直连」的客户端；普通 SSH/RDP/业务隧道不会被误认成管理端；找不到管理隧道的客户端地址留空、不默认勾选（可手动填内网/VPN 地址）。也可显式切换「自定义地址模板」（支持 `{{frpsHost}}`、`{{adminPort}}`、`{{clientIP}}`、`{{hostname}}`、`{{clientID}}`、`{{webServerPort}}`），含 `{{clientIP}}` 的行不默认勾选并给出公网风险提示。支持接入前「预检所选连通性」、默认开启「不可达新节点自动跳过」（`skipUnreachable`，自动清理探测失败的新节点），并自动透传 `upstreamNodeId` 关联上游 frps。
 
-### 3. 批量运维编排（14 种动作）
+### 3. 批量运维编排（15 种动作）
 | 动作 | 适用对象 | 通道 | 风险 |
 | --- | --- | --- | --- |
 | `node.check` 连通巡检 | frps / frpc | API | 低 |
@@ -46,10 +46,12 @@
 | `config.merge` TOML 片段深合并下发（proxies/visitors 按名合并） | frps (SSH) / frpc (API) | TOML 合并 + 写配置 | 高 |
 | `config.replace` 整份 TOML 配置替换 | frps (SSH) / frpc (API) | 写前备份 | 高 |
 | `service.restart` 重启 systemd 服务 | 开启 SSH 的节点 | SSH | 高 |
+| `frp.upgrade` 批量升级 frp 版本 | 已纳管且开启 SSH 的 frps / frpc | SSH 下载发布包 + 替换二进制 | 高 |
 | `frps.clearOffline` 清理离线代理 | frps | API | 低 |
 
 批量引擎能力：
 - **能力预检（Preflight）**：提前标出因类型不符、Store 未开启、未配 SSH、TOML/模板语法错误而不可执行的目标及原因。
+- **批量升级 frp（`frp.upgrade`）**：仅对面板已纳管且开启 SSH 托管的节点生效（未纳管的发现客户端或未开启 SSH 的节点无法处理，预检自动跳过）。通过 SSH 自动探测 Linux 与 CPU 架构、定位 systemd `ExecStart` 或 PATH 中的 frpc/frps 二进制，下载对应版本发布包（支持 `downloadBaseUrl` 镜像模板），在目标目录校验新版 `--version` 后备份旧文件并原子替换；开启 `restart` 时重启服务并检查 active，重启或版本校验失败自动回滚旧二进制。
 - **Dry-run 预演**：不发送任何写请求，只返回每台目标实际渲染后的代理参数/配置补丁供确认。
 - **参数化模板**：名称、`serverName`、`secretKey` 支持 `{{nodeName}}`、`{{clientId}}`、`{{index}}`、`{{index0}}`；代理 `remotePort` 支持按目标递增（`portStep`），Visitor 的 `bindPort` 默认 `portStep=0`（各机器监听相同本地端口，也可设步长递增）；自动生成严格单协议块嵌套 `ProxyDefinition` / `VisitorDefinition`。
 - **安全的 `config.merge` 数组合并**：`proxies` 与 `visitors` 默认按 `name` 逐项合并更新（保留未修改字段与其余条目，不会只写一个 `[[proxies]]` 就把现有隧道全部冲掉）；支持条目内写 `__delete = true` 按名删除，或 `mergeListByName: false` 恢复整组覆盖。未开启 Store 的 frpc 也可通过它批量下发 `[[proxies]]`（stcp）或 `[[visitors]]`。

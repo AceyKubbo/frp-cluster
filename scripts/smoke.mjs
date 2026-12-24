@@ -95,8 +95,9 @@ async function main() {
   pass('集群、节点与拓扑接口', `${clusters.data.length} 集群 / ${nodes.data.length} 节点 / ${topology.data.nodes.length} 图节点`);
 
   const actions = await request('/api/v1/batch/actions');
-  assert(actions.status === 200 && actions.data.length === 14, `批量动作应为 14 种，实际 ${actions.data?.length}`);
-  pass('批量动作元数据 (14 种，含 Visitor 编排)');
+  assert(actions.status === 200 && actions.data.length === 15, `批量动作应为 15 种，实际 ${actions.data?.length}`);
+  assert(actions.data.some((a) => a.action === 'frp.upgrade'), '批量动作缺少 frp.upgrade');
+  pass('批量动作元数据 (15 种，含 Visitor 编排与批量升级 frp)');
 
   const demoFrpcs = nodes.data.filter((n) => n.isDemo && n.kind === 'frpc' && n.status === 'online' && n.capabilities.store);
   if (nodes.data.some((n) => n.isDemo)) {

@@ -11,6 +11,15 @@ import { encryptSecret, decryptSecret, hashPassword, verifyPassword, signToken, 
 import { parseToml, stringifyToml, deepMergeToml, validateToml } from '../server/toml';
 import { assertSafeConfigPath, assertSafeServiceName, shellQuote } from '../server/ssh';
 import { buildStoreProxyFromTemplate, renderTemplateString, preflightBatch } from '../server/batch';
+import {
+  buildUpgradeDownloadUrl,
+  buildUpgradeInstallCommand,
+  extractBinaryFromExecStart,
+  frpArchFromMachine,
+  normalizeFrpVersion,
+  resolveUpgradeParams,
+  upgradeNodeService,
+} from '../server/frp/upgrade';
 import { createApp, type AppHandle } from '../server/app';
 import { TEST_PFX_BASE64, TEST_PFX_PASSPHRASE } from './fixtures/selfsigned-pfx';
 
@@ -132,6 +141,73 @@ test('单元：Store 模板渲染、端口递增与批量预检规则', () => {
   );
   assert.equal(tplProxy.name, 'x-3');
   assert.equal(tplProxy.type, 'udp');
+});
+
+test('单元：批量升级 frp 参数校验、架构映射与远端脚本构建', () => {
+  assert.equal(normalizeFrpVersion('v0.62.0'), '0.62.0');
+  assert.throws(() => normalizeFrpVersion('latest'));
+  assert.throws(() => normalizeFrpVersion('0.62; rm -rf /'));
+  assert.equal(frpArchFromMachine('x86_64'), 'amd64');
+  assert.equal(frpArchFromMachine('aarch64'), 'arm64');
+  assert.equal(frpArchFromMachine('armv7l'), 'arm');
+  assert.throws(() => frpArchFromMachine('mips64'));
+
+  assert.equal(extractBinaryFromExecStart('/usr/local/bin/frpc -c /etc/frp/frpc.toml', 'frpc'), '/usr/local/bin/frpc');
+  assert.equal(extractBinaryFromExecStart('-@/opt/frp/frps -c /etc/frp/frps.toml', 'frps'), '/opt/frp/frps');
+  assert.equal(extractBinaryFromExecStart('/bin/sh -c frpc', 'frpc'), '');
+  assert.equal(extractBinaryFromExecStart('/usr/local/bin/frpc', 'frps'), '');
+
+  const ctx = { version: '0.62.0', arch: 'amd64', kind: 'frpc' as const, asset: 'frp_0.62.0_linux_amd64.tar.gz' };
+  assert.equal(
+    buildUpgradeDownloadUrl('', ctx),
+    'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz',
+  );
+  assert.equal(
+    buildUpgradeDownloadUrl('https://mirror.example.com/frp/{{asset}}?v={{version}}', ctx),
+    'https://mirror.example.com/frp/frp_0.62.0_linux_amd64.tar.gz?v=0.62.0',
+  );
+  assert.throws(() => buildUpgradeDownloadUrl('ftp://example.com/{{version}}', ctx));
+  assert.throws(() => buildUpgradeDownloadUrl('https://example.com/{{version}};rm', ctx));
+
+  assert.throws(() => resolveUpgradeParams({ version: '0.62.0' }, { kind: 'frpc', sshEnabled: false }), /SSH/);
+  assert.throws(() => resolveUpgradeParams({ version: '0.62.0', binaryPath: '/etc/passwd' }, { kind: 'frpc', sshEnabled: true }), /二进制/);
+  const resolved = resolveUpgradeParams(
+    { version: 'v0.62.0', useSudo: 'true' },
+    { kind: 'frps', sshEnabled: true, serviceName: 'frps', useSudo: false },
+  );
+  assert.equal(resolved.version, '0.62.0');
+  assert.equal(resolved.useSudo, true);
+  assert.equal(resolved.restart, true);
+
+  const script = buildUpgradeInstallCommand({
+    version: '0.62.0',
+    arch: 'amd64',
+    kind: 'frpc',
+    url: 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz',
+    binaryPath: '/usr/local/bin/frpc',
+    serviceName: 'frpc',
+    restart: true,
+    useSudo: false,
+  });
+  assert.match(script, /frp_0\.62\.0_linux_amd64\.tar\.gz/);
+  assert.match(script, /BIN='\/usr\/local\/bin\/frpc'/);
+  assert.match(script, /systemctl restart 'frpc'/);
+  assert.match(script, /FRP_DONE=1/);
+  assert.match(script, /rollback/);
+  assert.throws(
+    () =>
+      buildUpgradeInstallCommand({
+        version: '0.62.0',
+        arch: 'amd64',
+        kind: 'frpc',
+        url: 'https://example.com/x.tgz',
+        binaryPath: '/etc/passwd',
+        serviceName: 'frpc',
+        restart: false,
+        useSudo: false,
+      }),
+    /二进制/,
+  );
 });
 
 test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Store、配置热加载、自签名 HTTPS 与批量执行', async () => {
@@ -673,6 +749,34 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
     assert.equal(noneEligible.status, 400);
     assert.ok(noneEligible.data.preflight, '400 响应顶层应包含 preflight');
 
+    // 批量升级仅支持已纳管且开启 SSH 的节点；未开启 SSH 的节点在预检阶段跳过
+    const upgradePf = await call('POST', '/batch/preflight', {
+      action: 'frp.upgrade',
+      targetIds: [frpsId, frpcId],
+      params: { version: '0.62.0' },
+    });
+    assert.equal(upgradePf.status, 200);
+    assert.equal(upgradePf.data.eligible, 0, '未开启 SSH 的节点不可执行批量升级');
+    assert.equal(upgradePf.data.skipped, 2);
+    assert.match(upgradePf.data.items[0].reason, /SSH/);
+    const upgradeBlocked = await call('POST', '/batch/jobs', {
+      action: 'frp.upgrade',
+      targetIds: [frpcId],
+      params: { version: '0.62.0' },
+    });
+    assert.equal(upgradeBlocked.status, 400);
+    assert.ok(upgradeBlocked.data.preflight);
+
+    // 版本号非法时预检给出明确原因
+    const upgradeBadVer = await call('POST', '/batch/preflight', {
+      action: 'frp.upgrade',
+      targetIds: [frpcId],
+      params: { version: 'latest' },
+    });
+    assert.equal(upgradeBadVer.status, 200);
+    assert.equal(upgradeBadVer.data.eligible, 0);
+    assert.match(upgradeBadVer.data.items[0].reason, /版本号|SSH/);
+
     // 7. 预检不可达节点批量导入 skipUnreachable 生效
     const importRes = await call('POST', '/nodes/import', {
       items: [
@@ -921,6 +1025,22 @@ test('演示沙箱：种子数据、Store 开启分布与拓扑发现客户端�
     assert.ok(topo.summary.discoveredOnly > 0, '拓扑应包含未直管发现客户端');
     assert.ok(topo.summary.frps === 4);
     assert.ok(topo.nodes.filter((n) => n.kind === 'service').length >= 18);
+
+    // 演示沙箱批量升级：仅开启 SSH 的纳管 frps 可执行，未开启 SSH 的 frpc 预检跳过
+    const frpsDemo = listNodeDtos(handle.db).find((n) => n.isDemo && n.kind === 'frps' && n.sshEnabled);
+    const frpcDemo = listNodeDtos(handle.db).find((n) => n.isDemo && n.kind === 'frpc' && !n.sshEnabled);
+    assert.ok(frpsDemo && frpcDemo);
+    const pfDemo = preflightBatch(
+      { action: 'frp.upgrade', targetIds: [frpsDemo!.id, frpcDemo!.id], params: { version: '0.62.0' } },
+      handle.db,
+    );
+    assert.equal(pfDemo.eligible, 1, '仅开启 SSH 的纳管演示 frps 可升级');
+    assert.equal(pfDemo.skipped, 1);
+    const rawDemoFrps = handle.db.prepare('SELECT * FROM nodes WHERE id = ?').get(frpsDemo!.id);
+    const upDemo = await upgradeNodeService(handle.db, rowToConnInput(handle.db, rawDemoFrps), { version: '0.62.0' });
+    assert.equal(upDemo.ok, true, JSON.stringify(upDemo));
+    const versionRow = handle.db.prepare('SELECT version FROM node_states WHERE node_id = ?').get(frpsDemo!.id) as any;
+    assert.equal(versionRow.version, '0.62.0');
   } finally {
     await handle.close();
     await removeDir(tmp);

@@ -454,6 +454,7 @@ function ensureDemoState(db: DatabaseSync, conn: NodeConnInput): DemoNodeState {
     proxies: st.proxies,
     visitors: catalog.fileVisitors,
   });
+  if (stateRow?.version) st.version = String(stateRow.version);
   reg.nodes.set(conn.id, st);
   return st;
 }
@@ -888,6 +889,7 @@ export function persistDemoStateCache(db: DatabaseSync, nodeId: string): void {
   };
   upsertNodeState(db, nodeId, {
     status: st.offline ? 'offline' : st.degraded || st.proxies.some((p) => p.err || p.status.toLowerCase().includes('error')) ? 'degraded' : 'online',
+    version: st.version,
     storeProxies: st.storeEnabled ? st.storeProxies : [],
     proxies: st.proxies,
     visitors: buildDemoVisitors(st, st.offline),
@@ -1172,6 +1174,35 @@ export async function runDemoAction(
     return { ok: true, message: `已清理 ${Math.max(0, before - st.proxies.length)} 个离线代理（模拟）`, output: { cleared: Math.max(0, before - st.proxies.length) } };
   }
   return { ok: false, message: `不支持的操作：${action}` };
+}
+
+export async function upgradeDemoNode(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+  version: string,
+): Promise<{ ok: boolean; message: string; output?: unknown }> {
+  const st = ensureDemoState(db, conn);
+  await simWriteDelay();
+  if (st.offline) {
+    return { ok: false, message: '演示节点处于离线状态，无法执行远程升级' };
+  }
+  const previousVersion = st.version;
+  st.version = version;
+  persistDemoStateCache(db, conn.id);
+  return {
+    ok: true,
+    message: `演示节点 ${conn.kind} 已从 ${previousVersion} 升级到 ${version}（模拟）`,
+    output: {
+      simulated: true,
+      kind: conn.kind,
+      previousVersion,
+      version,
+      binaryPath: `/usr/local/bin/${conn.kind}`,
+      backupPath: `/usr/local/bin/${conn.kind}.bak-demo`,
+      serviceName: conn.serviceName || conn.kind,
+      restarted: true,
+    },
+  };
 }
 
 export function clearDemoMemoryRegistry(db: DatabaseSync): void {

@@ -48,6 +48,7 @@ import {
   validateVisitorDefinition,
   visitorToTomlItem,
 } from './frp/definitions.js';
+import { DEFAULT_UPGRADE_DOWNLOAD_BASE, resolveUpgradeParams, upgradeNodeService } from './frp/upgrade.js';
 import crypto from 'node:crypto';
 import type { MonitorService } from './monitor.js';
 import type { SseHub } from './events.js';
@@ -191,6 +192,20 @@ export const BATCH_ACTIONS: BatchActionMeta[] = [
     kinds: ['frps', 'frpc'],
     risk: 'high',
     defaultParams: { useSudo: false },
+  },
+  {
+    action: 'frp.upgrade',
+    label: '批量升级 frp 版本',
+    group: '主机运维',
+    description: '通过 SSH 在已纳管且开启 SSH 的 frps / frpc 主机上下载并替换指定版本 frp 二进制：自动识别系统架构与原二进制路径，备份旧文件后原子替换，重启服务校验失败自动回滚。未纳管或未开启 SSH 的节点会在预检中跳过。',
+    kinds: ['frps', 'frpc'],
+    risk: 'high',
+    defaultParams: {
+      version: '',
+      binaryPath: '',
+      downloadBaseUrl: DEFAULT_UPGRADE_DOWNLOAD_BASE,
+      restart: true,
+    },
   },
   {
     action: 'frps.clearOffline',
@@ -484,6 +499,14 @@ export function preflightBatch(
         if (input.action === 'service.restart') {
           if (!node.sshEnabled) fail('未启用 SSH 托管，无法重启系统服务');
           resolvedParams = { ...params };
+        } else if (input.action === 'frp.upgrade') {
+          const resolved = resolveUpgradeParams(params, {
+            kind: node.kind,
+            sshEnabled: node.sshEnabled,
+            serviceName: node.serviceName,
+            useSudo: node.useSudo,
+          });
+          resolvedParams = { ...params, ...resolved };
         } else if (input.action === 'frps.clearOffline') {
           resolvedParams = { ...params };
         } else if ((input.action === 'config.merge' || input.action === 'config.replace') && node.kind === 'frps') {
@@ -720,7 +743,11 @@ export class BatchRunner {
     const meta = ACTION_MAP.get(input.action);
     if (!meta) throw new HttpError(400, `不支持的批量动作：${String(input.action)}`);
 
-    const options = normalizeOptions(input.options);
+    const rawOptions: Partial<BatchOptions> = { ...(input.options || {}) };
+    if (input.action === 'frp.upgrade' && (rawOptions.timeoutMs === undefined || rawOptions.timeoutMs === null)) {
+      rawOptions.timeoutMs = 120000;
+    }
+    const options = normalizeOptions(rawOptions);
     const params = input.params && typeof input.params === 'object' ? input.params : {};
     const preflight = preflightBatch({ ...input, params, options }, this.db, 'operator');
 
@@ -918,7 +945,7 @@ export class BatchRunner {
     });
 
     // 真实变更完成后异步刷新受影响节点缓存，及时反映到拓扑与列表
-    if (!options.dryRun && ['proxy.create', 'proxy.update', 'proxy.delete', 'visitor.create', 'visitor.update', 'visitor.delete', 'config.merge', 'config.replace', 'service.restart', 'frps.clearOffline', 'frpc.reload'].includes(action)) {
+    if (!options.dryRun && ['proxy.create', 'proxy.update', 'proxy.delete', 'visitor.create', 'visitor.update', 'visitor.delete', 'config.merge', 'config.replace', 'service.restart', 'frp.upgrade', 'frps.clearOffline', 'frpc.reload'].includes(action)) {
       const succeededNodeIds = (this.db
         .prepare(`SELECT node_id FROM batch_job_items WHERE job_id = ? AND status = 'success'`)
         .all(jobId) as any[]).map((r) => String(r.node_id));
@@ -1115,6 +1142,12 @@ export class BatchRunner {
 
     if (action === 'service.restart') {
       const res = await runNodeActionService(db, conn, 'restart', params);
+      if (!res.ok) throw new Error(res.message);
+      return { message: res.message, output: res.output !== undefined ? JSON.stringify(res.output, null, 2) : '' };
+    }
+
+    if (action === 'frp.upgrade') {
+      const res = await upgradeNodeService(db, conn, params);
       if (!res.ok) throw new Error(res.message);
       return { message: res.message, output: res.output !== undefined ? JSON.stringify(res.output, null, 2) : '' };
     }

@@ -362,6 +362,7 @@ export type BatchAction =
   | 'config.merge'
   | 'config.replace'
   | 'service.restart'
+  | 'frp.upgrade'
   | 'frps.clearOffline';
 
 export type BatchJobStatus = 'queued' | 'running' | 'completed' | 'partial' | 'failed' | 'cancelled' | 'dry_run';

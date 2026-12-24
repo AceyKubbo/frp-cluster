@@ -68,7 +68,7 @@
   - `frpc` 写入 TOML 前会校验 `proxies` / `visitors` 语义（合法 `name`/`type`、无重复 `name`、禁止嵌套 `[proxies.<type>]` 子表、`[[visitors]]` 必填 `serverName` 与非零 `bindPort`），不合法返回 400。
 
 ## 批量作业 `/batch`
-- `GET /batch/actions` -> `BatchActionMeta[]`，包含 14 种 action：`node.check`, `node.sync`, `frpc.reload`, `frpc.stop`, `proxy.create`, `proxy.update`, `proxy.delete`, `visitor.create`, `visitor.update`, `visitor.delete`, `config.merge`, `config.replace`, `service.restart`, `frps.clearOffline`
+- `GET /batch/actions` -> `BatchActionMeta[]`，包含 15 种 action：`node.check`, `node.sync`, `frpc.reload`, `frpc.stop`, `proxy.create`, `proxy.update`, `proxy.delete`, `visitor.create`, `visitor.update`, `visitor.delete`, `config.merge`, `config.replace`, `service.restart`, `frp.upgrade`, `frps.clearOffline`
 - `POST /batch/preflight` body `BatchCreateInput` -> `PreflightResult`
 - `POST /batch/jobs` body `BatchCreateInput` -> `{ job: BatchJobDto }`（若 preflight.eligible===0 返回 400 `{ error, preflight }`；异步后台执行，立即返回 queued/running job）
 - `GET /batch/jobs?limit=50&status=` -> `BatchJobDto[]`
@@ -82,6 +82,13 @@
 - `frpc.stop`: `{}`（高危，前端确认输入节点数或 "STOP"）
 - `frps.clearOffline`: `{}`（DELETE `/api/proxies?status=offline`）
 - `service.restart`: `{ useSudo?: boolean }`（通过 SSH `systemctl restart <serviceName>`；演示节点模拟）
+- `frp.upgrade`: `{ version: string, binaryPath?: string, downloadBaseUrl?: string, restart?: boolean, useSudo?: boolean }`
+  - 仅适用于已纳管且开启 SSH 托管的 `frps` / `frpc` 节点；未开启 SSH 的节点预检直接跳过并说明原因（未纳管的发现客户端不在可执行目标内）。
+  - `version` 必填，语义化版本号（如 `0.61.0`，允许带 `v` 前缀，自动去除；不支持 `latest`）。
+  - `binaryPath` 可选，留空时通过 SSH 自动从 systemd `ExecStart` 与常见 PATH 定位；填写时必须是以 `/` 开头、文件名为 `frpc` / `frps` 的安全绝对路径。
+  - `downloadBaseUrl` 可选，默认 `https://github.com/fatedier/frp/releases/download/v{{version}}`；支持 `{{version}}` / `{{arch}}` / `{{kind}}` / `{{asset}}` 占位符，渲染后自动拼接 `frp_<version>_linux_<arch>.tar.gz`（模板包含 `{{asset}}` 时视为完整 URL）；仅允许 http/https。
+  - 执行流程：SSH 探测 OS/架构 → 下载并解压 → 复制到 `<binary>.new` 校验 `--version` → 备份 `<binary>.bak-<时间戳>` → 原子替换 → `restart` 默认 `true` 时重启服务并检查 active；版本校验或重启失败自动回滚旧二进制。`useSudo` 省略时沿用节点 SSH 托管的 `useSudo` 配置。默认批量超时 120000ms。
+  - 演示沙箱节点（开启 SSH 的 frps）模拟成功并更新其上报版本；离线演示节点失败。
 - `proxy.create` 两种模式（二选一，优先 `templateJson` 字符串若提供）：
   1. 表单模式 params：`{ mode?: 'form', nameTemplate: string, type: 'tcp'|'udp'|'http'|'https'|'tcpmux'|'stcp'|'sudp'|'xtcp', localIP: string, localPort: number, remotePort?: number, portStep?: number, customDomains?: string, subdomain?: string, multiplexer?: string, secretKey?: string, allowUsers?: string }`
      - 名称占位符：`{{nodeName}}`、`{{clientId}}`、`{{index}}`（从 1 开始）、`{{index0}}`（从 0 开始）；名称清洗为 `[A-Za-z0-9_-]`，空则回退 `proxy-<index>`

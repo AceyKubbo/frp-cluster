@@ -157,6 +157,7 @@ const ACTION_LABELS: Record<string, string> = {
   'config.merge': '合并配置片段',
   'config.replace': '覆盖完整配置',
   'service.restart': '重启 frp 服务',
+  'frp.upgrade': '批量升级 frp 版本',
   'frps.clearOffline': '清理离线代理',
 };
 
