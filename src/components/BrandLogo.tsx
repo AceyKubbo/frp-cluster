@@ -77,7 +77,8 @@ export function LoginBlueprintSvg() {
       {[130, 330].map((y, i) => (
         <g key={y}>
           <rect x="330" y={y - 38} width="106" height="76" rx="10" fill="#172333" stroke="#35d6c1" strokeOpacity="0.8" strokeWidth="1.4" />
-          <rect x="330" y={y - 38} width="3" height="76" rx="1.5" fill="#35d6c1" />
+          {/* 左侧状态条：直边胶囊短条内缩于卡片内侧，避开圆角弧线且不遮挡边框，垂直居中对齐文字 */}
+          <rect x="334" y={y - 22} width="4" height="44" rx="2" fill="#35d6c1" />
           <text x="348" y={y - 8} fill="#e7eef7" fontSize="13" fontWeight="600" fontFamily="IBM Plex Mono, monospace">frps-0{i + 1}</text>
           <text x="348" y={y + 14} fill="#35d6c1" fontSize="11" fontFamily="IBM Plex Mono, monospace">:{7000 + i} · HA</text>
           <circle cx="420" cy={y - 22} r="3.5" fill={i === 1 ? '#ffb454' : '#35d6c1'} />

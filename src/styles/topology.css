@@ -274,11 +274,11 @@ html[data-theme="light"] .topology-stage::after {
 .topo-node-card::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
+  left: 1px;
+  top: 11px;
+  bottom: 11px;
   width: 3px;
-  border-radius: 0 2px 2px 0;
+  border-radius: 2px;
 }
 .topo-node-card.status-online::before { background: var(--teal); }
 .topo-node-card.status-degraded::before { background: var(--amber); }
