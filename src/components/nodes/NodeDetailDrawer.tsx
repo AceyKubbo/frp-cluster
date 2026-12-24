@@ -1043,7 +1043,11 @@ export function NodeDetailDrawer({
                     type="button"
                     className="btn btn-outline btn-sm"
                     disabled={!configText}
-                    onClick={() => downloadBlob(`${node.name}.toml`, configText, 'text/plain;charset=utf-8')}
+                    onClick={() => {
+                      void downloadBlob(`${node.name}.toml`, configText, 'text/plain;charset=utf-8')
+                        .then((saved) => { if (saved) toast.success('配置已导出'); })
+                        .catch((e) => toast.error('导出失败', errMsg(e)));
+                    }}
                   >
                     <Download size={13} /> 下载 .toml
                   </button>

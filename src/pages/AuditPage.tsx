@@ -99,6 +99,7 @@ export function AuditPage() {
         return;
       }
       const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      let saved = false;
       if (format === 'csv') {
         const csvRows = rows.map((r) => ({
           时间: formatTime(r.createdAt),
@@ -110,11 +111,13 @@ export function AuditPage() {
           详情: r.detail || '',
           来源IP: r.ip || '',
         }));
-        downloadBlob(`frpcluster-audit-${stamp}.csv`, toCsv(csvRows), 'text/csv;charset=utf-8');
+        saved = await downloadBlob(`frpcluster-audit-${stamp}.csv`, toCsv(csvRows), 'text/csv;charset=utf-8');
       } else {
-        downloadBlob(`frpcluster-audit-${stamp}.json`, JSON.stringify(rows, null, 2), 'application/json;charset=utf-8');
+        saved = await downloadBlob(`frpcluster-audit-${stamp}.json`, JSON.stringify(rows, null, 2), 'application/json;charset=utf-8');
       }
-      toast.success('审计日志已导出', `${rows.length} 条记录`);
+      if (saved) toast.success('审计日志已导出', `${rows.length} 条记录`);
+    } catch (err) {
+      toast.error('审计日志导出失败', errMsg(err));
     } finally {
       setExporting(false);
     }

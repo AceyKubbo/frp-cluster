@@ -1,0 +1,4195 @@
+{
+  "constants": {
+    "DEFAULT_UPGRADE_DOWNLOAD_BASE": "https://github.com/fatedier/frp/releases/download/v{{version}}"
+  },
+  "normalizeFrpVersion": [
+    {
+      "input": "0.61.0",
+      "result": {
+        "ok": true,
+        "value": "0.61.0"
+      }
+    },
+    {
+      "input": "v0.62.0",
+      "result": {
+        "ok": true,
+        "value": "0.62.0"
+      }
+    },
+    {
+      "input": "V0.62.0",
+      "result": {
+        "ok": true,
+        "value": "0.62.0"
+      }
+    },
+    {
+      "input": "  v0.61.0  ",
+      "result": {
+        "ok": true,
+        "value": "0.61.0"
+      }
+    },
+    {
+      "input": "0.62.0-rc.1",
+      "result": {
+        "ok": true,
+        "value": "0.62.0-rc.1"
+      }
+    },
+    {
+      "input": "0.62.0-alpha.1+build.5",
+      "result": {
+        "ok": true,
+        "value": "0.62.0-alpha.1+build.5"
+      }
+    },
+    {
+      "input": "0.62.0+meta.1",
+      "result": {
+        "ok": true,
+        "value": "0.62.0+meta.1"
+      }
+    },
+    {
+      "input": "0.0.0",
+      "result": {
+        "ok": true,
+        "value": "0.0.0"
+      }
+    },
+    {
+      "input": "10.20.30",
+      "result": {
+        "ok": true,
+        "value": "10.20.30"
+      }
+    },
+    {
+      "input": "latest",
+      "result": {
+        "ok": false,
+        "error": "版本号格式不合法：latest（需为 0.61.0 形式的语义化版本号，不支持 latest）"
+      }
+    },
+    {
+      "input": "",
+      "result": {
+        "ok": false,
+        "error": "请填写目标版本号 version（例如 0.61.0）"
+      }
+    },
+    {
+      "input": "   ",
+      "result": {
+        "ok": false,
+        "error": "请填写目标版本号 version（例如 0.61.0）"
+      }
+    },
+    {
+      "input": null,
+      "result": {
+        "ok": false,
+        "error": "请填写目标版本号 version（例如 0.61.0）"
+      }
+    },
+    {
+      "input": "0.62",
+      "result": {
+        "ok": false,
+        "error": "版本号格式不合法：0.62（需为 0.61.0 形式的语义化版本号，不支持 latest）"
+      }
+    },
+    {
+      "input": "0.62.0; rm -rf /",
+      "result": {
+        "ok": false,
+        "error": "版本号格式不合法：0.62.0; rm -rf /（需为 0.61.0 形式的语义化版本号，不支持 latest）"
+      }
+    },
+    {
+      "input": "0.62.0-ok_1",
+      "result": {
+        "ok": false,
+        "error": "版本号格式不合法：0.62.0-ok_1（需为 0.61.0 形式的语义化版本号，不支持 latest）"
+      }
+    },
+    {
+      "input": "0.62.0-中文",
+      "result": {
+        "ok": false,
+        "error": "版本号格式不合法：0.62.0-中文（需为 0.61.0 形式的语义化版本号，不支持 latest）"
+      }
+    },
+    {
+      "input": "1.2.3.4",
+      "result": {
+        "ok": false,
+        "error": "版本号格式不合法：1.2.3.4（需为 0.61.0 形式的语义化版本号，不支持 latest）"
+      }
+    },
+    {
+      "input": "vv0.62.0",
+      "result": {
+        "ok": false,
+        "error": "版本号格式不合法：v0.62.0（需为 0.61.0 形式的语义化版本号，不支持 latest）"
+      }
+    },
+    {
+      "input": "0.62.0\n",
+      "result": {
+        "ok": true,
+        "value": "0.62.0"
+      }
+    }
+  ],
+  "frpArchFromMachine": [
+    {
+      "input": "x86_64",
+      "result": {
+        "ok": true,
+        "value": "amd64"
+      }
+    },
+    {
+      "input": "amd64",
+      "result": {
+        "ok": true,
+        "value": "amd64"
+      }
+    },
+    {
+      "input": "AMD64",
+      "result": {
+        "ok": true,
+        "value": "amd64"
+      }
+    },
+    {
+      "input": " x86_64 ",
+      "result": {
+        "ok": true,
+        "value": "amd64"
+      }
+    },
+    {
+      "input": "aarch64",
+      "result": {
+        "ok": true,
+        "value": "arm64"
+      }
+    },
+    {
+      "input": "arm64",
+      "result": {
+        "ok": true,
+        "value": "arm64"
+      }
+    },
+    {
+      "input": "ARM64",
+      "result": {
+        "ok": true,
+        "value": "arm64"
+      }
+    },
+    {
+      "input": "armv7l",
+      "result": {
+        "ok": true,
+        "value": "arm"
+      }
+    },
+    {
+      "input": "armv7",
+      "result": {
+        "ok": true,
+        "value": "arm"
+      }
+    },
+    {
+      "input": "armv6l",
+      "result": {
+        "ok": true,
+        "value": "arm"
+      }
+    },
+    {
+      "input": "arm",
+      "result": {
+        "ok": true,
+        "value": "arm"
+      }
+    },
+    {
+      "input": "i386",
+      "result": {
+        "ok": true,
+        "value": "386"
+      }
+    },
+    {
+      "input": "i686",
+      "result": {
+        "ok": true,
+        "value": "386"
+      }
+    },
+    {
+      "input": "386",
+      "result": {
+        "ok": true,
+        "value": "386"
+      }
+    },
+    {
+      "input": "riscv64",
+      "result": {
+        "ok": true,
+        "value": "riscv64"
+      }
+    },
+    {
+      "input": "loongarch64",
+      "result": {
+        "ok": true,
+        "value": "loong64"
+      }
+    },
+    {
+      "input": "loong64",
+      "result": {
+        "ok": true,
+        "value": "loong64"
+      }
+    },
+    {
+      "input": "mips64",
+      "result": {
+        "ok": false,
+        "error": "不支持的 CPU 架构：mips64（无法匹配 frp 官方发布包）"
+      }
+    },
+    {
+      "input": "",
+      "result": {
+        "ok": false,
+        "error": "不支持的 CPU 架构：未知（无法匹配 frp 官方发布包）"
+      }
+    },
+    {
+      "input": "unknown",
+      "result": {
+        "ok": false,
+        "error": "不支持的 CPU 架构：unknown（无法匹配 frp 官方发布包）"
+      }
+    },
+    {
+      "input": " mips64 ",
+      "result": {
+        "ok": false,
+        "error": "不支持的 CPU 架构： mips64 （无法匹配 frp 官方发布包）"
+      }
+    }
+  ],
+  "extractBinaryFromExecStart": [
+    {
+      "input": {
+        "line": "/usr/local/bin/frpc -c /etc/frp/frpc.toml",
+        "kind": "frpc"
+      },
+      "result": "/usr/local/bin/frpc"
+    },
+    {
+      "input": {
+        "line": "-@/opt/frp/frps -c /etc/frp/frps.toml",
+        "kind": "frps"
+      },
+      "result": "/opt/frp/frps"
+    },
+    {
+      "input": {
+        "line": "/bin/sh -c frpc",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "/usr/local/bin/frpc",
+        "kind": "frps"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "\"/usr/local/bin/frpc\" -c /etc/frp/frpc.toml",
+        "kind": "frpc"
+      },
+      "result": "/usr/local/bin/frpc"
+    },
+    {
+      "input": {
+        "line": "'/opt/frp/frps' -c /etc/frp/frps.toml",
+        "kind": "frps"
+      },
+      "result": "/opt/frp/frps"
+    },
+    {
+      "input": {
+        "line": "+:!/usr/local/sbin/frpc-0.61 -c x",
+        "kind": "frpc"
+      },
+      "result": "/usr/local/sbin/frpc-0.61"
+    },
+    {
+      "input": {
+        "line": "  -@ /usr/bin/frpc  ",
+        "kind": "frpc"
+      },
+      "result": "/usr/bin/frpc"
+    },
+    {
+      "input": {
+        "line": "",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "   ",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "\"/unclosed/frpc",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "/usr/local/bin/frpc2 -c a",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "/opt/frp/../frpc -c a",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "env FOO=1 /usr/local/bin/frpc",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "/usr/local/bin/frps.bak -c x",
+        "kind": "frps"
+      },
+      "result": "/usr/local/bin/frps.bak"
+    },
+    {
+      "input": {
+        "line": "//double/slash/frpc",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "/usr/local/bin/frpc\\n",
+        "kind": "frpc"
+      },
+      "result": ""
+    },
+    {
+      "input": {
+        "line": "\"/opt/frp dir/frps\" -c a",
+        "kind": "frps"
+      },
+      "result": ""
+    }
+  ],
+  "validateUpgradeDownloadBase": [
+    {
+      "input": "",
+      "result": {
+        "ok": true,
+        "value": "https://github.com/fatedier/frp/releases/download/v{{version}}"
+      }
+    },
+    {
+      "input": null,
+      "result": {
+        "ok": true,
+        "value": "https://github.com/fatedier/frp/releases/download/v{{version}}"
+      }
+    },
+    {
+      "input": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+      "result": {
+        "ok": true,
+        "value": "https://github.com/fatedier/frp/releases/download/v{{version}}"
+      }
+    },
+    {
+      "input": "https://mirror.example.com/frp/",
+      "result": {
+        "ok": true,
+        "value": "https://mirror.example.com/frp/"
+      }
+    },
+    {
+      "input": "http://127.0.0.1:9000/{{version}}/{{arch}}/{{kind}}",
+      "result": {
+        "ok": true,
+        "value": "http://127.0.0.1:9000/{{version}}/{{arch}}/{{kind}}"
+      }
+    },
+    {
+      "input": "ftp://example.com/{{version}}",
+      "result": {
+        "ok": false,
+        "error": "下载地址仅支持 http / https 协议"
+      }
+    },
+    {
+      "input": "https://example.com/{{version}};rm",
+      "result": {
+        "ok": false,
+        "error": "下载地址模板不能包含空白、引号或 shell 特殊字符"
+      }
+    },
+    {
+      "input": "https://example.com/{{foo}}",
+      "result": {
+        "ok": false,
+        "error": "下载地址模板包含不支持的占位符（仅支持 {{version}} / {{arch}} / {{kind}} / {{asset}}）"
+      }
+    },
+    {
+      "input": "https://example.com/{{version}}",
+      "result": {
+        "ok": true,
+        "value": "https://example.com/{{version}}"
+      }
+    },
+    {
+      "input": "not-a-url",
+      "result": {
+        "ok": false,
+        "error": "下载地址模板不是合法的 URL"
+      }
+    },
+    {
+      "input": "http://",
+      "result": {
+        "ok": false,
+        "error": "下载地址模板不是合法的 URL"
+      }
+    },
+    {
+      "input": "file:///etc/passwd",
+      "result": {
+        "ok": false,
+        "error": "下载地址仅支持 http / https 协议"
+      }
+    },
+    {
+      "input": "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": {
+        "ok": false,
+        "error": "下载地址模板过长（最多 600 字符）"
+      }
+    },
+    {
+      "input": "https://example.com/a|b",
+      "result": {
+        "ok": false,
+        "error": "下载地址模板不能包含空白、引号或 shell 特殊字符"
+      }
+    },
+    {
+      "input": "https://example.com/`whoami`",
+      "result": {
+        "ok": false,
+        "error": "下载地址模板不能包含空白、引号或 shell 特殊字符"
+      }
+    }
+  ],
+  "buildUpgradeDownloadUrl": [
+    {
+      "input": {
+        "template": "",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "amd64",
+          "kind": "frpc",
+          "asset": "frp_0.62.0_linux_amd64.tar.gz"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": "https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz"
+      }
+    },
+    {
+      "input": {
+        "template": "https://github.com/fatedier/frp/releases/download/v{{version}}/",
+        "ctx": {
+          "version": "0.61.0",
+          "arch": "arm64",
+          "kind": "frps",
+          "asset": "frp_0.61.0_linux_arm64.tar.gz"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": "https://github.com/fatedier/frp/releases/download/v0.61.0/frp_0.61.0_linux_arm64.tar.gz"
+      }
+    },
+    {
+      "input": {
+        "template": "https://mirror.example.com/frp/{{asset}}?v={{version}}",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "amd64",
+          "kind": "frpc",
+          "asset": "frp_0.62.0_linux_amd64.tar.gz"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": "https://mirror.example.com/frp/frp_0.62.0_linux_amd64.tar.gz?v=0.62.0"
+      }
+    },
+    {
+      "input": {
+        "template": "https://mirror.example.com/{{arch}}/{{kind}}/{{ version }}/",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "arm",
+          "kind": "frpc",
+          "asset": "a.tar.gz"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "下载地址模板不能包含空白、引号或 shell 特殊字符"
+      }
+    },
+    {
+      "input": {
+        "template": "http://127.0.0.1:8080/packages",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "386",
+          "kind": "frps",
+          "asset": "pkg.tar.gz"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": "http://127.0.0.1:8080/packages/pkg.tar.gz"
+      }
+    },
+    {
+      "input": {
+        "template": "ftp://example.com/{{version}}",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "amd64",
+          "kind": "frpc",
+          "asset": "a.tar.gz"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "下载地址仅支持 http / https 协议"
+      }
+    },
+    {
+      "input": {
+        "template": "https://example.com/{{version}};rm",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "amd64",
+          "kind": "frpc",
+          "asset": "a.tar.gz"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "下载地址模板不能包含空白、引号或 shell 特殊字符"
+      }
+    },
+    {
+      "input": {
+        "template": "https://mirror.example.com/{{asset}}/download",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "amd64",
+          "kind": "frpc",
+          "asset": "x.tar.gz"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": "https://mirror.example.com/x.tar.gz/download"
+      }
+    },
+    {
+      "input": {
+        "template": "https://example.com/{{\tasset\t}}",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "amd64",
+          "kind": "frpc",
+          "asset": "x.tar.gz"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "下载地址模板不能包含空白、引号或 shell 特殊字符"
+      }
+    },
+    {
+      "input": {
+        "template": "file:///etc/passwd",
+        "ctx": {
+          "version": "0.62.0",
+          "arch": "amd64",
+          "kind": "frpc",
+          "asset": "x.tar.gz"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "下载地址仅支持 http / https 协议"
+      }
+    }
+  ],
+  "assertSafeUnixBinaryPath": [
+    {
+      "input": {
+        "filePath": "/usr/local/bin/frpc",
+        "kind": "frpc"
+      },
+      "result": {
+        "ok": true,
+        "value": "/usr/local/bin/frpc"
+      }
+    },
+    {
+      "input": {
+        "filePath": "/opt/frp/frps.0.61.0",
+        "kind": "frps"
+      },
+      "result": {
+        "ok": true,
+        "value": "/opt/frp/frps.0.61.0"
+      }
+    },
+    {
+      "input": {
+        "filePath": "/opt/frp/frpc_custom",
+        "kind": "frpc"
+      },
+      "result": {
+        "ok": true,
+        "value": "/opt/frp/frpc_custom"
+      }
+    },
+    {
+      "input": {
+        "filePath": "/opt/frp/frpc-0.62.0",
+        "kind": "frpc"
+      },
+      "result": {
+        "ok": true,
+        "value": "/opt/frp/frpc-0.62.0"
+      }
+    },
+    {
+      "input": {
+        "filePath": "/usr/local/bin/frpc",
+        "kind": "frps"
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径与节点类型不匹配：frps 节点不能使用 frpc"
+      }
+    },
+    {
+      "input": {
+        "filePath": "/usr/local/bin/frpc/",
+        "kind": "frpc"
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径不合法：必须为以 / 开头、不包含 .. 的安全绝对路径"
+      }
+    },
+    {
+      "input": {
+        "filePath": "//usr/local/bin/frpc",
+        "kind": "frpc"
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径不合法：必须为以 / 开头、不包含 .. 的安全绝对路径"
+      }
+    },
+    {
+      "input": {
+        "filePath": "/usr/local/bin/frpc..bak",
+        "kind": "frpc"
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径不合法：必须为以 / 开头、不包含 .. 的安全绝对路径"
+      }
+    },
+    {
+      "input": {
+        "filePath": "usr/local/bin/frpc",
+        "kind": "frpc"
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径不合法：必须为以 / 开头、不包含 .. 的安全绝对路径"
+      }
+    },
+    {
+      "input": {
+        "filePath": "/etc/passwd",
+        "kind": null
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件名不合法：passwd（文件名需为 frpc / frps，可带版本后缀）"
+      }
+    },
+    {
+      "input": {
+        "filePath": " /usr/local/bin/frps ",
+        "kind": "frps"
+      },
+      "result": {
+        "ok": true,
+        "value": "/usr/local/bin/frps"
+      }
+    },
+    {
+      "input": {
+        "filePath": "/usr/local/bin/frps_extra",
+        "kind": null
+      },
+      "result": {
+        "ok": true,
+        "value": "/usr/local/bin/frps_extra"
+      }
+    }
+  ],
+  "resolveUpgradeParams": [
+    {
+      "input": {
+        "params": {
+          "version": "v0.62.0",
+          "useSudo": "true"
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true,
+          "serviceName": "frps",
+          "useSudo": false
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": true,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.61.0"
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": true,
+          "serviceName": "",
+          "useSudo": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.61.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": true,
+          "serviceName": "frpc"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "binaryPath": " /opt/frp/frpc-0.62 "
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": true,
+          "useSudo": false
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "/opt/frp/frpc-0.62",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": false,
+          "serviceName": "frpc"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "binaryPath": ""
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": true,
+          "useSudo": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": true,
+          "serviceName": "frpc"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "downloadBaseUrl": " https://mirror.local/frp/{{asset}} "
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://mirror.local/frp/{{asset}}",
+          "restart": true,
+          "useSudo": false,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "restart": false,
+          "useSudo": true
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true,
+          "serviceName": "my-frps",
+          "useSudo": false
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": false,
+          "useSudo": true,
+          "serviceName": "my-frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "restart": "false"
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": false,
+          "useSudo": false,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "restart": 0
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": false,
+          "useSudo": false,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "restart": "0"
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": false,
+          "useSudo": false,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "restart": "no"
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": false,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "restart": ""
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": false,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "restart": null
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": false,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "useSudo": "1"
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true,
+          "useSudo": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": false,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "useSudo": ""
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true,
+          "useSudo": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": true,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "useSudo": true
+        },
+        "node": {
+          "kind": "frps",
+          "sshEnabled": true,
+          "useSudo": false
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "version": "0.62.0",
+          "binaryPath": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "restart": true,
+          "useSudo": true,
+          "serviceName": "frps"
+        }
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "latest"
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "版本号格式不合法：latest（需为 0.61.0 形式的语义化版本号，不支持 latest）"
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0"
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": false
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "未开启 SSH 托管：仅支持已纳管且开启 SSH 的 frps / frpc 节点远程升级（未纳管节点无法处理）"
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "binaryPath": "/etc/passwd"
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件名不合法：passwd（文件名需为 frpc / frps，可带版本后缀）"
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "binaryPath": "/usr/local/bin/frps"
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径与节点类型不匹配：frpc 节点不能使用 frps"
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "downloadBaseUrl": "ftp://x/y"
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": true
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "下载地址仅支持 http / https 协议"
+      }
+    },
+    {
+      "input": {
+        "params": {
+          "version": "0.62.0",
+          "serviceNameIgnored": 1
+        },
+        "node": {
+          "kind": "frpc",
+          "sshEnabled": true,
+          "serviceName": "bad svc"
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": "系统服务名称不合法"
+      }
+    }
+  ],
+  "buildUpgradeInstallCommand": [
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frpc",
+        "url": "https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "serviceName": "frpc",
+        "restart": true,
+        "useSudo": false
+      },
+      "result": {
+        "ok": true,
+        "value": "set -eu\nSUDO=''\nBIN='/usr/local/bin/frpc'\nTMPDIR=$(mktemp -d \"${TMPDIR:-/tmp}/frp-upgrade.XXXXXX\")\ncleanup() { rm -rf \"$TMPDIR\" 2>/dev/null || true; }\ntrap cleanup EXIT\nfail() { echo \"FRP_ERROR=$1\" >&2; exit \"${2:-1}\"; }\nARCHIVE=\"$TMPDIR/frp.tar.gz\"\necho \"FRP_STEP=download\"\nif command -v curl >/dev/null 2>&1; then\n  if ! curl -fsSL --connect-timeout 15 --max-time 90 --retry 1 -o \"$ARCHIVE\" 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz'; then\n    fail \"下载升级包失败：https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz\" 21\n  fi\nelif command -v wget >/dev/null 2>&1; then\n  if ! wget -q -T 30 -O \"$ARCHIVE\" 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz'; then\n    fail \"下载升级包失败：https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz\" 21\n  fi\nelse\n  fail \"远端主机既没有 curl 也没有 wget，无法下载升级包\" 20\nfi\necho \"FRP_STEP=extract\"\nif ! tar -xzf \"$ARCHIVE\" -C \"$TMPDIR\" 2>/dev/null; then\n  fail \"解压升级包失败（tar -xzf）\" 22\nfi\nNEWBIN=\"$TMPDIR/frp_0.62.0_linux_amd64/frpc\"\nif [ ! -f \"$NEWBIN\" ]; then\n  NEWBIN=$(find \"$TMPDIR\" -maxdepth 4 -type f -name 'frpc' 2>/dev/null | head -n 1 || true)\nfi\nif [ -z \"$NEWBIN\" ] || [ ! -f \"$NEWBIN\" ]; then\n  fail \"升级包中未找到 frpc 可执行文件\" 23\nfi\nif [ ! -f \"$BIN\" ]; then\n  fail \"目标二进制文件不存在：$BIN（可通过 binaryPath 参数显式指定）\" 24\nfi\ncleanup_new() { $SUDO rm -f -- \"$NEWTARGET\" 2>/dev/null || true; }\necho \"FRP_STEP=stage\"\nNEWTARGET=\"$BIN.new\"\nif ! $SUDO cp -f -- \"$NEWBIN\" \"$NEWTARGET\"; then\n  fail \"写入新二进制失败（请检查目标目录写权限与 sudo 权限）\" 25\nfi\nif ! $SUDO chmod 0755 -- \"$NEWTARGET\"; then\n  cleanup_new\n  fail \"设置新二进制执行权限失败\" 26\nfi\nget_version() {\n  if command -v timeout >/dev/null 2>&1; then\n    timeout 5 \"$1\" --version 2>/dev/null | head -n 1 || true\n  else\n    \"$1\" --version 2>/dev/null | head -n 1 || true\n  fi\n}\nNEWVER=$(get_version \"$NEWTARGET\")\necho \"FRP_NEW_VERSION=$NEWVER\"\nif [ -z \"$NEWVER\" ]; then\n  cleanup_new\n  fail \"新版二进制无法正常执行（版本检测无输出），已放弃替换\" 27\nfi\ncase \"$NEWVER\" in\n  *0.62.0*) ;;\n  *)\n    cleanup_new\n    fail \"新版二进制版本校验不匹配：期望 0.62.0，实际 $NEWVER\" 28\n    ;;\nesac\necho \"FRP_STEP=backup\"\nOLDVER=$(get_version \"$BIN\")\necho \"FRP_OLD_VERSION=$OLDVER\"\nBACKUP=\"$BIN.bak-$(date +%Y%m%d%H%M%S)\"\nif ! $SUDO cp -f -- \"$BIN\" \"$BACKUP\"; then\n  cleanup_new\n  fail \"备份旧二进制失败，已放弃替换\" 29\nfi\necho \"FRP_BACKUP=$BACKUP\"\nrollback() {\n  $SUDO cp -f -- \"$BACKUP\" \"$BIN\" 2>/dev/null || true\n  $SUDO chmod 0755 -- \"$BIN\" 2>/dev/null || true\n  if [ \"1\" = \"1\" ]; then\n    $SUDO systemctl restart 'frpc' >/dev/null 2>&1 || true\n  fi\n}\necho \"FRP_STEP=replace\"\nif ! $SUDO mv -f -- \"$NEWTARGET\" \"$BIN\"; then\n  cleanup_new\n  fail \"替换二进制失败，旧版本保持不变\" 30\nfi\nAFTERVER=$(get_version \"$BIN\")\necho \"FRP_AFTER_VERSION=$AFTERVER\"\ncase \"$AFTERVER\" in\n  *0.62.0*) ;;\n  *)\n    rollback\n    fail \"替换后版本校验失败，已自动回滚旧版本二进制\" 31\n    ;;\nesac\nif [ \"1\" = \"1\" ]; then\n  echo \"FRP_STEP=restart\"\n  if ! $SUDO systemctl restart 'frpc'; then\n    rollback\n    fail \"重启服务 frpc 失败，已自动回滚旧版本二进制\" 32\n  fi\n  sleep 1\n  if command -v systemctl >/dev/null 2>&1; then\n    if ! $SUDO systemctl is-active --quiet 'frpc'; then\n      rollback\n      fail \"服务 frpc 重启后未处于 active 状态，已自动回滚旧版本二进制\" 33\n    fi\n  fi\nfi\necho \"FRP_STEP=done\"\necho \"FRP_DONE=1\""
+      }
+    },
+    {
+      "input": {
+        "version": "0.61.0",
+        "arch": "arm64",
+        "kind": "frps",
+        "url": "https://mirror.example.com/frp_0.61.0.tar.gz",
+        "binaryPath": "/opt/frp/bin/frps",
+        "serviceName": "frps-prod",
+        "restart": false,
+        "useSudo": true
+      },
+      "result": {
+        "ok": true,
+        "value": "set -eu\nSUDO='sudo -n'\nBIN='/opt/frp/bin/frps'\nTMPDIR=$(mktemp -d \"${TMPDIR:-/tmp}/frp-upgrade.XXXXXX\")\ncleanup() { rm -rf \"$TMPDIR\" 2>/dev/null || true; }\ntrap cleanup EXIT\nfail() { echo \"FRP_ERROR=$1\" >&2; exit \"${2:-1}\"; }\nARCHIVE=\"$TMPDIR/frp.tar.gz\"\necho \"FRP_STEP=download\"\nif command -v curl >/dev/null 2>&1; then\n  if ! curl -fsSL --connect-timeout 15 --max-time 90 --retry 1 -o \"$ARCHIVE\" 'https://mirror.example.com/frp_0.61.0.tar.gz'; then\n    fail \"下载升级包失败：https://mirror.example.com/frp_0.61.0.tar.gz\" 21\n  fi\nelif command -v wget >/dev/null 2>&1; then\n  if ! wget -q -T 30 -O \"$ARCHIVE\" 'https://mirror.example.com/frp_0.61.0.tar.gz'; then\n    fail \"下载升级包失败：https://mirror.example.com/frp_0.61.0.tar.gz\" 21\n  fi\nelse\n  fail \"远端主机既没有 curl 也没有 wget，无法下载升级包\" 20\nfi\necho \"FRP_STEP=extract\"\nif ! tar -xzf \"$ARCHIVE\" -C \"$TMPDIR\" 2>/dev/null; then\n  fail \"解压升级包失败（tar -xzf）\" 22\nfi\nNEWBIN=\"$TMPDIR/frp_0.61.0_linux_arm64/frps\"\nif [ ! -f \"$NEWBIN\" ]; then\n  NEWBIN=$(find \"$TMPDIR\" -maxdepth 4 -type f -name 'frps' 2>/dev/null | head -n 1 || true)\nfi\nif [ -z \"$NEWBIN\" ] || [ ! -f \"$NEWBIN\" ]; then\n  fail \"升级包中未找到 frps 可执行文件\" 23\nfi\nif [ ! -f \"$BIN\" ]; then\n  fail \"目标二进制文件不存在：$BIN（可通过 binaryPath 参数显式指定）\" 24\nfi\ncleanup_new() { $SUDO rm -f -- \"$NEWTARGET\" 2>/dev/null || true; }\necho \"FRP_STEP=stage\"\nNEWTARGET=\"$BIN.new\"\nif ! $SUDO cp -f -- \"$NEWBIN\" \"$NEWTARGET\"; then\n  fail \"写入新二进制失败（请检查目标目录写权限与 sudo 权限）\" 25\nfi\nif ! $SUDO chmod 0755 -- \"$NEWTARGET\"; then\n  cleanup_new\n  fail \"设置新二进制执行权限失败\" 26\nfi\nget_version() {\n  if command -v timeout >/dev/null 2>&1; then\n    timeout 5 \"$1\" --version 2>/dev/null | head -n 1 || true\n  else\n    \"$1\" --version 2>/dev/null | head -n 1 || true\n  fi\n}\nNEWVER=$(get_version \"$NEWTARGET\")\necho \"FRP_NEW_VERSION=$NEWVER\"\nif [ -z \"$NEWVER\" ]; then\n  cleanup_new\n  fail \"新版二进制无法正常执行（版本检测无输出），已放弃替换\" 27\nfi\ncase \"$NEWVER\" in\n  *0.61.0*) ;;\n  *)\n    cleanup_new\n    fail \"新版二进制版本校验不匹配：期望 0.61.0，实际 $NEWVER\" 28\n    ;;\nesac\necho \"FRP_STEP=backup\"\nOLDVER=$(get_version \"$BIN\")\necho \"FRP_OLD_VERSION=$OLDVER\"\nBACKUP=\"$BIN.bak-$(date +%Y%m%d%H%M%S)\"\nif ! $SUDO cp -f -- \"$BIN\" \"$BACKUP\"; then\n  cleanup_new\n  fail \"备份旧二进制失败，已放弃替换\" 29\nfi\necho \"FRP_BACKUP=$BACKUP\"\nrollback() {\n  $SUDO cp -f -- \"$BACKUP\" \"$BIN\" 2>/dev/null || true\n  $SUDO chmod 0755 -- \"$BIN\" 2>/dev/null || true\n  if [ \"0\" = \"1\" ]; then\n    $SUDO systemctl restart 'frps-prod' >/dev/null 2>&1 || true\n  fi\n}\necho \"FRP_STEP=replace\"\nif ! $SUDO mv -f -- \"$NEWTARGET\" \"$BIN\"; then\n  cleanup_new\n  fail \"替换二进制失败，旧版本保持不变\" 30\nfi\nAFTERVER=$(get_version \"$BIN\")\necho \"FRP_AFTER_VERSION=$AFTERVER\"\ncase \"$AFTERVER\" in\n  *0.61.0*) ;;\n  *)\n    rollback\n    fail \"替换后版本校验失败，已自动回滚旧版本二进制\" 31\n    ;;\nesac\nif [ \"0\" = \"1\" ]; then\n  echo \"FRP_STEP=restart\"\n  if ! $SUDO systemctl restart 'frps-prod'; then\n    rollback\n    fail \"重启服务 frps-prod 失败，已自动回滚旧版本二进制\" 32\n  fi\n  sleep 1\n  if command -v systemctl >/dev/null 2>&1; then\n    if ! $SUDO systemctl is-active --quiet 'frps-prod'; then\n      rollback\n      fail \"服务 frps-prod 重启后未处于 active 状态，已自动回滚旧版本二进制\" 33\n    fi\n  fi\nfi\necho \"FRP_STEP=done\"\necho \"FRP_DONE=1\""
+      }
+    },
+    {
+      "input": {
+        "version": "v0.62.0",
+        "arch": "riscv64",
+        "kind": "frps",
+        "url": "https://example.com/a;rm",
+        "binaryPath": "/usr/local/bin/frps.0.62",
+        "serviceName": "frps@inst",
+        "restart": true,
+        "useSudo": true
+      },
+      "result": {
+        "ok": true,
+        "value": "set -eu\nSUDO='sudo -n'\nBIN='/usr/local/bin/frps.0.62'\nTMPDIR=$(mktemp -d \"${TMPDIR:-/tmp}/frp-upgrade.XXXXXX\")\ncleanup() { rm -rf \"$TMPDIR\" 2>/dev/null || true; }\ntrap cleanup EXIT\nfail() { echo \"FRP_ERROR=$1\" >&2; exit \"${2:-1}\"; }\nARCHIVE=\"$TMPDIR/frp.tar.gz\"\necho \"FRP_STEP=download\"\nif command -v curl >/dev/null 2>&1; then\n  if ! curl -fsSL --connect-timeout 15 --max-time 90 --retry 1 -o \"$ARCHIVE\" 'https://example.com/a;rm'; then\n    fail \"下载升级包失败：https://example.com/a;rm\" 21\n  fi\nelif command -v wget >/dev/null 2>&1; then\n  if ! wget -q -T 30 -O \"$ARCHIVE\" 'https://example.com/a;rm'; then\n    fail \"下载升级包失败：https://example.com/a;rm\" 21\n  fi\nelse\n  fail \"远端主机既没有 curl 也没有 wget，无法下载升级包\" 20\nfi\necho \"FRP_STEP=extract\"\nif ! tar -xzf \"$ARCHIVE\" -C \"$TMPDIR\" 2>/dev/null; then\n  fail \"解压升级包失败（tar -xzf）\" 22\nfi\nNEWBIN=\"$TMPDIR/frp_0.62.0_linux_riscv64/frps\"\nif [ ! -f \"$NEWBIN\" ]; then\n  NEWBIN=$(find \"$TMPDIR\" -maxdepth 4 -type f -name 'frps' 2>/dev/null | head -n 1 || true)\nfi\nif [ -z \"$NEWBIN\" ] || [ ! -f \"$NEWBIN\" ]; then\n  fail \"升级包中未找到 frps 可执行文件\" 23\nfi\nif [ ! -f \"$BIN\" ]; then\n  fail \"目标二进制文件不存在：$BIN（可通过 binaryPath 参数显式指定）\" 24\nfi\ncleanup_new() { $SUDO rm -f -- \"$NEWTARGET\" 2>/dev/null || true; }\necho \"FRP_STEP=stage\"\nNEWTARGET=\"$BIN.new\"\nif ! $SUDO cp -f -- \"$NEWBIN\" \"$NEWTARGET\"; then\n  fail \"写入新二进制失败（请检查目标目录写权限与 sudo 权限）\" 25\nfi\nif ! $SUDO chmod 0755 -- \"$NEWTARGET\"; then\n  cleanup_new\n  fail \"设置新二进制执行权限失败\" 26\nfi\nget_version() {\n  if command -v timeout >/dev/null 2>&1; then\n    timeout 5 \"$1\" --version 2>/dev/null | head -n 1 || true\n  else\n    \"$1\" --version 2>/dev/null | head -n 1 || true\n  fi\n}\nNEWVER=$(get_version \"$NEWTARGET\")\necho \"FRP_NEW_VERSION=$NEWVER\"\nif [ -z \"$NEWVER\" ]; then\n  cleanup_new\n  fail \"新版二进制无法正常执行（版本检测无输出），已放弃替换\" 27\nfi\ncase \"$NEWVER\" in\n  *0.62.0*) ;;\n  *)\n    cleanup_new\n    fail \"新版二进制版本校验不匹配：期望 0.62.0，实际 $NEWVER\" 28\n    ;;\nesac\necho \"FRP_STEP=backup\"\nOLDVER=$(get_version \"$BIN\")\necho \"FRP_OLD_VERSION=$OLDVER\"\nBACKUP=\"$BIN.bak-$(date +%Y%m%d%H%M%S)\"\nif ! $SUDO cp -f -- \"$BIN\" \"$BACKUP\"; then\n  cleanup_new\n  fail \"备份旧二进制失败，已放弃替换\" 29\nfi\necho \"FRP_BACKUP=$BACKUP\"\nrollback() {\n  $SUDO cp -f -- \"$BACKUP\" \"$BIN\" 2>/dev/null || true\n  $SUDO chmod 0755 -- \"$BIN\" 2>/dev/null || true\n  if [ \"1\" = \"1\" ]; then\n    $SUDO systemctl restart 'frps@inst' >/dev/null 2>&1 || true\n  fi\n}\necho \"FRP_STEP=replace\"\nif ! $SUDO mv -f -- \"$NEWTARGET\" \"$BIN\"; then\n  cleanup_new\n  fail \"替换二进制失败，旧版本保持不变\" 30\nfi\nAFTERVER=$(get_version \"$BIN\")\necho \"FRP_AFTER_VERSION=$AFTERVER\"\ncase \"$AFTERVER\" in\n  *0.62.0*) ;;\n  *)\n    rollback\n    fail \"替换后版本校验失败，已自动回滚旧版本二进制\" 31\n    ;;\nesac\nif [ \"1\" = \"1\" ]; then\n  echo \"FRP_STEP=restart\"\n  if ! $SUDO systemctl restart 'frps@inst'; then\n    rollback\n    fail \"重启服务 frps@inst 失败，已自动回滚旧版本二进制\" 32\n  fi\n  sleep 1\n  if command -v systemctl >/dev/null 2>&1; then\n    if ! $SUDO systemctl is-active --quiet 'frps@inst'; then\n      rollback\n      fail \"服务 frps@inst 重启后未处于 active 状态，已自动回滚旧版本二进制\" 33\n    fi\n  fi\nfi\necho \"FRP_STEP=done\"\necho \"FRP_DONE=1\""
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "386",
+        "kind": "other",
+        "url": "http://10.0.0.1/x.tar.gz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "serviceName": "frpc",
+        "restart": false,
+        "useSudo": false
+      },
+      "result": {
+        "ok": true,
+        "value": "set -eu\nSUDO=''\nBIN='/usr/local/bin/frpc'\nTMPDIR=$(mktemp -d \"${TMPDIR:-/tmp}/frp-upgrade.XXXXXX\")\ncleanup() { rm -rf \"$TMPDIR\" 2>/dev/null || true; }\ntrap cleanup EXIT\nfail() { echo \"FRP_ERROR=$1\" >&2; exit \"${2:-1}\"; }\nARCHIVE=\"$TMPDIR/frp.tar.gz\"\necho \"FRP_STEP=download\"\nif command -v curl >/dev/null 2>&1; then\n  if ! curl -fsSL --connect-timeout 15 --max-time 90 --retry 1 -o \"$ARCHIVE\" 'http://10.0.0.1/x.tar.gz'; then\n    fail \"下载升级包失败：http://10.0.0.1/x.tar.gz\" 21\n  fi\nelif command -v wget >/dev/null 2>&1; then\n  if ! wget -q -T 30 -O \"$ARCHIVE\" 'http://10.0.0.1/x.tar.gz'; then\n    fail \"下载升级包失败：http://10.0.0.1/x.tar.gz\" 21\n  fi\nelse\n  fail \"远端主机既没有 curl 也没有 wget，无法下载升级包\" 20\nfi\necho \"FRP_STEP=extract\"\nif ! tar -xzf \"$ARCHIVE\" -C \"$TMPDIR\" 2>/dev/null; then\n  fail \"解压升级包失败（tar -xzf）\" 22\nfi\nNEWBIN=\"$TMPDIR/frp_0.62.0_linux_386/frpc\"\nif [ ! -f \"$NEWBIN\" ]; then\n  NEWBIN=$(find \"$TMPDIR\" -maxdepth 4 -type f -name 'frpc' 2>/dev/null | head -n 1 || true)\nfi\nif [ -z \"$NEWBIN\" ] || [ ! -f \"$NEWBIN\" ]; then\n  fail \"升级包中未找到 frpc 可执行文件\" 23\nfi\nif [ ! -f \"$BIN\" ]; then\n  fail \"目标二进制文件不存在：$BIN（可通过 binaryPath 参数显式指定）\" 24\nfi\ncleanup_new() { $SUDO rm -f -- \"$NEWTARGET\" 2>/dev/null || true; }\necho \"FRP_STEP=stage\"\nNEWTARGET=\"$BIN.new\"\nif ! $SUDO cp -f -- \"$NEWBIN\" \"$NEWTARGET\"; then\n  fail \"写入新二进制失败（请检查目标目录写权限与 sudo 权限）\" 25\nfi\nif ! $SUDO chmod 0755 -- \"$NEWTARGET\"; then\n  cleanup_new\n  fail \"设置新二进制执行权限失败\" 26\nfi\nget_version() {\n  if command -v timeout >/dev/null 2>&1; then\n    timeout 5 \"$1\" --version 2>/dev/null | head -n 1 || true\n  else\n    \"$1\" --version 2>/dev/null | head -n 1 || true\n  fi\n}\nNEWVER=$(get_version \"$NEWTARGET\")\necho \"FRP_NEW_VERSION=$NEWVER\"\nif [ -z \"$NEWVER\" ]; then\n  cleanup_new\n  fail \"新版二进制无法正常执行（版本检测无输出），已放弃替换\" 27\nfi\ncase \"$NEWVER\" in\n  *0.62.0*) ;;\n  *)\n    cleanup_new\n    fail \"新版二进制版本校验不匹配：期望 0.62.0，实际 $NEWVER\" 28\n    ;;\nesac\necho \"FRP_STEP=backup\"\nOLDVER=$(get_version \"$BIN\")\necho \"FRP_OLD_VERSION=$OLDVER\"\nBACKUP=\"$BIN.bak-$(date +%Y%m%d%H%M%S)\"\nif ! $SUDO cp -f -- \"$BIN\" \"$BACKUP\"; then\n  cleanup_new\n  fail \"备份旧二进制失败，已放弃替换\" 29\nfi\necho \"FRP_BACKUP=$BACKUP\"\nrollback() {\n  $SUDO cp -f -- \"$BACKUP\" \"$BIN\" 2>/dev/null || true\n  $SUDO chmod 0755 -- \"$BIN\" 2>/dev/null || true\n  if [ \"0\" = \"1\" ]; then\n    $SUDO systemctl restart 'frpc' >/dev/null 2>&1 || true\n  fi\n}\necho \"FRP_STEP=replace\"\nif ! $SUDO mv -f -- \"$NEWTARGET\" \"$BIN\"; then\n  cleanup_new\n  fail \"替换二进制失败，旧版本保持不变\" 30\nfi\nAFTERVER=$(get_version \"$BIN\")\necho \"FRP_AFTER_VERSION=$AFTERVER\"\ncase \"$AFTERVER\" in\n  *0.62.0*) ;;\n  *)\n    rollback\n    fail \"替换后版本校验失败，已自动回滚旧版本二进制\" 31\n    ;;\nesac\nif [ \"0\" = \"1\" ]; then\n  echo \"FRP_STEP=restart\"\n  if ! $SUDO systemctl restart 'frpc'; then\n    rollback\n    fail \"重启服务 frpc 失败，已自动回滚旧版本二进制\" 32\n  fi\n  sleep 1\n  if command -v systemctl >/dev/null 2>&1; then\n    if ! $SUDO systemctl is-active --quiet 'frpc'; then\n      rollback\n      fail \"服务 frpc 重启后未处于 active 状态，已自动回滚旧版本二进制\" 33\n    fi\n  fi\nfi\necho \"FRP_STEP=done\"\necho \"FRP_DONE=1\""
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd-64",
+        "kind": "frpc",
+        "url": "https://example.com/x.tgz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "serviceName": "frpc",
+        "restart": true,
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "发布包架构标识不合法：amd-64"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frpc",
+        "url": "https://example.com/a'b.tgz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "serviceName": "frpc",
+        "restart": true,
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "升级包下载地址包含非法字符"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frpc",
+        "url": "https://example.com/x.tgz",
+        "binaryPath": "/etc/passwd",
+        "serviceName": "frpc",
+        "restart": false,
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件名不合法：passwd（文件名需为 frpc / frps，可带版本后缀）"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frpc",
+        "url": "https://example.com/x.tgz",
+        "binaryPath": "/usr/local/bin/frps",
+        "serviceName": "frpc",
+        "restart": false,
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径与节点类型不匹配：frpc 节点不能使用 frps"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frpc",
+        "url": "https://example.com/x.tgz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "serviceName": "frpc;id",
+        "restart": false,
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "系统服务名称不合法"
+      }
+    }
+  ],
+  "buildUpgradeDetectCommand": [
+    {
+      "input": {
+        "kind": "frps",
+        "serviceName": "frps",
+        "useSudo": true
+      },
+      "result": {
+        "ok": true,
+        "value": "echo \"FRP_OS=$(uname -s 2>/dev/null || echo unknown)\"\necho \"FRP_ARCH=$(uname -m 2>/dev/null || echo unknown)\"\nif command -v systemctl >/dev/null 2>&1; then\n  sudo -n systemctl cat 'frps' 2>/dev/null | sed -n 's/^ExecStart=//p' | tail -n 1 | sed 's/^/FRP_EXEC=/'\nfi\nfor cand in \"$(command -v frps 2>/dev/null || true)\" /usr/local/bin/frps /usr/bin/frps /usr/local/sbin/frps /usr/sbin/frps /opt/frp/frps /usr/local/frp/frps /opt/frp/bin/frps /usr/lib/frp/frps; do\n  if [ -n \"$cand\" ] && [ -f \"$cand\" ] && [ -x \"$cand\" ]; then echo \"FRP_BIN=$cand\"; break; fi\ndone\nexit 0"
+      }
+    },
+    {
+      "input": {
+        "kind": "frpc",
+        "serviceName": "frpc-prod",
+        "useSudo": false
+      },
+      "result": {
+        "ok": true,
+        "value": "echo \"FRP_OS=$(uname -s 2>/dev/null || echo unknown)\"\necho \"FRP_ARCH=$(uname -m 2>/dev/null || echo unknown)\"\nif command -v systemctl >/dev/null 2>&1; then\n  systemctl cat 'frpc-prod' 2>/dev/null | sed -n 's/^ExecStart=//p' | tail -n 1 | sed 's/^/FRP_EXEC=/'\nfi\nfor cand in \"$(command -v frpc 2>/dev/null || true)\" /usr/local/bin/frpc /usr/bin/frpc /usr/local/sbin/frpc /usr/sbin/frpc /opt/frp/frpc /usr/local/frp/frpc /opt/frp/bin/frpc /usr/lib/frp/frpc; do\n  if [ -n \"$cand\" ] && [ -f \"$cand\" ] && [ -x \"$cand\" ]; then echo \"FRP_BIN=$cand\"; break; fi\ndone\nexit 0"
+      }
+    },
+    {
+      "input": {
+        "kind": "frpc",
+        "serviceName": "bad;s",
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "系统服务名称不合法"
+      }
+    }
+  ],
+  "resolveSshDeployParams": [
+    {
+      "index": 0,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": true,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "7sO2vX1fPflUtYFE",
+          "webServerPasswordGenerated": true,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"7sO2vX1fPflUtYFE\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 1,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 2,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "fixed-pass",
+        "webServerPort": 7500,
+        "version": "v0.61.0",
+        "arch": "arm64",
+        "authToken": "tok-1",
+        "bindPort": 7001,
+        "useSudo": true,
+        "endpoint": "https://frps.example.com:8443/",
+        "tags": [
+          "a",
+          "b",
+          "a"
+        ]
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": true,
+          "version": "0.61.0",
+          "arch": "arm64",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7001,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "fixed-pass",
+          "webServerPasswordGenerated": false,
+          "authToken": "tok-1",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "https://frps.example.com:8443",
+          "tags": [
+            "a",
+            "b"
+          ],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_001\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"fixed-pass\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok-1\"\n",
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 3,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "deployer",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "p@ss \"quote\" \\ slash",
+        "webServerPort": 7500,
+        "useSudo": false,
+        "webServerAddr": "::"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "deployer",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "::",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "p@ss \"quote\" \\ slash",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"::\"\nport = 7_500\nuser = \"admin\"\npassword = 'p@ss \"quote\" \\ slash'\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 ::（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+          ]
+        }
+      }
+    },
+    {
+      "index": 4,
+      "input": {
+        "kind": "frps",
+        "sshHost": "2001:db8::1",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "webServerAddr": "127.0.0.1",
+        "authToken": "  spaced token  "
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "2001:db8::1",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "127.0.0.1",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "  spaced token  ",
+          "serverAddr": "2001:db8::1",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-2001-db8--1",
+          "endpoint": "http://[2001:db8::1]:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"127.0.0.1\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n\n[auth]\nmethod = \"token\"\ntoken = \"  spaced token  \"\n",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "index": 5,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "webServerPort": 7500,
+        "authToken": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "webServerPasswordGenerated": false,
+          "authToken": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"\n",
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 6,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "authToken": "tok-1"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frpc",
+          "sshHost": "10.0.0.5",
+          "sshPort": 22,
+          "sshUser": "deploy",
+          "sshAuthType": "key",
+          "sshPassword": "",
+          "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frpc",
+          "configPath": "/etc/frp/frpc.toml",
+          "serviceName": "frpc",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7400,
+          "webServerUser": "admin",
+          "webServerPassword": "frpc-web-pass",
+          "webServerPasswordGenerated": false,
+          "authToken": "tok-1",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "frpc-10.0.0.5",
+          "storeEnabled": true,
+          "storePath": "/var/lib/frp/store.json",
+          "name": "frpc-10.0.0.5",
+          "endpoint": "http://10.0.0.5:7400",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "serverAddr = \"203.0.113.20\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"frpc-web-pass\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok-1\"\n\n[store]\npath = \"/var/lib/frp/store.json\"\n",
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+          ]
+        }
+      }
+    },
+    {
+      "index": 7,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "127.0.0.1",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "storeEnabled": false,
+        "useSudo": "1"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frpc",
+          "sshHost": "10.0.0.5",
+          "sshPort": 22,
+          "sshUser": "deploy",
+          "sshAuthType": "key",
+          "sshPassword": "",
+          "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+          "useSudo": true,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frpc",
+          "configPath": "/etc/frp/frpc.toml",
+          "serviceName": "frpc",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7400,
+          "webServerUser": "admin",
+          "webServerPassword": "frpc-web-pass",
+          "webServerPasswordGenerated": false,
+          "authToken": "tok-1",
+          "serverAddr": "127.0.0.1",
+          "serverPort": 7000,
+          "clientId": "frpc-10.0.0.5",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frpc-10.0.0.5",
+          "endpoint": "http://10.0.0.5:7400",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "serverAddr = \"127.0.0.1\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"frpc-web-pass\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok-1\"\n",
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "serverAddr 指向本机回环地址：远端 frpc 将无法连接到独立的 frps 主机"
+          ]
+        }
+      }
+    },
+    {
+      "index": 8,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "localhost",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "storeEnabled": "false",
+        "storePath": "/var/lib/custom/store.json"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frpc",
+          "sshHost": "10.0.0.5",
+          "sshPort": 22,
+          "sshUser": "deploy",
+          "sshAuthType": "key",
+          "sshPassword": "",
+          "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frpc",
+          "configPath": "/etc/frp/frpc.toml",
+          "serviceName": "frpc",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7400,
+          "webServerUser": "admin",
+          "webServerPassword": "frpc-web-pass",
+          "webServerPasswordGenerated": false,
+          "authToken": "tok-1",
+          "serverAddr": "localhost",
+          "serverPort": 7000,
+          "clientId": "frpc-10.0.0.5",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frpc-10.0.0.5",
+          "endpoint": "http://10.0.0.5:7400",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "serverAddr = \"localhost\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"frpc-web-pass\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok-1\"\n",
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败",
+            "serverAddr 指向本机回环地址：远端 frpc 将无法连接到独立的 frps 主机"
+          ]
+        }
+      }
+    },
+    {
+      "index": 9,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "storeEnabled": true,
+        "storePath": "/var/lib/custom/store.json",
+        "sshHostForName": "x",
+        "clientId": " my-client ",
+        "name": "  my frpc node  "
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frpc",
+          "sshHost": "10.0.0.5",
+          "sshPort": 22,
+          "sshUser": "deploy",
+          "sshAuthType": "key",
+          "sshPassword": "",
+          "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frpc",
+          "configPath": "/etc/frp/frpc.toml",
+          "serviceName": "frpc",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7400,
+          "webServerUser": "admin",
+          "webServerPassword": "frpc-web-pass",
+          "webServerPasswordGenerated": false,
+          "authToken": "tok-1",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "my-client",
+          "storeEnabled": true,
+          "storePath": "/var/lib/custom/store.json",
+          "name": "my frpc node",
+          "endpoint": "http://10.0.0.5:7400",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "serverAddr = \"203.0.113.20\"\nserverPort = 7_000\nclientID = \"my-client\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"frpc-web-pass\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok-1\"\n\n[store]\npath = \"/var/lib/custom/store.json\"\n",
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+          ]
+        }
+      }
+    },
+    {
+      "index": 10,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "host_with:colon/and:stuff",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": " 10.0.0.99 ",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "clientId": ""
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "管理地址格式不正确"
+      }
+    },
+    {
+      "index": 11,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "sshPort": "2222",
+        "timeoutMs": 500,
+        "autoAdopt": "0",
+        "tlsSkipVerify": "true",
+        "upstreamNodeId": "  up-1  "
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 2222,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": "up-1",
+          "tlsSkipVerify": true,
+          "timeoutMs": 1000,
+          "autoAdopt": false,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 12,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "timeoutMs": 99999,
+        "autoAdopt": "no",
+        "tlsSkipVerify": 1,
+        "upstreamNodeId": ""
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": true,
+          "timeoutMs": 30000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 13,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "timeoutMs": "abc",
+        "upstreamNodeId": 0
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 14,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "timeoutMs": "  ",
+        "tags": "a, b, a, ,c"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [
+            "a",
+            "b",
+            "c"
+          ],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 1000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 15,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "timeoutMs": 2500.6,
+        "tags": [
+          "t1",
+          2,
+          true,
+          "t1"
+        ]
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [
+            "t1",
+            "2",
+            "true"
+          ],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 2501,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 16,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "timeoutMs": "",
+        "tags": [
+          "tag0",
+          "tag1",
+          "tag2",
+          "tag3",
+          "tag4",
+          "tag5",
+          "tag6",
+          "tag7",
+          "tag8",
+          "tag9",
+          "tag10",
+          "tag11",
+          "tag12",
+          "tag13",
+          "tag14",
+          "tag15",
+          "tag16",
+          "tag17",
+          "tag18",
+          "tag19",
+          "tag20",
+          "tag21",
+          "tag22",
+          "tag23",
+          "tag24",
+          "tag25",
+          "tag26",
+          "tag27",
+          "tag28",
+          "tag29",
+          "tag30",
+          "tag31",
+          "tag32",
+          "tag33",
+          "tag34"
+        ]
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [
+            "tag0",
+            "tag1",
+            "tag2",
+            "tag3",
+            "tag4",
+            "tag5",
+            "tag6",
+            "tag7",
+            "tag8",
+            "tag9",
+            "tag10",
+            "tag11",
+            "tag12",
+            "tag13",
+            "tag14",
+            "tag15",
+            "tag16",
+            "tag17",
+            "tag18",
+            "tag19",
+            "tag20",
+            "tag21",
+            "tag22",
+            "tag23",
+            "tag24",
+            "tag25",
+            "tag26",
+            "tag27",
+            "tag28",
+            "tag29"
+          ],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 17,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "name": "bad\nname\twith\u0001ctrlxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "bad name with ctrlxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 18,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "downloadBaseUrl": "https://mirror.example.com/frp/{{asset}}?v={{version}}",
+        "arch": "amd64"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "amd64",
+          "downloadBaseUrl": "https://mirror.example.com/frp/{{asset}}?v={{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 19,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "upstreamNodeId": "frps-node-1",
+        "tlsSkipVerify": true,
+        "endpoint": "https://frpc.example.com/panel/"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frpc",
+          "sshHost": "10.0.0.5",
+          "sshPort": 22,
+          "sshUser": "deploy",
+          "sshAuthType": "key",
+          "sshPassword": "",
+          "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frpc",
+          "configPath": "/etc/frp/frpc.toml",
+          "serviceName": "frpc",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7400,
+          "webServerUser": "admin",
+          "webServerPassword": "frpc-web-pass",
+          "webServerPasswordGenerated": false,
+          "authToken": "tok-1",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "frpc-10.0.0.5",
+          "storeEnabled": true,
+          "storePath": "/var/lib/frp/store.json",
+          "name": "frpc-10.0.0.5",
+          "endpoint": "https://frpc.example.com/panel",
+          "tags": [],
+          "upstreamNodeId": "frps-node-1",
+          "tlsSkipVerify": true,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "serverAddr = \"203.0.113.20\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"frpc-web-pass\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok-1\"\n\n[store]\npath = \"/var/lib/frp/store.json\"\n",
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+          ]
+        }
+      }
+    },
+    {
+      "index": 20,
+      "input": {
+        "kind": "other",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "节点类型 kind 必须为 frps 或 frpc"
+      }
+    },
+    {
+      "index": 21,
+      "input": {
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "节点类型 kind 必须为 frps 或 frpc"
+      }
+    },
+    {
+      "index": 22,
+      "input": {
+        "kind": "frps",
+        "sshHost": "",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "请填写 SSH 主机地址 sshHost"
+      }
+    },
+    {
+      "index": 23,
+      "input": {
+        "kind": "frps",
+        "sshHost": "bad host",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "SSH 主机地址 sshHost 不能包含空白或控制字符"
+      }
+    },
+    {
+      "index": 24,
+      "input": {
+        "kind": "frps",
+        "sshHost": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "SSH 主机地址 sshHost 过长（最多 255 字符）"
+      }
+    },
+    {
+      "index": 25,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "请填写 SSH 用户 sshUser"
+      }
+    },
+    {
+      "index": 26,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "使用密码认证时必须填写 SSH 登录密码"
+      }
+    },
+    {
+      "index": 27,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "key",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "sshPrivateKey": ""
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "使用私钥认证时必须填写 SSH 私钥 sshPrivateKey"
+      }
+    },
+    {
+      "index": 28,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "key",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "sshPrivateKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "SSH 私钥内容过长"
+      }
+    },
+    {
+      "index": 29,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "binaryPath": "/etc/passwd"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "二进制文件名不合法：passwd（文件名需为 frpc / frps，可带版本后缀）"
+      }
+    },
+    {
+      "index": 30,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "binaryPath": "/usr/local/bin/frpc"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径与节点类型不匹配：frps 节点不能使用 frpc"
+      }
+    },
+    {
+      "index": 31,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "configPath": "/etc/frp/../passwd"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "配置文件路径不合法，必须为以 / 开头且不包含 .. 的安全绝对路径"
+      }
+    },
+    {
+      "index": 32,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "serviceName": "frps; rm -rf /"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "系统服务名称不合法"
+      }
+    },
+    {
+      "index": 33,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "bindPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "webServer 端口不能与 frps bindPort 相同"
+      }
+    },
+    {
+      "index": 34,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "bindPort": 0
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "frps 服务端口 bindPort 需为 1~65535 的整数"
+      }
+    },
+    {
+      "index": 35,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 70000
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "webServer 端口 需为 1~65535 的整数"
+      }
+    },
+    {
+      "index": 36,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "arch": "mips64"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "不支持的 CPU 架构：mips64（可选 amd64 / arm64 / arm / 386 / riscv64 / loong64，或留空自动检测）"
+      }
+    },
+    {
+      "index": 37,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "p",
+        "webServerPort": 7500,
+        "arch": "ARM64"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "arm64",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "p",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"p\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 38,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "downloadBaseUrl": "ftp://example.com/frp"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "下载地址仅支持 http / https 协议"
+      }
+    },
+    {
+      "index": 39,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "endpoint": "ftp://example.com:7500"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "仅支持 http/https 协议的管理地址"
+      }
+    },
+    {
+      "index": 40,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "endpoint": "not a url"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "管理地址格式不正确"
+      }
+    },
+    {
+      "index": 41,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "gSSzgRg6UuEmyzUK",
+          "webServerPasswordGenerated": true,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"gSSzgRg6UuEmyzUK\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 42,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "webServer 密码过长（最多 128 字符）"
+      }
+    },
+    {
+      "index": 43,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "bad\npw",
+        "webServerPort": 7500
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "webServer 密码不能包含控制字符"
+      }
+    },
+    {
+      "index": 44,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "authToken": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "auth.token 过长（最多 256 字符）"
+      }
+    },
+    {
+      "index": 45,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "authToken": "tok\ten"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "auth.token 不能包含控制字符"
+      }
+    },
+    {
+      "index": 46,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "1.2.3.4",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "x",
+        "webServerPassword": "p"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "请填写 frps 地址 serverAddr"
+      }
+    },
+    {
+      "index": 47,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "saaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "serverPort": 7000,
+        "authToken": "tok-1"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frpc",
+          "sshHost": "10.0.0.5",
+          "sshPort": 22,
+          "sshUser": "deploy",
+          "sshAuthType": "key",
+          "sshPassword": "",
+          "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frpc",
+          "configPath": "/etc/frp/frpc.toml",
+          "serviceName": "frpc",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7400,
+          "webServerUser": "admin",
+          "webServerPassword": "frpc-web-pass",
+          "webServerPasswordGenerated": false,
+          "authToken": "tok-1",
+          "serverAddr": "saaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "serverPort": 7000,
+          "clientId": "frpc-10.0.0.5",
+          "storeEnabled": true,
+          "storePath": "/var/lib/frp/store.json",
+          "name": "frpc-10.0.0.5",
+          "endpoint": "http://10.0.0.5:7400",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "serverAddr = \"saaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"frpc-web-pass\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok-1\"\n\n[store]\npath = \"/var/lib/frp/store.json\"\n",
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+          ]
+        }
+      }
+    },
+    {
+      "index": 48,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "saaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "serverPort": 7000,
+        "authToken": "tok-1"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "serverAddr 过长（最多 253 字符）"
+      }
+    },
+    {
+      "index": 49,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "clientId": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "客户端标识 clientId 过长（最多 128 字符）"
+      }
+    },
+    {
+      "index": 50,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "webServerUser": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "webServer 用户名 过长（最多 64 字符）"
+      }
+    },
+    {
+      "index": 51,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "webServerAddr": "a b"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "webServer 监听地址 不能包含空白字符"
+      }
+    },
+    {
+      "index": 52,
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "ssh-secret",
+        "webServerPassword": "web-pass-123",
+        "webServerPort": 7500,
+        "storeEnabled": true
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "sshHost": "203.0.113.20",
+          "sshPort": 22,
+          "sshUser": "root",
+          "sshAuthType": "password",
+          "sshPassword": "ssh-secret",
+          "sshPrivateKey": "",
+          "useSudo": false,
+          "version": "0.62.0",
+          "arch": "",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "bindPort": 7000,
+          "webServerAddr": "0.0.0.0",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPassword": "web-pass-123",
+          "webServerPasswordGenerated": false,
+          "authToken": "",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "clientId": "",
+          "storeEnabled": false,
+          "storePath": "",
+          "name": "frps-203.0.113.20",
+          "endpoint": "http://203.0.113.20:7500",
+          "tags": [],
+          "upstreamNodeId": null,
+          "tlsSkipVerify": false,
+          "timeoutMs": 6000,
+          "autoAdopt": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"web-pass-123\"\n",
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "index": 53,
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "deploy",
+        "sshAuthType": "key",
+        "sshPrivateKey": "{{PRIVATE_KEY_4idgi2ej}}",
+        "webServerPassword": "frpc-web-pass",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "authToken": "tok-1",
+        "storeEnabled": true,
+        "storePath": "/etc/../bad"
+      },
+      "dynamicPassword": false,
+      "result": {
+        "ok": false,
+        "error": "配置文件路径不合法，必须为以 / 开头且不包含 .. 的安全绝对路径"
+      }
+    }
+  ],
+  "buildDeployConfigToml": [
+    {
+      "input": {
+        "kind": "frps",
+        "bindPort": 7002,
+        "webServerAddr": "127.0.0.1",
+        "webServerPort": 7501,
+        "webServerUser": "u",
+        "webServerPassword": "p",
+        "authToken": "",
+        "serverAddr": "",
+        "serverPort": 7000,
+        "clientId": "",
+        "storeEnabled": false,
+        "storePath": ""
+      },
+      "result": {
+        "ok": true,
+        "value": "bindPort = 7_002\n\n[webServer]\naddr = \"127.0.0.1\"\nport = 7_501\nuser = \"u\"\npassword = \"p\"\n"
+      }
+    },
+    {
+      "input": {
+        "kind": "frps",
+        "bindPort": 7000,
+        "webServerAddr": "0.0.0.0",
+        "webServerPort": 7500,
+        "webServerUser": "admin",
+        "webServerPassword": "p@ss\"w\\",
+        "authToken": "tok-abc",
+        "serverAddr": "1.2.3.4",
+        "serverPort": 7000,
+        "clientId": "",
+        "storeEnabled": false,
+        "storePath": ""
+      },
+      "result": {
+        "ok": true,
+        "value": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = 'p@ss\"w\\'\n\n[auth]\nmethod = \"token\"\ntoken = \"tok-abc\"\n"
+      }
+    },
+    {
+      "input": {
+        "kind": "frpc",
+        "bindPort": 7000,
+        "webServerAddr": "0.0.0.0",
+        "webServerPort": 7400,
+        "webServerUser": "admin",
+        "webServerPassword": "cpw",
+        "authToken": "",
+        "serverAddr": "frps.local",
+        "serverPort": 7000,
+        "clientId": "client-1",
+        "storeEnabled": true,
+        "storePath": "/var/lib/frp/store.json"
+      },
+      "result": {
+        "ok": true,
+        "value": "serverAddr = \"frps.local\"\nserverPort = 7_000\nclientID = \"client-1\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"cpw\"\n\n[store]\npath = \"/var/lib/frp/store.json\"\n"
+      }
+    },
+    {
+      "input": {
+        "kind": "frpc",
+        "bindPort": 7000,
+        "webServerAddr": "127.0.0.1",
+        "webServerPort": 7401,
+        "webServerUser": "u2",
+        "webServerPassword": "中文密码",
+        "authToken": "token中文",
+        "serverAddr": "10.1.2.3",
+        "serverPort": 17000,
+        "clientId": "id-2",
+        "storeEnabled": true,
+        "storePath": "/tmp/s.json"
+      },
+      "result": {
+        "ok": true,
+        "value": "serverAddr = \"10.1.2.3\"\nserverPort = 17_000\nclientID = \"id-2\"\n\n[webServer]\naddr = \"127.0.0.1\"\nport = 7_401\nuser = \"u2\"\npassword = \"中文密码\"\n\n[auth]\nmethod = \"token\"\ntoken = \"token中文\"\n\n[store]\npath = \"/tmp/s.json\"\n"
+      }
+    },
+    {
+      "input": {
+        "kind": "frpc",
+        "bindPort": 7000,
+        "webServerAddr": "::",
+        "webServerPort": 7400,
+        "webServerUser": "admin",
+        "webServerPassword": "",
+        "authToken": "x",
+        "serverAddr": "",
+        "serverPort": 7000,
+        "clientId": "",
+        "storeEnabled": false,
+        "storePath": ""
+      },
+      "result": {
+        "ok": true,
+        "value": "serverAddr = \"\"\nserverPort = 7_000\nclientID = \"\"\n\n[webServer]\naddr = \"::\"\nport = 7_400\nuser = \"admin\"\npassword = \"\"\n\n[auth]\nmethod = \"token\"\ntoken = \"x\"\n"
+      }
+    }
+  ],
+  "buildDeployPlan": [
+    {
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "s",
+        "webServerPassword": "wpw"
+      },
+      "resolvedInput": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshPort": 22,
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "s",
+        "sshPrivateKey": "",
+        "useSudo": false,
+        "version": "0.62.0",
+        "arch": "",
+        "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+        "binaryPath": "/usr/local/bin/frps",
+        "configPath": "/etc/frp/frps.toml",
+        "serviceName": "frps",
+        "bindPort": 7000,
+        "webServerAddr": "0.0.0.0",
+        "webServerPort": 7500,
+        "webServerUser": "admin",
+        "webServerPassword": "wpw",
+        "webServerPasswordGenerated": false,
+        "authToken": "",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "clientId": "",
+        "storeEnabled": false,
+        "storePath": "",
+        "name": "frps-203.0.113.20",
+        "endpoint": "http://203.0.113.20:7500",
+        "tags": [],
+        "upstreamNodeId": null,
+        "tlsSkipVerify": false,
+        "timeoutMs": 6000,
+        "autoAdopt": true,
+        "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"wpw\"\n",
+        "warnings": [
+          "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+          "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "version": "0.62.0",
+          "arch": "auto",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "downloadUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "useSudo": false,
+          "endpoint": "http://203.0.113.20:7500",
+          "nodeName": "frps-203.0.113.20",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPasswordGenerated": false,
+          "authTokenConfigured": false,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"wpw\"\n",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "upstreamNodeId": null,
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "s",
+        "webServerPassword": "wpw",
+        "arch": "arm64",
+        "version": "0.61.0",
+        "authToken": "t"
+      },
+      "resolvedInput": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshPort": 22,
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "s",
+        "sshPrivateKey": "",
+        "useSudo": false,
+        "version": "0.61.0",
+        "arch": "arm64",
+        "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+        "binaryPath": "/usr/local/bin/frps",
+        "configPath": "/etc/frp/frps.toml",
+        "serviceName": "frps",
+        "bindPort": 7000,
+        "webServerAddr": "0.0.0.0",
+        "webServerPort": 7500,
+        "webServerUser": "admin",
+        "webServerPassword": "wpw",
+        "webServerPasswordGenerated": false,
+        "authToken": "t",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "clientId": "",
+        "storeEnabled": false,
+        "storePath": "",
+        "name": "frps-203.0.113.20",
+        "endpoint": "http://203.0.113.20:7500",
+        "tags": [],
+        "upstreamNodeId": null,
+        "tlsSkipVerify": false,
+        "timeoutMs": 6000,
+        "autoAdopt": true,
+        "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"wpw\"\n\n[auth]\nmethod = \"token\"\ntoken = \"t\"\n",
+        "warnings": [
+          "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "version": "0.61.0",
+          "arch": "arm64",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "downloadUrl": "https://github.com/fatedier/frp/releases/download/v0.61.0/frp_0.61.0_linux_arm64.tar.gz",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "useSudo": false,
+          "endpoint": "http://203.0.113.20:7500",
+          "nodeName": "frps-203.0.113.20",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPasswordGenerated": false,
+          "authTokenConfigured": true,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"wpw\"\n\n[auth]\nmethod = \"token\"\ntoken = \"t\"\n",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "upstreamNodeId": null,
+          "warnings": [
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "s",
+        "webServerPassword": "wpw",
+        "arch": "amd64",
+        "downloadBaseUrl": "https://mirror.example.com/{{asset}}/v/{{version}}"
+      },
+      "resolvedInput": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshPort": 22,
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "s",
+        "sshPrivateKey": "",
+        "useSudo": false,
+        "version": "0.62.0",
+        "arch": "amd64",
+        "downloadBaseUrl": "https://mirror.example.com/{{asset}}/v/{{version}}",
+        "binaryPath": "/usr/local/bin/frps",
+        "configPath": "/etc/frp/frps.toml",
+        "serviceName": "frps",
+        "bindPort": 7000,
+        "webServerAddr": "0.0.0.0",
+        "webServerPort": 7500,
+        "webServerUser": "admin",
+        "webServerPassword": "wpw",
+        "webServerPasswordGenerated": false,
+        "authToken": "",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "clientId": "",
+        "storeEnabled": false,
+        "storePath": "",
+        "name": "frps-203.0.113.20",
+        "endpoint": "http://203.0.113.20:7500",
+        "tags": [],
+        "upstreamNodeId": null,
+        "tlsSkipVerify": false,
+        "timeoutMs": 6000,
+        "autoAdopt": true,
+        "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"wpw\"\n",
+        "warnings": [
+          "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+          "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "version": "0.62.0",
+          "arch": "amd64",
+          "downloadBaseUrl": "https://mirror.example.com/{{asset}}/v/{{version}}",
+          "downloadUrl": "https://mirror.example.com/frp_0.62.0_linux_amd64.tar.gz/v/0.62.0",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "useSudo": false,
+          "endpoint": "http://203.0.113.20:7500",
+          "nodeName": "frps-203.0.113.20",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPasswordGenerated": false,
+          "authTokenConfigured": false,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"wpw\"\n",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "upstreamNodeId": null,
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "s",
+        "webServerPassword": "wpw",
+        "downloadBaseUrl": "https://mirror.example.com/base/"
+      },
+      "resolvedInput": {
+        "kind": "frps",
+        "sshHost": "203.0.113.20",
+        "sshPort": 22,
+        "sshUser": "root",
+        "sshAuthType": "password",
+        "sshPassword": "s",
+        "sshPrivateKey": "",
+        "useSudo": false,
+        "version": "0.62.0",
+        "arch": "",
+        "downloadBaseUrl": "https://mirror.example.com/base/",
+        "binaryPath": "/usr/local/bin/frps",
+        "configPath": "/etc/frp/frps.toml",
+        "serviceName": "frps",
+        "bindPort": 7000,
+        "webServerAddr": "0.0.0.0",
+        "webServerPort": 7500,
+        "webServerUser": "admin",
+        "webServerPassword": "wpw",
+        "webServerPasswordGenerated": false,
+        "authToken": "",
+        "serverAddr": "203.0.113.20",
+        "serverPort": 7000,
+        "clientId": "",
+        "storeEnabled": false,
+        "storePath": "",
+        "name": "frps-203.0.113.20",
+        "endpoint": "http://203.0.113.20:7500",
+        "tags": [],
+        "upstreamNodeId": null,
+        "tlsSkipVerify": false,
+        "timeoutMs": 6000,
+        "autoAdopt": true,
+        "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"wpw\"\n",
+        "warnings": [
+          "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+          "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frps",
+          "version": "0.62.0",
+          "arch": "auto",
+          "downloadBaseUrl": "https://mirror.example.com/base/",
+          "downloadUrl": "https://mirror.example.com/base/",
+          "binaryPath": "/usr/local/bin/frps",
+          "configPath": "/etc/frp/frps.toml",
+          "serviceName": "frps",
+          "useSudo": false,
+          "endpoint": "http://203.0.113.20:7500",
+          "nodeName": "frps-203.0.113.20",
+          "webServerPort": 7500,
+          "webServerUser": "admin",
+          "webServerPasswordGenerated": false,
+          "authTokenConfigured": false,
+          "configToml": "bindPort = 7_000\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"wpw\"\n",
+          "serverAddr": "203.0.113.20",
+          "serverPort": 7000,
+          "upstreamNodeId": null,
+          "warnings": [
+            "未配置 auth.token：frps 未启用客户端认证，生产环境建议设置共享令牌",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源"
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "u",
+        "sshAuthType": "key",
+        "sshPrivateKey": "k",
+        "webServerPassword": "wpw",
+        "serverAddr": "10.0.0.1",
+        "storeEnabled": false,
+        "upstreamNodeId": "up-1"
+      },
+      "resolvedInput": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshPort": 22,
+        "sshUser": "u",
+        "sshAuthType": "key",
+        "sshPassword": "",
+        "sshPrivateKey": "k",
+        "useSudo": false,
+        "version": "0.62.0",
+        "arch": "",
+        "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+        "binaryPath": "/usr/local/bin/frpc",
+        "configPath": "/etc/frp/frpc.toml",
+        "serviceName": "frpc",
+        "bindPort": 7000,
+        "webServerAddr": "0.0.0.0",
+        "webServerPort": 7400,
+        "webServerUser": "admin",
+        "webServerPassword": "wpw",
+        "webServerPasswordGenerated": false,
+        "authToken": "",
+        "serverAddr": "10.0.0.1",
+        "serverPort": 7000,
+        "clientId": "frpc-10.0.0.5",
+        "storeEnabled": false,
+        "storePath": "",
+        "name": "frpc-10.0.0.5",
+        "endpoint": "http://10.0.0.5:7400",
+        "tags": [],
+        "upstreamNodeId": "up-1",
+        "tlsSkipVerify": false,
+        "timeoutMs": 6000,
+        "autoAdopt": true,
+        "configToml": "serverAddr = \"10.0.0.1\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"wpw\"\n",
+        "warnings": [
+          "未配置 auth.token：frpc 将不带认证令牌连接 frps，请确保与 frps 配置一致",
+          "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+          "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frpc",
+          "version": "0.62.0",
+          "arch": "auto",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "downloadUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frpc",
+          "configPath": "/etc/frp/frpc.toml",
+          "serviceName": "frpc",
+          "useSudo": false,
+          "endpoint": "http://10.0.0.5:7400",
+          "nodeName": "frpc-10.0.0.5",
+          "webServerPort": 7400,
+          "webServerUser": "admin",
+          "webServerPasswordGenerated": false,
+          "authTokenConfigured": false,
+          "configToml": "serverAddr = \"10.0.0.1\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"wpw\"\n",
+          "clientId": "frpc-10.0.0.5",
+          "serverAddr": "10.0.0.1",
+          "serverPort": 7000,
+          "upstreamNodeId": "up-1",
+          "warnings": [
+            "未配置 auth.token：frpc 将不带认证令牌连接 frps，请确保与 frps 配置一致",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshUser": "u",
+        "sshAuthType": "key",
+        "sshPrivateKey": "k",
+        "webServerPassword": "wpw",
+        "serverAddr": "10.0.0.1",
+        "storeEnabled": true,
+        "storePath": "/data/store.json"
+      },
+      "resolvedInput": {
+        "kind": "frpc",
+        "sshHost": "10.0.0.5",
+        "sshPort": 22,
+        "sshUser": "u",
+        "sshAuthType": "key",
+        "sshPassword": "",
+        "sshPrivateKey": "k",
+        "useSudo": false,
+        "version": "0.62.0",
+        "arch": "",
+        "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+        "binaryPath": "/usr/local/bin/frpc",
+        "configPath": "/etc/frp/frpc.toml",
+        "serviceName": "frpc",
+        "bindPort": 7000,
+        "webServerAddr": "0.0.0.0",
+        "webServerPort": 7400,
+        "webServerUser": "admin",
+        "webServerPassword": "wpw",
+        "webServerPasswordGenerated": false,
+        "authToken": "",
+        "serverAddr": "10.0.0.1",
+        "serverPort": 7000,
+        "clientId": "frpc-10.0.0.5",
+        "storeEnabled": true,
+        "storePath": "/data/store.json",
+        "name": "frpc-10.0.0.5",
+        "endpoint": "http://10.0.0.5:7400",
+        "tags": [],
+        "upstreamNodeId": null,
+        "tlsSkipVerify": false,
+        "timeoutMs": 6000,
+        "autoAdopt": true,
+        "configToml": "serverAddr = \"10.0.0.1\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"wpw\"\n\n[store]\npath = \"/data/store.json\"\n",
+        "warnings": [
+          "未配置 auth.token：frpc 将不带认证令牌连接 frps，请确保与 frps 配置一致",
+          "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+          "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "kind": "frpc",
+          "version": "0.62.0",
+          "arch": "auto",
+          "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "downloadUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+          "binaryPath": "/usr/local/bin/frpc",
+          "configPath": "/etc/frp/frpc.toml",
+          "serviceName": "frpc",
+          "useSudo": false,
+          "endpoint": "http://10.0.0.5:7400",
+          "nodeName": "frpc-10.0.0.5",
+          "webServerPort": 7400,
+          "webServerUser": "admin",
+          "webServerPasswordGenerated": false,
+          "authTokenConfigured": false,
+          "configToml": "serverAddr = \"10.0.0.1\"\nserverPort = 7_000\nclientID = \"frpc-10.0.0.5\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"wpw\"\n\n[store]\npath = \"/data/store.json\"\n",
+          "storePath": "/data/store.json",
+          "clientId": "frpc-10.0.0.5",
+          "serverAddr": "10.0.0.1",
+          "serverPort": 7000,
+          "upstreamNodeId": null,
+          "warnings": [
+            "未配置 auth.token：frpc 将不带认证令牌连接 frps，请确保与 frps 配置一致",
+            "webServer 监听 0.0.0.0（所有地址），请通过防火墙限制面板管理端口的访问来源",
+            "当前 SSH 用户非 root 且未开启 sudo：写入二进制、配置与 systemd 单元可能因权限不足失败"
+          ]
+        }
+      }
+    }
+  ],
+  "buildSshDeployDetectCommand": {
+    "result": "echo \"FRP_OS=$(uname -s 2>/dev/null || echo unknown)\"\necho \"FRP_ARCH=$(uname -m 2>/dev/null || echo unknown)\"\nif command -v systemctl >/dev/null 2>&1; then echo \"FRP_SYSTEMD=1\"; else echo \"FRP_SYSTEMD=0\"; fi\nexit 0"
+  },
+  "buildSshDeployInstallCommand": [
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frps",
+        "url": "https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz",
+        "binaryPath": "/opt/frp/frps",
+        "configPath": "/etc/frp/frps.toml",
+        "configToml": "bindPort = 7_001\n\n[webServer]\naddr = \"127.0.0.1\"\nport = 7_500\nuser = \"admin\"\npassword = \"pw'\\\"\\\\\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok\"\n",
+        "serviceName": "frps-prod",
+        "useSudo": true
+      },
+      "result": {
+        "ok": true,
+        "value": "set -eu\nSUDO='sudo -n'\nBIN='/opt/frp/frps'\nCONFIG='/etc/frp/frps.toml'\nSERVICE='frps-prod'\nUNIT=\"/etc/systemd/system/frps-prod.service\"\nTMPDIR=$(mktemp -d \"${TMPDIR:-/tmp}/frp-deploy.XXXXXX\")\ncleanup() { rm -rf \"$TMPDIR\" 2>/dev/null || true; }\ntrap cleanup EXIT\nfail() { echo \"FRP_ERROR=$1\" >&2; exit \"${2:-1}\"; }\nARCHIVE=\"$TMPDIR/frp.tar.gz\"\necho \"FRP_STEP=download\"\nif command -v curl >/dev/null 2>&1; then\n  if ! curl -fsSL --connect-timeout 15 --max-time 120 --retry 1 -o \"$ARCHIVE\" 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz'; then\n    fail \"下载 frp 发布包失败：https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz\" 21\n  fi\nelif command -v wget >/dev/null 2>&1; then\n  if ! wget -q -T 30 -O \"$ARCHIVE\" 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz'; then\n    fail \"下载 frp 发布包失败：https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz\" 21\n  fi\nelse\n  fail \"远端主机既没有 curl 也没有 wget，无法下载 frp 发布包\" 20\nfi\necho \"FRP_STEP=extract\"\nif ! tar -xzf \"$ARCHIVE\" -C \"$TMPDIR\" 2>/dev/null; then\n  fail \"解压 frp 发布包失败（tar -xzf）\" 22\nfi\nNEWBIN=\"$TMPDIR/frp_0.62.0_linux_amd64/frps\"\nif [ ! -f \"$NEWBIN\" ]; then\n  NEWBIN=$(find \"$TMPDIR\" -maxdepth 4 -type f -name 'frps' 2>/dev/null | head -n 1 || true)\nfi\nif [ -z \"$NEWBIN\" ] || [ ! -f \"$NEWBIN\" ]; then\n  fail \"发布包中未找到 frps 可执行文件\" 23\nfi\necho \"FRP_STEP=verify\"\nget_version() {\n  if command -v timeout >/dev/null 2>&1; then\n    timeout 5 \"$1\" --version 2>/dev/null | head -n 1 || true\n  else\n    \"$1\" --version 2>/dev/null | head -n 1 || true\n  fi\n}\nNEWVER=$(get_version \"$NEWBIN\")\necho \"FRP_BINARY_VERSION=$NEWVER\"\nif [ -z \"$NEWVER\" ]; then\n  fail \"二进制无法正常执行（版本检测无输出）\" 24\nfi\ncase \"$NEWVER\" in\n  *0.62.0*) ;;\n  *) fail \"二进制版本校验不匹配：期望 0.62.0，实际 $NEWVER\" 25 ;;\nesac\necho \"FRP_STEP=binary\"\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$BIN\")\"; then\n  fail \"创建二进制目录失败（请检查权限或开启 sudo）\" 26\nfi\nBACKUP=\"\"\nif [ -f \"$BIN\" ]; then\n  BACKUP=\"$BIN.bak-$(date +%Y%m%d%H%M%S)\"\n  if ! $SUDO cp -f -- \"$BIN\" \"$BACKUP\"; then\n    fail \"备份已有二进制失败：$BIN\" 27\n  fi\nfi\nif ! $SUDO cp -f -- \"$NEWBIN\" \"$BIN.new\"; then\n  fail \"写入新二进制失败：$BIN（请检查权限或开启 sudo）\" 28\nfi\nif ! $SUDO chmod 0755 -- \"$BIN.new\" || ! $SUDO mv -f -- \"$BIN.new\" \"$BIN\"; then\n  $SUDO rm -f -- \"$BIN.new\" 2>/dev/null || true\n  fail \"安装二进制失败：$BIN\" 29\nfi\necho \"FRP_BACKUP=$BACKUP\"\necho \"FRP_STEP=config\"\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$CONFIG\")\"; then\n  fail \"创建配置目录失败（请检查权限或开启 sudo）\" 30\nfi\nCFG_BACKUP=\"\"\nif [ -f \"$CONFIG\" ]; then\n  CFG_BACKUP=\"$CONFIG.bak-$(date +%Y%m%d%H%M%S)\"\n  if ! $SUDO cp -f -- \"$CONFIG\" \"$CFG_BACKUP\"; then\n    fail \"备份已有配置文件失败：$CONFIG\" 31\n  fi\nfi\necho \"FRP_CONFIG_BACKUP=$CFG_BACKUP\"\nif ! printf '%s' 'YmluZFBvcnQgPSA3XzAwMQoKW3dlYlNlcnZlcl0KYWRkciA9ICIxMjcuMC4wLjEiCnBvcnQgPSA3XzUwMAp1c2VyID0gImFkbWluIgpwYXNzd29yZCA9ICJwdydcIlxcIgoKW2F1dGhdCm1ldGhvZCA9ICJ0b2tlbiIKdG9rZW4gPSAidG9rIgo=' | base64 -d | $SUDO tee -- \"$CONFIG\" >/dev/null; then\n  fail \"写入配置文件失败：$CONFIG（请检查权限或开启 sudo）\" 32\nfi\n$SUDO chmod 0600 -- \"$CONFIG\" 2>/dev/null || true\necho \"FRP_STEP=systemd\"\nif ! command -v systemctl >/dev/null 2>&1; then\n  fail \"远端主机缺少 systemd（systemctl），无法注册服务\" 40\nfi\nUNIT_BACKUP=\"\"\nif [ -f \"$UNIT\" ]; then\n  UNIT_BACKUP=\"$UNIT.bak-$(date +%Y%m%d%H%M%S)\"\n  $SUDO cp -f -- \"$UNIT\" \"$UNIT_BACKUP\" 2>/dev/null || true\nfi\necho \"FRP_UNIT_BACKUP=$UNIT_BACKUP\"\nif ! printf '%s' 'W1VuaXRdCkRlc2NyaXB0aW9uPWZycCBmcnBzIChmcnBzLXByb2QpIG1hbmFnZWQgYnkgRnJwQ2x1c3RlcgpBZnRlcj1uZXR3b3JrLW9ubGluZS50YXJnZXQKV2FudHM9bmV0d29yay1vbmxpbmUudGFyZ2V0CgpbU2VydmljZV0KVHlwZT1zaW1wbGUKRXhlY1N0YXJ0PS9vcHQvZnJwL2ZycHMgLWMgL2V0Yy9mcnAvZnJwcy50b21sClJlc3RhcnQ9YWx3YXlzClJlc3RhcnRTZWM9NQpMaW1pdE5PRklMRT0xMDQ4NTc2CgpbSW5zdGFsbF0KV2FudGVkQnk9bXVsdGktdXNlci50YXJnZXQK' | base64 -d | $SUDO tee -- \"$UNIT\" >/dev/null; then\n  fail \"写入 systemd 单元失败：$UNIT（请检查权限或开启 sudo）\" 41\nfi\nif ! $SUDO systemctl daemon-reload; then\n  fail \"systemctl daemon-reload 执行失败\" 42\nfi\n$SUDO systemctl enable \"$SERVICE\" >/dev/null 2>&1 || true\necho \"FRP_STEP=start\"\nif ! $SUDO systemctl restart \"$SERVICE\"; then\n  fail \"启动服务 $SERVICE 失败，请检查配置与日志（journalctl -u $SERVICE -n 50）\" 43\nfi\nsleep 1\nif ! $SUDO systemctl is-active --quiet \"$SERVICE\"; then\n  fail \"服务 $SERVICE 启动后未处于 active 状态，请检查 journalctl -u $SERVICE -n 50\" 44\nfi\necho \"FRP_STEP=done\"\necho \"FRP_DONE=1\""
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "arm64",
+        "kind": "frpc",
+        "url": "https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_arm64.tar.gz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "configPath": "/etc/frp/frpc.toml",
+        "configToml": "serverAddr = \"10.0.0.1\"\nserverPort = 7_000\nclientID = \"c1\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"pw\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok\"\n\n[store]\npath = \"/var/lib/frp/store.json\"\n",
+        "serviceName": "frpc",
+        "useSudo": false,
+        "storePath": "/var/lib/frp/store.json"
+      },
+      "result": {
+        "ok": true,
+        "value": "set -eu\nSUDO=''\nBIN='/usr/local/bin/frpc'\nCONFIG='/etc/frp/frpc.toml'\nSERVICE='frpc'\nUNIT=\"/etc/systemd/system/frpc.service\"\nTMPDIR=$(mktemp -d \"${TMPDIR:-/tmp}/frp-deploy.XXXXXX\")\ncleanup() { rm -rf \"$TMPDIR\" 2>/dev/null || true; }\ntrap cleanup EXIT\nfail() { echo \"FRP_ERROR=$1\" >&2; exit \"${2:-1}\"; }\nARCHIVE=\"$TMPDIR/frp.tar.gz\"\necho \"FRP_STEP=download\"\nif command -v curl >/dev/null 2>&1; then\n  if ! curl -fsSL --connect-timeout 15 --max-time 120 --retry 1 -o \"$ARCHIVE\" 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_arm64.tar.gz'; then\n    fail \"下载 frp 发布包失败：https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_arm64.tar.gz\" 21\n  fi\nelif command -v wget >/dev/null 2>&1; then\n  if ! wget -q -T 30 -O \"$ARCHIVE\" 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_arm64.tar.gz'; then\n    fail \"下载 frp 发布包失败：https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_arm64.tar.gz\" 21\n  fi\nelse\n  fail \"远端主机既没有 curl 也没有 wget，无法下载 frp 发布包\" 20\nfi\necho \"FRP_STEP=extract\"\nif ! tar -xzf \"$ARCHIVE\" -C \"$TMPDIR\" 2>/dev/null; then\n  fail \"解压 frp 发布包失败（tar -xzf）\" 22\nfi\nNEWBIN=\"$TMPDIR/frp_0.62.0_linux_arm64/frpc\"\nif [ ! -f \"$NEWBIN\" ]; then\n  NEWBIN=$(find \"$TMPDIR\" -maxdepth 4 -type f -name 'frpc' 2>/dev/null | head -n 1 || true)\nfi\nif [ -z \"$NEWBIN\" ] || [ ! -f \"$NEWBIN\" ]; then\n  fail \"发布包中未找到 frpc 可执行文件\" 23\nfi\necho \"FRP_STEP=verify\"\nget_version() {\n  if command -v timeout >/dev/null 2>&1; then\n    timeout 5 \"$1\" --version 2>/dev/null | head -n 1 || true\n  else\n    \"$1\" --version 2>/dev/null | head -n 1 || true\n  fi\n}\nNEWVER=$(get_version \"$NEWBIN\")\necho \"FRP_BINARY_VERSION=$NEWVER\"\nif [ -z \"$NEWVER\" ]; then\n  fail \"二进制无法正常执行（版本检测无输出）\" 24\nfi\ncase \"$NEWVER\" in\n  *0.62.0*) ;;\n  *) fail \"二进制版本校验不匹配：期望 0.62.0，实际 $NEWVER\" 25 ;;\nesac\necho \"FRP_STEP=binary\"\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$BIN\")\"; then\n  fail \"创建二进制目录失败（请检查权限或开启 sudo）\" 26\nfi\nBACKUP=\"\"\nif [ -f \"$BIN\" ]; then\n  BACKUP=\"$BIN.bak-$(date +%Y%m%d%H%M%S)\"\n  if ! $SUDO cp -f -- \"$BIN\" \"$BACKUP\"; then\n    fail \"备份已有二进制失败：$BIN\" 27\n  fi\nfi\nif ! $SUDO cp -f -- \"$NEWBIN\" \"$BIN.new\"; then\n  fail \"写入新二进制失败：$BIN（请检查权限或开启 sudo）\" 28\nfi\nif ! $SUDO chmod 0755 -- \"$BIN.new\" || ! $SUDO mv -f -- \"$BIN.new\" \"$BIN\"; then\n  $SUDO rm -f -- \"$BIN.new\" 2>/dev/null || true\n  fail \"安装二进制失败：$BIN\" 29\nfi\necho \"FRP_BACKUP=$BACKUP\"\necho \"FRP_STEP=config\"\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$CONFIG\")\"; then\n  fail \"创建配置目录失败（请检查权限或开启 sudo）\" 30\nfi\nCFG_BACKUP=\"\"\nif [ -f \"$CONFIG\" ]; then\n  CFG_BACKUP=\"$CONFIG.bak-$(date +%Y%m%d%H%M%S)\"\n  if ! $SUDO cp -f -- \"$CONFIG\" \"$CFG_BACKUP\"; then\n    fail \"备份已有配置文件失败：$CONFIG\" 31\n  fi\nfi\necho \"FRP_CONFIG_BACKUP=$CFG_BACKUP\"\nif ! printf '%s' 'c2VydmVyQWRkciA9ICIxMC4wLjAuMSIKc2VydmVyUG9ydCA9IDdfMDAwCmNsaWVudElEID0gImMxIgoKW3dlYlNlcnZlcl0KYWRkciA9ICIwLjAuMC4wIgpwb3J0ID0gN180MDAKdXNlciA9ICJhZG1pbiIKcGFzc3dvcmQgPSAicHciCgpbYXV0aF0KbWV0aG9kID0gInRva2VuIgp0b2tlbiA9ICJ0b2siCgpbc3RvcmVdCnBhdGggPSAiL3Zhci9saWIvZnJwL3N0b3JlLmpzb24iCg==' | base64 -d | $SUDO tee -- \"$CONFIG\" >/dev/null; then\n  fail \"写入配置文件失败：$CONFIG（请检查权限或开启 sudo）\" 32\nfi\n$SUDO chmod 0600 -- \"$CONFIG\" 2>/dev/null || true\nSTORE='/var/lib/frp/store.json'\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$STORE\")\"; then\n  fail \"创建 Store 数据目录失败：$(dirname -- \"$STORE\")\" 33\nfi\necho \"FRP_STEP=systemd\"\nif ! command -v systemctl >/dev/null 2>&1; then\n  fail \"远端主机缺少 systemd（systemctl），无法注册服务\" 40\nfi\nUNIT_BACKUP=\"\"\nif [ -f \"$UNIT\" ]; then\n  UNIT_BACKUP=\"$UNIT.bak-$(date +%Y%m%d%H%M%S)\"\n  $SUDO cp -f -- \"$UNIT\" \"$UNIT_BACKUP\" 2>/dev/null || true\nfi\necho \"FRP_UNIT_BACKUP=$UNIT_BACKUP\"\nif ! printf '%s' 'W1VuaXRdCkRlc2NyaXB0aW9uPWZycCBmcnBjIChmcnBjKSBtYW5hZ2VkIGJ5IEZycENsdXN0ZXIKQWZ0ZXI9bmV0d29yay1vbmxpbmUudGFyZ2V0CldhbnRzPW5ldHdvcmstb25saW5lLnRhcmdldAoKW1NlcnZpY2VdClR5cGU9c2ltcGxlCkV4ZWNTdGFydD0vdXNyL2xvY2FsL2Jpbi9mcnBjIC1jIC9ldGMvZnJwL2ZycGMudG9tbApSZXN0YXJ0PWFsd2F5cwpSZXN0YXJ0U2VjPTUKTGltaXROT0ZJTEU9MTA0ODU3NgoKW0luc3RhbGxdCldhbnRlZEJ5PW11bHRpLXVzZXIudGFyZ2V0Cg==' | base64 -d | $SUDO tee -- \"$UNIT\" >/dev/null; then\n  fail \"写入 systemd 单元失败：$UNIT（请检查权限或开启 sudo）\" 41\nfi\nif ! $SUDO systemctl daemon-reload; then\n  fail \"systemctl daemon-reload 执行失败\" 42\nfi\n$SUDO systemctl enable \"$SERVICE\" >/dev/null 2>&1 || true\necho \"FRP_STEP=start\"\nif ! $SUDO systemctl restart \"$SERVICE\"; then\n  fail \"启动服务 $SERVICE 失败，请检查配置与日志（journalctl -u $SERVICE -n 50）\" 43\nfi\nsleep 1\nif ! $SUDO systemctl is-active --quiet \"$SERVICE\"; then\n  fail \"服务 $SERVICE 启动后未处于 active 状态，请检查 journalctl -u $SERVICE -n 50\" 44\nfi\necho \"FRP_STEP=done\"\necho \"FRP_DONE=1\""
+      }
+    },
+    {
+      "input": {
+        "version": "v0.61.0",
+        "arch": "arm",
+        "kind": "frpc",
+        "url": "http://mirror.local/frp.tgz",
+        "binaryPath": "/usr/local/sbin/frpc-0.61",
+        "configPath": "/opt/frp/conf/frpc.toml",
+        "configToml": "serverAddr = \"10.0.0.1\"\nserverPort = 7_000\nclientID = \"c1\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"pw\"\n\n[auth]\nmethod = \"token\"\ntoken = \"tok\"\n\n[store]\npath = \"/var/lib/frp/store.json\"\n",
+        "serviceName": "frpc@edge1",
+        "useSudo": true,
+        "storePath": ""
+      },
+      "result": {
+        "ok": true,
+        "value": "set -eu\nSUDO='sudo -n'\nBIN='/usr/local/sbin/frpc-0.61'\nCONFIG='/opt/frp/conf/frpc.toml'\nSERVICE='frpc@edge1'\nUNIT=\"/etc/systemd/system/frpc@edge1.service\"\nTMPDIR=$(mktemp -d \"${TMPDIR:-/tmp}/frp-deploy.XXXXXX\")\ncleanup() { rm -rf \"$TMPDIR\" 2>/dev/null || true; }\ntrap cleanup EXIT\nfail() { echo \"FRP_ERROR=$1\" >&2; exit \"${2:-1}\"; }\nARCHIVE=\"$TMPDIR/frp.tar.gz\"\necho \"FRP_STEP=download\"\nif command -v curl >/dev/null 2>&1; then\n  if ! curl -fsSL --connect-timeout 15 --max-time 120 --retry 1 -o \"$ARCHIVE\" 'http://mirror.local/frp.tgz'; then\n    fail \"下载 frp 发布包失败：http://mirror.local/frp.tgz\" 21\n  fi\nelif command -v wget >/dev/null 2>&1; then\n  if ! wget -q -T 30 -O \"$ARCHIVE\" 'http://mirror.local/frp.tgz'; then\n    fail \"下载 frp 发布包失败：http://mirror.local/frp.tgz\" 21\n  fi\nelse\n  fail \"远端主机既没有 curl 也没有 wget，无法下载 frp 发布包\" 20\nfi\necho \"FRP_STEP=extract\"\nif ! tar -xzf \"$ARCHIVE\" -C \"$TMPDIR\" 2>/dev/null; then\n  fail \"解压 frp 发布包失败（tar -xzf）\" 22\nfi\nNEWBIN=\"$TMPDIR/frp_0.61.0_linux_arm/frpc\"\nif [ ! -f \"$NEWBIN\" ]; then\n  NEWBIN=$(find \"$TMPDIR\" -maxdepth 4 -type f -name 'frpc' 2>/dev/null | head -n 1 || true)\nfi\nif [ -z \"$NEWBIN\" ] || [ ! -f \"$NEWBIN\" ]; then\n  fail \"发布包中未找到 frpc 可执行文件\" 23\nfi\necho \"FRP_STEP=verify\"\nget_version() {\n  if command -v timeout >/dev/null 2>&1; then\n    timeout 5 \"$1\" --version 2>/dev/null | head -n 1 || true\n  else\n    \"$1\" --version 2>/dev/null | head -n 1 || true\n  fi\n}\nNEWVER=$(get_version \"$NEWBIN\")\necho \"FRP_BINARY_VERSION=$NEWVER\"\nif [ -z \"$NEWVER\" ]; then\n  fail \"二进制无法正常执行（版本检测无输出）\" 24\nfi\ncase \"$NEWVER\" in\n  *0.61.0*) ;;\n  *) fail \"二进制版本校验不匹配：期望 0.61.0，实际 $NEWVER\" 25 ;;\nesac\necho \"FRP_STEP=binary\"\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$BIN\")\"; then\n  fail \"创建二进制目录失败（请检查权限或开启 sudo）\" 26\nfi\nBACKUP=\"\"\nif [ -f \"$BIN\" ]; then\n  BACKUP=\"$BIN.bak-$(date +%Y%m%d%H%M%S)\"\n  if ! $SUDO cp -f -- \"$BIN\" \"$BACKUP\"; then\n    fail \"备份已有二进制失败：$BIN\" 27\n  fi\nfi\nif ! $SUDO cp -f -- \"$NEWBIN\" \"$BIN.new\"; then\n  fail \"写入新二进制失败：$BIN（请检查权限或开启 sudo）\" 28\nfi\nif ! $SUDO chmod 0755 -- \"$BIN.new\" || ! $SUDO mv -f -- \"$BIN.new\" \"$BIN\"; then\n  $SUDO rm -f -- \"$BIN.new\" 2>/dev/null || true\n  fail \"安装二进制失败：$BIN\" 29\nfi\necho \"FRP_BACKUP=$BACKUP\"\necho \"FRP_STEP=config\"\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$CONFIG\")\"; then\n  fail \"创建配置目录失败（请检查权限或开启 sudo）\" 30\nfi\nCFG_BACKUP=\"\"\nif [ -f \"$CONFIG\" ]; then\n  CFG_BACKUP=\"$CONFIG.bak-$(date +%Y%m%d%H%M%S)\"\n  if ! $SUDO cp -f -- \"$CONFIG\" \"$CFG_BACKUP\"; then\n    fail \"备份已有配置文件失败：$CONFIG\" 31\n  fi\nfi\necho \"FRP_CONFIG_BACKUP=$CFG_BACKUP\"\nif ! printf '%s' 'c2VydmVyQWRkciA9ICIxMC4wLjAuMSIKc2VydmVyUG9ydCA9IDdfMDAwCmNsaWVudElEID0gImMxIgoKW3dlYlNlcnZlcl0KYWRkciA9ICIwLjAuMC4wIgpwb3J0ID0gN180MDAKdXNlciA9ICJhZG1pbiIKcGFzc3dvcmQgPSAicHciCgpbYXV0aF0KbWV0aG9kID0gInRva2VuIgp0b2tlbiA9ICJ0b2siCgpbc3RvcmVdCnBhdGggPSAiL3Zhci9saWIvZnJwL3N0b3JlLmpzb24iCg==' | base64 -d | $SUDO tee -- \"$CONFIG\" >/dev/null; then\n  fail \"写入配置文件失败：$CONFIG（请检查权限或开启 sudo）\" 32\nfi\n$SUDO chmod 0600 -- \"$CONFIG\" 2>/dev/null || true\necho \"FRP_STEP=systemd\"\nif ! command -v systemctl >/dev/null 2>&1; then\n  fail \"远端主机缺少 systemd（systemctl），无法注册服务\" 40\nfi\nUNIT_BACKUP=\"\"\nif [ -f \"$UNIT\" ]; then\n  UNIT_BACKUP=\"$UNIT.bak-$(date +%Y%m%d%H%M%S)\"\n  $SUDO cp -f -- \"$UNIT\" \"$UNIT_BACKUP\" 2>/dev/null || true\nfi\necho \"FRP_UNIT_BACKUP=$UNIT_BACKUP\"\nif ! printf '%s' 'W1VuaXRdCkRlc2NyaXB0aW9uPWZycCBmcnBjIChmcnBjQGVkZ2UxKSBtYW5hZ2VkIGJ5IEZycENsdXN0ZXIKQWZ0ZXI9bmV0d29yay1vbmxpbmUudGFyZ2V0CldhbnRzPW5ldHdvcmstb25saW5lLnRhcmdldAoKW1NlcnZpY2VdClR5cGU9c2ltcGxlCkV4ZWNTdGFydD0vdXNyL2xvY2FsL3NiaW4vZnJwYy0wLjYxIC1jIC9vcHQvZnJwL2NvbmYvZnJwYy50b21sClJlc3RhcnQ9YWx3YXlzClJlc3RhcnRTZWM9NQpMaW1pdE5PRklMRT0xMDQ4NTc2CgpbSW5zdGFsbF0KV2FudGVkQnk9bXVsdGktdXNlci50YXJnZXQK' | base64 -d | $SUDO tee -- \"$UNIT\" >/dev/null; then\n  fail \"写入 systemd 单元失败：$UNIT（请检查权限或开启 sudo）\" 41\nfi\nif ! $SUDO systemctl daemon-reload; then\n  fail \"systemctl daemon-reload 执行失败\" 42\nfi\n$SUDO systemctl enable \"$SERVICE\" >/dev/null 2>&1 || true\necho \"FRP_STEP=start\"\nif ! $SUDO systemctl restart \"$SERVICE\"; then\n  fail \"启动服务 $SERVICE 失败，请检查配置与日志（journalctl -u $SERVICE -n 50）\" 43\nfi\nsleep 1\nif ! $SUDO systemctl is-active --quiet \"$SERVICE\"; then\n  fail \"服务 $SERVICE 启动后未处于 active 状态，请检查 journalctl -u $SERVICE -n 50\" 44\nfi\necho \"FRP_STEP=done\"\necho \"FRP_DONE=1\""
+      }
+    },
+    {
+      "input": {
+        "version": "0.61.1",
+        "arch": "loong64",
+        "kind": "frps",
+        "url": "http://mirror.local/f.tgz",
+        "binaryPath": "/usr/bin/frps",
+        "configPath": "/etc/frp/custom.toml",
+        "configToml": "",
+        "serviceName": "frps",
+        "useSudo": false,
+        "storePath": "/var/lib/frp"
+      },
+      "result": {
+        "ok": true,
+        "value": "set -eu\nSUDO=''\nBIN='/usr/bin/frps'\nCONFIG='/etc/frp/custom.toml'\nSERVICE='frps'\nUNIT=\"/etc/systemd/system/frps.service\"\nTMPDIR=$(mktemp -d \"${TMPDIR:-/tmp}/frp-deploy.XXXXXX\")\ncleanup() { rm -rf \"$TMPDIR\" 2>/dev/null || true; }\ntrap cleanup EXIT\nfail() { echo \"FRP_ERROR=$1\" >&2; exit \"${2:-1}\"; }\nARCHIVE=\"$TMPDIR/frp.tar.gz\"\necho \"FRP_STEP=download\"\nif command -v curl >/dev/null 2>&1; then\n  if ! curl -fsSL --connect-timeout 15 --max-time 120 --retry 1 -o \"$ARCHIVE\" 'http://mirror.local/f.tgz'; then\n    fail \"下载 frp 发布包失败：http://mirror.local/f.tgz\" 21\n  fi\nelif command -v wget >/dev/null 2>&1; then\n  if ! wget -q -T 30 -O \"$ARCHIVE\" 'http://mirror.local/f.tgz'; then\n    fail \"下载 frp 发布包失败：http://mirror.local/f.tgz\" 21\n  fi\nelse\n  fail \"远端主机既没有 curl 也没有 wget，无法下载 frp 发布包\" 20\nfi\necho \"FRP_STEP=extract\"\nif ! tar -xzf \"$ARCHIVE\" -C \"$TMPDIR\" 2>/dev/null; then\n  fail \"解压 frp 发布包失败（tar -xzf）\" 22\nfi\nNEWBIN=\"$TMPDIR/frp_0.61.1_linux_loong64/frps\"\nif [ ! -f \"$NEWBIN\" ]; then\n  NEWBIN=$(find \"$TMPDIR\" -maxdepth 4 -type f -name 'frps' 2>/dev/null | head -n 1 || true)\nfi\nif [ -z \"$NEWBIN\" ] || [ ! -f \"$NEWBIN\" ]; then\n  fail \"发布包中未找到 frps 可执行文件\" 23\nfi\necho \"FRP_STEP=verify\"\nget_version() {\n  if command -v timeout >/dev/null 2>&1; then\n    timeout 5 \"$1\" --version 2>/dev/null | head -n 1 || true\n  else\n    \"$1\" --version 2>/dev/null | head -n 1 || true\n  fi\n}\nNEWVER=$(get_version \"$NEWBIN\")\necho \"FRP_BINARY_VERSION=$NEWVER\"\nif [ -z \"$NEWVER\" ]; then\n  fail \"二进制无法正常执行（版本检测无输出）\" 24\nfi\ncase \"$NEWVER\" in\n  *0.61.1*) ;;\n  *) fail \"二进制版本校验不匹配：期望 0.61.1，实际 $NEWVER\" 25 ;;\nesac\necho \"FRP_STEP=binary\"\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$BIN\")\"; then\n  fail \"创建二进制目录失败（请检查权限或开启 sudo）\" 26\nfi\nBACKUP=\"\"\nif [ -f \"$BIN\" ]; then\n  BACKUP=\"$BIN.bak-$(date +%Y%m%d%H%M%S)\"\n  if ! $SUDO cp -f -- \"$BIN\" \"$BACKUP\"; then\n    fail \"备份已有二进制失败：$BIN\" 27\n  fi\nfi\nif ! $SUDO cp -f -- \"$NEWBIN\" \"$BIN.new\"; then\n  fail \"写入新二进制失败：$BIN（请检查权限或开启 sudo）\" 28\nfi\nif ! $SUDO chmod 0755 -- \"$BIN.new\" || ! $SUDO mv -f -- \"$BIN.new\" \"$BIN\"; then\n  $SUDO rm -f -- \"$BIN.new\" 2>/dev/null || true\n  fail \"安装二进制失败：$BIN\" 29\nfi\necho \"FRP_BACKUP=$BACKUP\"\necho \"FRP_STEP=config\"\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$CONFIG\")\"; then\n  fail \"创建配置目录失败（请检查权限或开启 sudo）\" 30\nfi\nCFG_BACKUP=\"\"\nif [ -f \"$CONFIG\" ]; then\n  CFG_BACKUP=\"$CONFIG.bak-$(date +%Y%m%d%H%M%S)\"\n  if ! $SUDO cp -f -- \"$CONFIG\" \"$CFG_BACKUP\"; then\n    fail \"备份已有配置文件失败：$CONFIG\" 31\n  fi\nfi\necho \"FRP_CONFIG_BACKUP=$CFG_BACKUP\"\nif ! printf '%s' '' | base64 -d | $SUDO tee -- \"$CONFIG\" >/dev/null; then\n  fail \"写入配置文件失败：$CONFIG（请检查权限或开启 sudo）\" 32\nfi\n$SUDO chmod 0600 -- \"$CONFIG\" 2>/dev/null || true\nSTORE='/var/lib/frp'\nif ! $SUDO mkdir -p -- \"$(dirname -- \"$STORE\")\"; then\n  fail \"创建 Store 数据目录失败：$(dirname -- \"$STORE\")\" 33\nfi\necho \"FRP_STEP=systemd\"\nif ! command -v systemctl >/dev/null 2>&1; then\n  fail \"远端主机缺少 systemd（systemctl），无法注册服务\" 40\nfi\nUNIT_BACKUP=\"\"\nif [ -f \"$UNIT\" ]; then\n  UNIT_BACKUP=\"$UNIT.bak-$(date +%Y%m%d%H%M%S)\"\n  $SUDO cp -f -- \"$UNIT\" \"$UNIT_BACKUP\" 2>/dev/null || true\nfi\necho \"FRP_UNIT_BACKUP=$UNIT_BACKUP\"\nif ! printf '%s' 'W1VuaXRdCkRlc2NyaXB0aW9uPWZycCBmcnBzIChmcnBzKSBtYW5hZ2VkIGJ5IEZycENsdXN0ZXIKQWZ0ZXI9bmV0d29yay1vbmxpbmUudGFyZ2V0CldhbnRzPW5ldHdvcmstb25saW5lLnRhcmdldAoKW1NlcnZpY2VdClR5cGU9c2ltcGxlCkV4ZWNTdGFydD0vdXNyL2Jpbi9mcnBzIC1jIC9ldGMvZnJwL2N1c3RvbS50b21sClJlc3RhcnQ9YWx3YXlzClJlc3RhcnRTZWM9NQpMaW1pdE5PRklMRT0xMDQ4NTc2CgpbSW5zdGFsbF0KV2FudGVkQnk9bXVsdGktdXNlci50YXJnZXQK' | base64 -d | $SUDO tee -- \"$UNIT\" >/dev/null; then\n  fail \"写入 systemd 单元失败：$UNIT（请检查权限或开启 sudo）\" 41\nfi\nif ! $SUDO systemctl daemon-reload; then\n  fail \"systemctl daemon-reload 执行失败\" 42\nfi\n$SUDO systemctl enable \"$SERVICE\" >/dev/null 2>&1 || true\necho \"FRP_STEP=start\"\nif ! $SUDO systemctl restart \"$SERVICE\"; then\n  fail \"启动服务 $SERVICE 失败，请检查配置与日志（journalctl -u $SERVICE -n 50）\" 43\nfi\nsleep 1\nif ! $SUDO systemctl is-active --quiet \"$SERVICE\"; then\n  fail \"服务 $SERVICE 启动后未处于 active 状态，请检查 journalctl -u $SERVICE -n 50\" 44\nfi\necho \"FRP_STEP=done\"\necho \"FRP_DONE=1\""
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frps",
+        "url": "https://example.com/a';rm -rf /",
+        "binaryPath": "/opt/frp/frps",
+        "configPath": "/etc/frp/frps.toml",
+        "configToml": "",
+        "serviceName": "frps",
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "部署包下载地址包含非法字符"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frps",
+        "url": "https://example.com/a.tgz",
+        "binaryPath": "/opt/frp/frps",
+        "configPath": "/etc/frp/frps.toml",
+        "configToml": "",
+        "serviceName": "frps;rm",
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "系统服务名称不合法"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frps",
+        "url": "https://example.com/a.tgz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "configPath": "/etc/frp/frps.toml",
+        "configToml": "",
+        "serviceName": "frps",
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "二进制文件路径与节点类型不匹配：frps 节点不能使用 frpc"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frpc",
+        "url": "https://example.com/a.tgz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "configPath": "/etc/frp/../x",
+        "configToml": "",
+        "serviceName": "frpc",
+        "useSudo": false
+      },
+      "result": {
+        "ok": false,
+        "error": "配置文件路径不合法，必须为以 / 开头且不包含 .. 的安全绝对路径"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frpc",
+        "url": "https://example.com/a.tgz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "configPath": "/etc/frp/frpc.toml",
+        "configToml": "",
+        "serviceName": "frpc",
+        "useSudo": true,
+        "storePath": "relative/store.json"
+      },
+      "result": {
+        "ok": false,
+        "error": "配置文件路径不合法，必须为以 / 开头且不包含 .. 的安全绝对路径"
+      }
+    },
+    {
+      "input": {
+        "version": "0.62.0",
+        "arch": "amd64",
+        "kind": "frpc",
+        "url": "https://example.com/a$b.tgz",
+        "binaryPath": "/usr/local/bin/frpc",
+        "configPath": "/etc/frp/frpc.toml",
+        "configToml": "",
+        "serviceName": "frpc",
+        "useSudo": true
+      },
+      "result": {
+        "ok": false,
+        "error": "部署包下载地址包含非法字符"
+      }
+    }
+  ]
+}

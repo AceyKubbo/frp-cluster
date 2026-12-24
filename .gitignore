@@ -7,3 +7,8 @@ data/
 coverage/
 test-results/
 /.openidea/
+/target/
+src-tauri/target/
+src-tauri/gen/schemas/
+test-tools/
+crates/frp-core/tests/fixtures/*.tmp

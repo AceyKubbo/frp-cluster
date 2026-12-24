@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, ToastProvider, AuthProvider, UIProvider, useAuth } from './context/AppContext';
 import { BrandLogo } from './components/BrandLogo';
 import { Shell } from './components/Shell';
@@ -10,6 +10,8 @@ import { NodesPage } from './pages/NodesPage';
 import { BatchPage } from './pages/BatchPage';
 import { AuditPage } from './pages/AuditPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { BootstrapPage } from './pages/BootstrapPage';
+import { getBootstrapStatus, invokeErrorMessage, type BootstrapStatus } from './api/bootstrap';
 
 function BrandBootScreen() {
   return (
@@ -31,7 +33,7 @@ function AuthenticatedApp() {
   if (!user) return <LoginPage />;
 
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Routes>
         <Route element={<Shell />}>
           <Route path="/" element={<Navigate to="/overview" replace />} />
@@ -44,7 +46,49 @@ function AuthenticatedApp() {
           <Route path="*" element={<Navigate to="/overview" replace />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
+  );
+}
+
+function DesktopGate() {
+  const [boot, setBoot] = useState<BootstrapStatus | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const status = await getBootstrapStatus();
+      setBoot(status);
+      if (status.state === 'ready') setReady(true);
+    } catch (err) {
+      setLoadError(invokeErrorMessage(err, '无法读取桌面核心状态'));
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (ready || boot?.state === 'ready') {
+    return (
+      <AuthProvider>
+        <UIProvider>
+          <AuthenticatedApp />
+        </UIProvider>
+      </AuthProvider>
+    );
+  }
+
+  if (!boot && !loadError) return <BrandBootScreen />;
+
+  return (
+    <BootstrapPage
+      initialStatus={boot}
+      loadError={loadError}
+      onRetryLoad={() => void load()}
+      onReady={() => setReady(true)}
+    />
   );
 }
 
@@ -52,11 +96,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <ToastProvider>
-        <AuthProvider>
-          <UIProvider>
-            <AuthenticatedApp />
-          </UIProvider>
-        </AuthProvider>
+        <DesktopGate />
       </ToastProvider>
     </ThemeProvider>
   );

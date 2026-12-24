@@ -37,7 +37,7 @@ import { edgeTypes } from '../components/topology/TopologyEdge';
 import { computeTopologyLayout, computeBfsFocus, NODE_DIM, type LayoutResult } from '../components/topology/layout';
 import { TopologyInspector, type TopoSelection } from '../components/topology/TopologyInspector';
 import { useTheme, useToast } from '../context/AppContext';
-import { errMsg, dateStamp } from '../utils/format';
+import { errMsg, dateStamp, downloadBlob } from '../utils/format';
 
 function nodeColorForMiniMap(n: Node): string {
   const kind = (n.data?.kind as string) || n.type || '';
@@ -362,13 +362,8 @@ function TopologyInner() {
           return true;
         },
       });
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `frpcluster-topology-${dateStamp()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      toast.success('拓扑高清图已导出', 'PNG · 2x 像素比');
+      const saved = await downloadBlob(`frpcluster-topology-${dateStamp()}.png`, dataUrl, 'image/png');
+      if (saved) toast.success('拓扑高清图已导出', 'PNG · 2x 像素比');
     } catch (err) {
       toast.error('导出 PNG 失败', errMsg(err));
     } finally {

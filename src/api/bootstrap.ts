@@ -1,0 +1,68 @@
+import { invoke } from '@tauri-apps/api/core';
+
+export interface LegacyCandidate {
+  dataDir: string;
+  dbPath: string;
+  sizeBytes: number;
+  modifiedAt?: string | null;
+}
+
+export interface BootstrapStatus {
+  state: 'bootstrap' | 'ready' | string;
+  targetDir: string;
+  targetDbPath: string;
+  legacyCandidates: LegacyCandidate[];
+  defaultUsername: string;
+}
+
+export interface InspectLegacyResult {
+  valid: boolean;
+  hasPanelKey: boolean;
+  needsPanelSecret: boolean;
+  nodeCount: number;
+  userCount: number;
+  message: string;
+}
+
+export interface MigrationResult {
+  ok: boolean;
+  userCount: number;
+  nodeCount: number;
+  clusterCount: number;
+  backupCount: number;
+  message: string;
+}
+
+export function getBootstrapStatus(): Promise<BootstrapStatus> {
+  return invoke<BootstrapStatus>('bootstrap_status');
+}
+
+export function inspectLegacySource(dataDir: string): Promise<InspectLegacyResult> {
+  return invoke<InspectLegacyResult>('inspect_legacy_source', { dataDir });
+}
+
+export function runLegacyMigration(sourceDataDir: string, panelSecret?: string): Promise<MigrationResult> {
+  return invoke<MigrationResult>('run_legacy_migration', {
+    sourceDataDir,
+    panelSecret: panelSecret && panelSecret.trim() ? panelSecret : null,
+  });
+}
+
+export function initializeFreshDatabase(): Promise<MigrationResult> {
+  return invoke<MigrationResult>('initialize_fresh_database');
+}
+
+export function pickDataDirectory(): Promise<string | null> {
+  return invoke<string | null>('pick_data_directory');
+}
+
+export function invokeErrorMessage(err: unknown, fallback = '操作失败'): string {
+  if (err && typeof err === 'object') {
+    const rec = err as Record<string, unknown>;
+    if (typeof rec.message === 'string' && rec.message) return rec.message;
+    if (typeof rec.error === 'string' && rec.error) return rec.error;
+  }
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'string' && err) return err;
+  return fallback;
+}

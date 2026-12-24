@@ -151,11 +151,11 @@ export function LoginPage() {
               <span>{'admin' + '123'}</span>
             </div>
             <p className="login-default-note">
-              由环境变量 <code className="mono">ADMIN_USER</code> / <code className="mono">ADMIN_password</code> 初始化（仅首次建库生效），生产环境请通过环境变量覆盖并尽快修改密码。
+              全新本地数据目录首次初始化时使用该默认账号（可在首次引导阶段配置数据目录）；登录后请尽快在设置中修改密码。
             </p>
           </div>
 
-          <div className="login-footer-line mono">FrpCluster Control Plane · Session Cookie + CSRF Protected</div>
+          <div className="login-footer-line mono">FrpCluster Desktop · Local Rust Core Protected</div>
         </div>
       </div>
     </div>

@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/layout.css';
 import './styles/pages.css';
 import './styles/topology.css';
+import './styles/bootstrap.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

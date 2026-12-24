@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { PanelConfigFormat, PanelConfigImportResult } from '../../../shared/types';
 import { post } from '../../api/client';
+import { downloadApiFile } from '../../utils/download';
 import { Badge, ConfirmDialog, Spinner, Tabs, Toggle } from '../ui';
 import { useAuth, useToast, useUI } from '../../context/AppContext';
 import { errMsg } from '../../utils/format';
@@ -49,32 +50,16 @@ export function PanelConfigCard({ onImported }: { onImported?: () => void }) {
   const exportConfig = async () => {
     setExporting(true);
     try {
-      const qs = new URLSearchParams({ format: exportFormat });
-      if (includeSecrets && isAdmin) qs.set('includeSecrets', 'true');
-      const res = await fetch(`/api/v1/panel-config/export?${qs.toString()}`, { credentials: 'include' });
-      if (!res.ok) {
-        let msg = `HTTP ${res.status}`;
-        try {
-          const data = (await res.json()) as { error?: unknown };
-          if (data && typeof data.error === 'string' && data.error) msg = data.error;
-        } catch {
-          // ignore non-json error body
-        }
-        throw new Error(msg);
+      const query: Record<string, string | boolean> = { format: exportFormat };
+      if (includeSecrets && isAdmin) query.includeSecrets = true;
+      const res = await downloadApiFile(
+        '/panel-config/export',
+        query,
+        `frpcluster-panel-config.${exportFormat}`,
+      );
+      if (res.saved) {
+        toast.success('配置已导出', `${res.filename}${includeSecrets && isAdmin ? '（含明文凭据）' : ''}`);
       }
-      const blob = await res.blob();
-      const disposition = res.headers.get('Content-Disposition') || '';
-      const match = /filename="?([^";]+)"?/i.exec(disposition);
-      const filename = match?.[1] || `frpcluster-panel-config.${exportFormat}`;
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      toast.success('配置已导出', `${filename}${includeSecrets && isAdmin ? '（含明文凭据）' : ''}`);
     } catch (err) {
       toast.error('导出失败', errMsg(err));
     } finally {

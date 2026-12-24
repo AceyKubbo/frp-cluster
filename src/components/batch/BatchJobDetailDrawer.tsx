@@ -198,7 +198,11 @@ export function BatchJobDetailDrawer({
                 type="button"
                 className="btn btn-ghost btn-sm"
                 title="导出结果 JSON"
-                onClick={() => downloadBlob(`frpcluster-job-${job.id.slice(0, 8)}.json`, JSON.stringify({ job, items }, null, 2), 'application/json;charset=utf-8')}
+                onClick={() => {
+                  void downloadBlob(`frpcluster-job-${job.id.slice(0, 8)}.json`, JSON.stringify({ job, items }, null, 2), 'application/json;charset=utf-8')
+                    .then((saved) => { if (saved) toast.success('任务结果已导出'); })
+                    .catch((e) => toast.error('导出失败', errMsg(e)));
+                }}
               >
                 <Download size={14} />
               </button>

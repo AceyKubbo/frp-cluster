@@ -1,0 +1,27 @@
+{
+  "generatedBy": "server/db.ts + server/security.ts",
+  "keyFileWal": {
+    "dir": "key_file_wal",
+    "adminUsername": "oldadmin",
+    "adminPassword": "OldAdmin_7788",
+    "secrets": {
+      "nodePassword": "NodeSecret-中文-!@#-1",
+      "sshPassword": "SshSecret-7788",
+      "sshKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nFAKE-MIGRATION-KEY-MATERIAL\n-----END OPENSSH PRIVATE KEY-----",
+      "walOnlyPassword": "WalSecret_123"
+    }
+  },
+  "panelSecretDb": {
+    "dir": "panel_secret",
+    "panelSecret": "legacy-panel-secret-xyz-2026",
+    "adminUsername": "secadmin",
+    "adminPassword": "SecAdmin_9900",
+    "secrets": {
+      "nodePassword": "PanelSecretNodePw!88",
+      "sshPassword": "PanelSecretSshPw!99"
+    }
+  },
+  "missingVisitorsColumn": {
+    "dir": "missing_visitors"
+  }
+}

@@ -304,7 +304,7 @@ export function Shell() {
               </span>
               <span className={`sse-state ${sseStatus === 'online' ? 'online' : 'connecting'}`}>
                 <StatusDot status={sseStatus === 'online' ? 'online' : 'degraded'} size={6} />
-                {sseStatus === 'online' ? 'SSE 在线' : '连接中'}
+                {sseStatus === 'online' ? '实时同步' : '连接中'}
               </span>
             </div>
             <div className="sse-card-foot">

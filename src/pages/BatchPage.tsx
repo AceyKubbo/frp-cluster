@@ -213,7 +213,7 @@ export function BatchPage() {
                 </button>
               ))}
             </div>
-            <span className="text-xs text-muted">SSE 实时推送 · 自动轮询</span>
+            <span className="text-xs text-muted">实时推送 · 自动轮询</span>
           </div>
 
           {jobsLoading && jobs.length === 0 ? (

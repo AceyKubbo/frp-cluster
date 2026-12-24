@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, Download, FileSpreadsheet, CheckCircle2, XCircle, RefreshCw, FileJson, AlertTriangle } from 'lucide-react';
 import type { ClusterDto, ImportResult } from '../../../shared/types';
 import { get, post } from '../../api/client';
+import { downloadApiFile } from '../../utils/download';
 import { Modal, Tabs, Toggle, Field, Spinner, Badge, StatusDot } from '../ui';
 import { useToast, useUI } from '../../context/AppContext';
 import { errMsg } from '../../utils/format';
@@ -302,12 +303,26 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
               ]}
             />
             <div className="flex flex-wrap items-center gap-8">
-              <a className="btn btn-outline btn-sm" href="/api/v1/nodes/import/template?format=csv" download>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  void downloadApiFile('/nodes/import/template', { format: 'csv' }, 'frpcluster-nodes-template.csv')
+                    .catch((e) => toast.error('下载模板失败', errMsg(e)));
+                }}
+              >
                 <Download size={13} /> CSV 模板
-              </a>
-              <a className="btn btn-outline btn-sm" href="/api/v1/nodes/import/template?format=json" download>
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  void downloadApiFile('/nodes/import/template', { format: 'json' }, 'frpcluster-nodes-template.json')
+                    .catch((e) => toast.error('下载模板失败', errMsg(e)));
+                }}
+              >
                 <Download size={13} /> JSON 模板
-              </a>
+              </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRaw(buildExample(format))}>
                 填充示例
               </button>

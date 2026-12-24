@@ -183,17 +183,7 @@ export function actionLabel(action?: string): string {
   return map[action] || action;
 }
 
-export function downloadBlob(filename: string, content: BlobPart, mime = 'text/plain;charset=utf-8'): void {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
+export { downloadBlob, downloadApiFile, parseDownloadFilename } from './download';
 
 export function toCsv(rows: Array<Record<string, unknown>>): string {
   if (!rows.length) return '';
