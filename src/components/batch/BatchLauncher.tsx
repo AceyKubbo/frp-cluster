@@ -45,14 +45,36 @@ function defaultParamsFor(action: BatchAction): Record<string, unknown> {
         portStep: 1,
         customDomains: '',
         subdomain: '',
+        multiplexer: 'httpconnect',
+        secretKey: '',
+        allowUsers: '',
         templateJson: '{"name":"{{nodeName}}-svc-{{index}}","type":"tcp","tcp":{"localIP":"127.0.0.1","localPort":8080,"remotePort":21000}}',
       };
     case 'proxy.update':
-      return { names: '', namePrefix: '', remotePort: '', portStep: 1, localIP: '', localPort: '', customDomains: '' };
+      return { names: '', namePrefix: '', remotePort: '', portStep: 1, localIP: '', localPort: '', customDomains: '', secretKey: '', allowUsers: '' };
     case 'proxy.delete':
       return { names: '', namePrefix: '' };
+    case 'visitor.create':
+      return {
+        mode: 'form',
+        nameTemplate: '{{nodeName}}-visit-{{index}}',
+        type: 'stcp',
+        serverName: '',
+        serverUser: '',
+        secretKey: '',
+        bindAddr: '127.0.0.1',
+        bindPort: 13389,
+        portStep: 0,
+        protocol: 'quic',
+        keepTunnelOpen: false,
+        templateJson: '{"name":"{{nodeName}}-visit-{{index}}","type":"stcp","stcp":{"serverName":"target-stcp","secretKey":"sk-shared-secret","bindAddr":"127.0.0.1","bindPort":13389}}',
+      };
+    case 'visitor.update':
+      return { names: '', namePrefix: '', secretKey: '', serverName: '', serverUser: '', bindAddr: '', bindPort: '', portStep: 0, protocol: '', keepTunnelOpen: '' };
+    case 'visitor.delete':
+      return { names: '', namePrefix: '' };
     case 'config.merge':
-      return { patchToml: '# 合并到现有 TOML，同名键覆盖、新键追加\n[transport]\npoolCount = 5', reload: true };
+      return { patchToml: '# 合并到现有 TOML，同名键覆盖、新键追加；proxies/visitors 默认按 name 合并\n[transport]\npoolCount = 5', reload: true, mergeListByName: true };
     case 'config.replace':
       return { content: '', reload: true, restart: false };
     default:
@@ -83,11 +105,16 @@ function cleanParams(action: BatchAction, p: Record<string, unknown>): Record<st
         type: t,
         localIP: String(p.localIP || '127.0.0.1').trim(),
         localPort: Number(p.localPort),
-        remotePort: Number(p.remotePort),
         portStep: p.portStep === '' || p.portStep === undefined ? 1 : Number(p.portStep),
       };
+      if (t === 'tcp' || t === 'udp') out.remotePort = Number(p.remotePort);
       if (str('customDomains')) out.customDomains = str('customDomains');
       if (str('subdomain')) out.subdomain = str('subdomain');
+      if (t === 'tcpmux' && str('multiplexer')) out.multiplexer = str('multiplexer');
+      if (t === 'stcp' || t === 'sudp' || t === 'xtcp') {
+        if (str('secretKey')) out.secretKey = str('secretKey');
+        if (str('allowUsers')) out.allowUsers = str('allowUsers');
+      }
       return out;
     }
     case 'proxy.update': {
@@ -99,6 +126,8 @@ function cleanParams(action: BatchAction, p: Record<string, unknown>): Record<st
       if (str('localIP')) out.localIP = str('localIP');
       if (p.localPort !== '' && p.localPort !== undefined && p.localPort !== null) out.localPort = Number(p.localPort);
       if (str('customDomains')) out.customDomains = str('customDomains');
+      if (str('secretKey')) out.secretKey = str('secretKey');
+      if (str('allowUsers')) out.allowUsers = str('allowUsers');
       return out;
     }
     case 'proxy.delete': {
@@ -107,8 +136,49 @@ function cleanParams(action: BatchAction, p: Record<string, unknown>): Record<st
       if (str('namePrefix')) out.namePrefix = str('namePrefix');
       return out;
     }
+    case 'visitor.create': {
+      if (p.mode === 'json') {
+        return { mode: 'json', templateJson: String(p.templateJson ?? '') };
+      }
+      const vt = String(p.type || 'stcp');
+      const out: Record<string, unknown> = {
+        mode: 'form',
+        nameTemplate: String(p.nameTemplate || ''),
+        type: vt,
+        serverName: str('serverName'),
+        bindAddr: str('bindAddr') || '127.0.0.1',
+        bindPort: Number(p.bindPort),
+        portStep: p.portStep === '' || p.portStep === undefined ? 0 : Number(p.portStep),
+      };
+      if (str('serverUser')) out.serverUser = str('serverUser');
+      if (str('secretKey')) out.secretKey = str('secretKey');
+      if (vt === 'xtcp') {
+        out.protocol = str('protocol') || 'quic';
+        out.keepTunnelOpen = Boolean(p.keepTunnelOpen);
+      }
+      return out;
+    }
+    case 'visitor.update': {
+      const out: Record<string, unknown> = {};
+      if (str('names')) out.names = str('names');
+      if (str('namePrefix')) out.namePrefix = str('namePrefix');
+      for (const k of ['secretKey', 'serverName', 'serverUser', 'bindAddr', 'protocol']) {
+        if (str(k)) out[k] = str(k);
+      }
+      if (p.bindPort !== '' && p.bindPort !== undefined && p.bindPort !== null) out.bindPort = Number(p.bindPort);
+      out.portStep = p.portStep === '' || p.portStep === undefined ? 0 : Number(p.portStep);
+      if (p.keepTunnelOpen === 'true') out.keepTunnelOpen = true;
+      if (p.keepTunnelOpen === 'false') out.keepTunnelOpen = false;
+      return out;
+    }
+    case 'visitor.delete': {
+      const out: Record<string, unknown> = {};
+      if (str('names')) out.names = str('names');
+      if (str('namePrefix')) out.namePrefix = str('namePrefix');
+      return out;
+    }
     case 'config.merge':
-      return { patchToml: String(p.patchToml ?? ''), reload: p.reload !== false };
+      return { patchToml: String(p.patchToml ?? ''), reload: p.reload !== false, mergeListByName: p.mergeListByName !== false };
     case 'config.replace':
       return { content: String(p.content ?? ''), reload: Boolean(p.reload), restart: Boolean(p.restart) };
     default:
@@ -158,13 +228,40 @@ function previewSingleProxy(p: Record<string, unknown>, index: number, sampleNod
   if (t === 'tcp' || t === 'udp') {
     sub.remotePort = Number(p.remotePort) + index * Number(p.portStep ?? 1);
   } else if (t === 'tcpmux') {
-    sub.multiplexer = 'httpconnect';
+    sub.multiplexer = String(p.multiplexer || 'httpconnect');
     if (domains.length) sub.customDomains = domains;
+    if (String(p.subdomain || '').trim()) sub.subdomain = String(p.subdomain).trim();
+  } else if (t === 'stcp' || t === 'sudp' || t === 'xtcp') {
+    sub.secretKey = String(p.secretKey || '').trim() || '（留空时服务端自动生成随机密钥）';
+    const au = String(p.allowUsers || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (au.length) sub.allowUsers = au;
   } else if (domains.length) {
     sub.customDomains = domains;
   }
   if ((t === 'http' || t === 'https') && String(p.subdomain || '').trim()) {
     sub.subdomain = String(p.subdomain).trim();
+  }
+  return { name, type: t, [t]: sub };
+}
+
+function previewSingleVisitor(p: Record<string, unknown>, index: number, sampleNode: { name: string; clientId?: string }): unknown {
+  const ctx = { nodeName: sampleNode.name, clientId: sampleNode.clientId || '', index };
+  if (p.mode === 'json') {
+    const parsed = JSON.parse(String(p.templateJson || '')) as unknown;
+    return walkReplaceStrings(parsed, ctx);
+  }
+  const t = String(p.type || 'stcp');
+  const name = sanitizeNamePart(replacePlaceholders(String(p.nameTemplate || ''), ctx), index + 1);
+  const sub: Record<string, unknown> = {
+    serverName: replacePlaceholders(String(p.serverName || ''), ctx),
+    bindAddr: String(p.bindAddr || '127.0.0.1'),
+    bindPort: Number(p.bindPort) + index * Number(p.portStep ?? 0),
+  };
+  if (String(p.serverUser || '').trim()) sub.serverUser = replacePlaceholders(String(p.serverUser), ctx);
+  if (String(p.secretKey || '').trim()) sub.secretKey = replacePlaceholders(String(p.secretKey), ctx);
+  if (t === 'xtcp') {
+    sub.protocol = String(p.protocol || 'quic');
+    sub.keepTunnelOpen = Boolean(p.keepTunnelOpen);
   }
   return { name, type: t, [t]: sub };
 }
@@ -260,7 +357,11 @@ export function BatchLaunchPanel({
   const selectAction = (next: BatchAction) => {
     setAction(next);
     const serverMeta = actions.find((a) => a.action === next);
-    setParams({ ...defaultParamsFor(next), ...(serverMeta?.defaultParams || {}), ...(next === 'proxy.create' ? { customDomains: '', subdomain: '' } : {}) });
+    setParams({
+      ...defaultParamsFor(next),
+      ...(serverMeta?.defaultParams || {}),
+      ...(next === 'proxy.create' ? { customDomains: '', subdomain: '', secretKey: '', allowUsers: '' } : {}),
+    });
     setPreflight(null);
     setPreflightSig('');
     setPreflightError('');
@@ -331,6 +432,9 @@ export function BatchLaunchPanel({
         if (params.type === 'tcp' || params.type === 'udp') {
           if (!Number(params.remotePort)) return 'tcp/udp 类型需要填写起始远端端口 remotePort';
         }
+        if (['http', 'https', 'tcpmux'].includes(String(params.type)) && !String(params.customDomains || '').trim() && !String(params.subdomain || '').trim()) {
+          return 'http/https/tcpmux 代理需要填写 customDomains 或 subdomain（至少一项）';
+        }
       }
     }
     if (action === 'proxy.update') {
@@ -341,11 +445,37 @@ export function BatchLaunchPanel({
         (params.remotePort !== '' && params.remotePort !== undefined && params.remotePort !== null) ||
         Boolean(String(params.localIP || '').trim()) ||
         (params.localPort !== '' && params.localPort !== undefined && params.localPort !== null) ||
-        Boolean(String(params.customDomains || '').trim());
-      if (!hasMod) return 'proxy.update 至少需要填写一项要修改的内容（remotePort / localIP / localPort / customDomains）';
+        Boolean(String(params.customDomains || '').trim()) ||
+        Boolean(String(params.secretKey || '').trim()) ||
+        Boolean(String(params.allowUsers || '').trim());
+      if (!hasMod) return 'proxy.update 至少需要填写一项要修改的内容（remotePort / localIP / localPort / customDomains / secretKey / allowUsers）';
     }
     if (action === 'proxy.delete') {
       if (!String(params.names || '').trim() && !String(params.namePrefix || '').trim()) return '请填写要删除的代理名称或前缀';
+    }
+    if (action === 'visitor.create') {
+      if (params.mode === 'json') {
+        const tpl = String(params.templateJson || '').trim();
+        if (!tpl) return 'Visitor JSON 模板不能为空';
+        try { JSON.parse(tpl); } catch { return 'Visitor JSON 模板不是合法的 JSON 字符串'; }
+      } else {
+        if (!String(params.serverName || '').trim()) return 'Visitor 必须填写目标代理名 serverName';
+        const bp = Number(params.bindPort);
+        if (!Number.isInteger(bp) || bp < 1 || bp > 65535) return 'Visitor 本地监听端口 bindPort 必须是 1~65535 的整数';
+      }
+    }
+    if (action === 'visitor.update') {
+      if (!String(params.names || '').trim() && !String(params.namePrefix || '').trim()) {
+        return 'visitor.update 需填写「精确 Visitor 名称」或「名称前缀」之一';
+      }
+      const hasMod =
+        ['secretKey', 'serverName', 'serverUser', 'bindAddr', 'protocol'].some((k) => Boolean(String(params[k] || '').trim())) ||
+        (params.bindPort !== '' && params.bindPort !== undefined && params.bindPort !== null) ||
+        params.keepTunnelOpen === 'true' || params.keepTunnelOpen === 'false';
+      if (!hasMod) return 'visitor.update 至少需要填写一项要修改的内容（secretKey / serverName / bindPort 等）';
+    }
+    if (action === 'visitor.delete') {
+      if (!String(params.names || '').trim() && !String(params.namePrefix || '').trim()) return '请填写要删除的 Visitor 名称或前缀';
     }
     if (action === 'config.merge' && !String(params.patchToml || '').trim()) return 'TOML 合并片段不能为空';
     if (action === 'config.replace' && !String(params.content || '').trim()) return '完整 TOML 配置不能为空';
@@ -464,10 +594,11 @@ export function BatchLaunchPanel({
   }, [selectedIds, nodes, meta.kinds]);
 
   const previewLines = useMemo(() => {
-    if (action !== 'proxy.create') return [];
+    if (action !== 'proxy.create' && action !== 'visitor.create') return [];
     return sampleNodes.map((n, i) => {
       try {
-        return { ok: true, text: JSON.stringify(previewSingleProxy(params, i, n), null, 2), label: `${n.name} (第 ${i + 1} 台)` };
+        const preview = action === 'proxy.create' ? previewSingleProxy(params, i, n) : previewSingleVisitor(params, i, n);
+        return { ok: true, text: JSON.stringify(preview, null, 2), label: `${n.name} (第 ${i + 1} 台)` };
       } catch (err) {
         return { ok: false, text: `预览解析失败：${errMsg(err)}`, label: n.name };
       }
@@ -692,12 +823,28 @@ export function BatchLaunchPanel({
                       </div>
                       <div className="grid-3">
                         <Field label="代理类型 type">
-                          <select className="select font-mono" value={String(params.type || 'tcp')} onChange={(e) => setP('type', e.target.value)}>
+                          <select
+                            className="select font-mono"
+                            value={String(params.type || 'tcp')}
+                            onChange={(e) => {
+                              const t = e.target.value;
+                              setParams((prev) => ({
+                                ...prev,
+                                type: t,
+                                ...(t === 'stcp' || t === 'sudp' || t === 'xtcp'
+                                  ? { nameTemplate: prev.type === 'stcp' || prev.type === 'sudp' || prev.type === 'xtcp' ? prev.nameTemplate : `{{nodeName}}-${t}-{{index}}`, localPort: prev.type === 'tcp' && prev.localPort === 22 ? 22 : prev.localPort }
+                                  : {}),
+                              }));
+                            }}
+                          >
                             <option value="tcp">tcp</option>
                             <option value="udp">udp</option>
                             <option value="http">http</option>
                             <option value="https">https</option>
                             <option value="tcpmux">tcpmux</option>
+                            <option value="stcp">stcp（加密 TCP）</option>
+                            <option value="sudp">sudp（加密 UDP）</option>
+                            <option value="xtcp">xtcp（P2P 打洞）</option>
                           </select>
                         </Field>
                         <Field label="本地地址 localIP">
@@ -719,21 +866,42 @@ export function BatchLaunchPanel({
                       )}
                       {(params.type === 'http' || params.type === 'https' || params.type === 'tcpmux') && (
                         <div className="grid-2 mt-10">
-                          <Field label="绑定域名 customDomains" hint="多个域名逗号分隔">
+                          <Field label="绑定域名 customDomains" hint="多个域名逗号分隔；与 subdomain 至少填一项">
                             <input className="input font-mono" value={String(params.customDomains || '')} onChange={(e) => setP('customDomains', e.target.value)} placeholder="a.example.com, b.example.com" />
                           </Field>
-                          {params.type !== 'tcpmux' && (
-                            <Field label="子域名 subdomain（可选）">
-                              <input className="input font-mono" value={String(params.subdomain || '')} onChange={(e) => setP('subdomain', e.target.value)} placeholder="store-01" />
+                          <Field label="子域名 subdomain（可选）" hint="与 customDomains 至少填一项">
+                            <input className="input font-mono" value={String(params.subdomain || '')} onChange={(e) => setP('subdomain', e.target.value)} placeholder="store-01" />
+                          </Field>
+                        </div>
+                      )}
+                      {(params.type === 'stcp' || params.type === 'sudp' || params.type === 'xtcp') && (
+                        <div className="mt-10">
+                          <div className="grid-2">
+                            <Field label="预共享密钥 secretKey（可选）" hint="留空时服务端为每台目标自动生成随机密钥（可在预检参数中查看）">
+                              <input className="input font-mono" value={String(params.secretKey || '')} onChange={(e) => setP('secretKey', e.target.value)} placeholder="留空自动生成；或填固定密钥" />
                             </Field>
-                          )}
+                            <Field label="允许访问用户 allowUsers（可选）" hint="逗号分隔，留空不限制">
+                              <input className="input font-mono" value={String(params.allowUsers || '')} onChange={(e) => setP('allowUsers', e.target.value)} placeholder="alice, bob" />
+                            </Field>
+                          </div>
+                          <div className="inline-alert inline-alert-info mt-8 text-xs">
+                            {String(params.type).toUpperCase()} 不占用 frps 公网端口，下发后需在访问端 frpc 配置对应协议的 <strong>Visitor</strong> 才能连接（可使用左侧「批量下发 Store Visitor」或批量「合并下发 TOML 片段」）。
+                          </div>
                         </div>
                       )}
                     </>
                   ) : (
-                    <Field label="JSON 代理模板 templateJson" required hint="字符串值支持全部四种占位符替换；模板模式远端端口固定为 JSON 中指定值，不叠加 portStep">
-                      <CodeTextarea value={String(params.templateJson || '')} onChange={(v) => setP('templateJson', v)} height={190} />
-                    </Field>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-6 mb-8">
+                        <span className="text-xs text-muted">模板示例：</span>
+                        <button type="button" className="btn btn-outline btn-xs" onClick={() => setP('templateJson', '{"name":"{{nodeName}}-tcp-{{index}}","type":"tcp","tcp":{"localIP":"127.0.0.1","localPort":22,"remotePort":21000}}')}>TCP</button>
+                        <button type="button" className="btn btn-outline btn-xs" onClick={() => setP('templateJson', '{"name":"{{nodeName}}-stcp-{{index}}","type":"stcp","stcp":{"localIP":"127.0.0.1","localPort":22,"secretKey":"sk-batch-secret","allowUsers":["ops"]}}')}>STCP 加密代理</button>
+                        <button type="button" className="btn btn-outline btn-xs" onClick={() => setP('templateJson', '{"name":"{{nodeName}}-xtcp-{{index}}","type":"xtcp","xtcp":{"localIP":"127.0.0.1","localPort":3389,"secretKey":"sk-xtcp-secret"}}')}>XTCP 打洞代理</button>
+                      </div>
+                      <Field label="JSON 代理模板 templateJson" required hint="字符串值支持全部四种占位符替换；模板模式远端端口固定为 JSON 中指定值，不叠加 portStep">
+                        <CodeTextarea value={String(params.templateJson || '')} onChange={(v) => setP('templateJson', v)} height={190} />
+                      </Field>
+                    </div>
                   )}
 
                   <div className="mt-12">
@@ -778,6 +946,14 @@ export function BatchLaunchPanel({
                   <Field label="新绑定域名 customDomains（可选，逗号分隔）" className="mt-10">
                     <input className="input font-mono" value={String(params.customDomains || '')} onChange={(e) => setP('customDomains', e.target.value)} placeholder="new.example.com" />
                   </Field>
+                  <div className="grid-2 mt-10">
+                    <Field label="新预共享密钥 secretKey（可选，stcp/sudp/xtcp）">
+                      <input className="input font-mono" value={String(params.secretKey || '')} onChange={(e) => setP('secretKey', e.target.value)} placeholder="留空不改" />
+                    </Field>
+                    <Field label="新允许用户 allowUsers（可选，逗号分隔）">
+                      <input className="input font-mono" value={String(params.allowUsers || '')} onChange={(e) => setP('allowUsers', e.target.value)} placeholder="留空不改" />
+                    </Field>
+                  </div>
                 </>
               )}
 
@@ -797,6 +973,152 @@ export function BatchLaunchPanel({
                 </>
               )}
 
+              {action === 'visitor.create' && (
+                <>
+                  <TabsBar mode={params.mode === 'json' ? 'json' : 'form'} onChange={(m) => setP('mode', m)} />
+                  {params.mode !== 'json' ? (
+                    <>
+                      <Field label="Visitor 名称模板 nameTemplate" required hint="用于当前 frpc 本地标识；支持占位符，会清洗为 [A-Za-z0-9_-]">
+                        <input ref={nameInputRef} className="input font-mono" value={String(params.nameTemplate || '')} onChange={(e) => setP('nameTemplate', e.target.value)} />
+                      </Field>
+                      <div className="flex flex-wrap items-center gap-6 mt-6 mb-12">
+                        <span className="text-xs text-muted">插入占位符：</span>
+                        {NAME_PLACEHOLDERS.map((ph) => (
+                          <button key={ph} type="button" className="placeholder-chip mono" onClick={() => insertIntoNameTemplate(ph)}>{ph}</button>
+                        ))}
+                      </div>
+                      <div className="grid-2">
+                        <Field label="Visitor 类型 type">
+                          <select className="select font-mono" value={String(params.type || 'stcp')} onChange={(e) => setP('type', e.target.value)}>
+                            <option value="stcp">stcp（TCP 加密访问）</option>
+                            <option value="sudp">sudp（UDP 加密访问）</option>
+                            <option value="xtcp">xtcp（P2P 打洞访问）</option>
+                          </select>
+                        </Field>
+                        <Field label="目标代理名 serverName" required hint="对端 stcp/sudp/xtcp 代理名称，支持 {{nodeName}} 等占位符">
+                          <input className="input font-mono" value={String(params.serverName || '')} onChange={(e) => setP('serverName', e.target.value)} placeholder="对端加密代理名称" />
+                        </Field>
+                        <Field label="目标所属用户 serverUser（可选）" hint="若对端代理带 user 前缀可填此项">
+                          <input className="input font-mono" value={String(params.serverUser || '')} onChange={(e) => setP('serverUser', e.target.value)} placeholder="留空默认当前用户" />
+                        </Field>
+                        <Field label="预共享密钥 secretKey" hint="必须与对端代理 secretKey 完全一致；留空则不设置">
+                          <input className="input font-mono" value={String(params.secretKey || '')} onChange={(e) => setP('secretKey', e.target.value)} placeholder="目标代理的密钥（支持占位符）" />
+                        </Field>
+                        <Field label="本地监听地址 bindAddr">
+                          <input className="input font-mono" value={String(params.bindAddr || '')} onChange={(e) => setP('bindAddr', e.target.value)} placeholder="127.0.0.1" />
+                        </Field>
+                        <Field label="本地监听端口 bindPort" required>
+                          <input type="number" className="input font-mono" value={Number(params.bindPort ?? 13389)} onChange={(e) => setP('bindPort', e.target.value === '' ? '' : Number(e.target.value))} />
+                        </Field>
+                        <Field label="监听端口步长 portStep" hint="默认 0（所有机器监听相同端口）；如需按目标递增可设为 1">
+                          <input type="number" className="input font-mono" value={Number(params.portStep ?? 0)} onChange={(e) => setP('portStep', e.target.value === '' ? '' : Number(e.target.value))} />
+                        </Field>
+                        {params.type === 'xtcp' && (
+                          <Field label="打洞协议 protocol（xtcp）" hint="quic（默认）或 kcp">
+                            <select className="select font-mono" value={String(params.protocol || 'quic')} onChange={(e) => setP('protocol', e.target.value)}>
+                              <option value="quic">quic</option>
+                              <option value="kcp">kcp</option>
+                            </select>
+                          </Field>
+                        )}
+                      </div>
+                      {params.type === 'xtcp' && (
+                        <div className="mt-10">
+                          <Toggle checked={Boolean(params.keepTunnelOpen)} onChange={(v) => setP('keepTunnelOpen', v)} label="保持 P2P 隧道常驻（keepTunnelOpen）" compact />
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div>
+                      <div className="flex flex-wrap items-center gap-6 mb-8">
+                        <span className="text-xs text-muted">模板示例：</span>
+                        <button type="button" className="btn btn-outline btn-xs" onClick={() => setP('templateJson', '{"name":"{{nodeName}}-visit-stcp-{{index}}","type":"stcp","stcp":{"serverName":"remote-stcp","secretKey":"sk-shared-secret","bindAddr":"127.0.0.1","bindPort":13389}}')}>STCP Visitor</button>
+                        <button type="button" className="btn btn-outline btn-xs" onClick={() => setP('templateJson', '{"name":"{{nodeName}}-visit-xtcp-{{index}}","type":"xtcp","xtcp":{"serverName":"remote-xtcp","secretKey":"sk-xtcp-secret","bindAddr":"127.0.0.1","bindPort":13390,"protocol":"quic","keepTunnelOpen":true}}')}>XTCP Visitor</button>
+                      </div>
+                      <Field label="JSON Visitor 模板 templateJson" required hint="字符串值支持占位符替换，例如 {{nodeName}}、{{index}}">
+                        <CodeTextarea value={String(params.templateJson || '')} onChange={(v) => setP('templateJson', v)} height={190} />
+                      </Field>
+                    </div>
+                  )}
+
+                  <div className="mt-12">
+                    <div className="field-label flex items-center gap-6"><Sparkles size={13} className="text-teal" /> 实时生成预览（前 2 台目标）</div>
+                    <div className="proxy-preview-pair">
+                      {previewLines.map((pl, idx) => (
+                        <div key={idx} className={`proxy-preview-card${pl.ok ? '' : ' error'}`}>
+                          <div className="proxy-preview-label mono">{pl.label}</div>
+                          <pre className="proxy-preview-pre mono">{pl.text}</pre>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {action === 'visitor.update' && (
+                <>
+                  <div className="grid-2">
+                    <Field label="精确 Visitor 名称 names（逗号分隔）" hint="填写后与前缀匹配同时生效（满足其一即匹配）">
+                      <input className="input font-mono" value={String(params.names || '')} onChange={(e) => setP('names', e.target.value)} placeholder="visit-01, visit-02" />
+                    </Field>
+                    <Field label="名称前缀 namePrefix">
+                      <input className="input font-mono" value={String(params.namePrefix || '')} onChange={(e) => setP('namePrefix', e.target.value)} placeholder="edge-visit" />
+                    </Field>
+                  </div>
+                  <div className="field-label mt-10">要修改的字段（至少填写一项）</div>
+                  <div className="grid-2 mt-6">
+                    <Field label="新密钥 secretKey（可选）">
+                      <input className="input font-mono" value={String(params.secretKey || '')} onChange={(e) => setP('secretKey', e.target.value)} placeholder="留空不改" />
+                    </Field>
+                    <Field label="新目标代理名 serverName（可选）">
+                      <input className="input font-mono" value={String(params.serverName || '')} onChange={(e) => setP('serverName', e.target.value)} placeholder="留空不改" />
+                    </Field>
+                    <Field label="新目标用户 serverUser（可选）">
+                      <input className="input font-mono" value={String(params.serverUser || '')} onChange={(e) => setP('serverUser', e.target.value)} placeholder="留空不改" />
+                    </Field>
+                    <Field label="新监听地址 bindAddr（可选）">
+                      <input className="input font-mono" value={String(params.bindAddr || '')} onChange={(e) => setP('bindAddr', e.target.value)} placeholder="留空不改" />
+                    </Field>
+                    <Field label="新监听端口 bindPort（可选）">
+                      <input type="number" className="input font-mono" value={params.bindPort === undefined ? '' : String(params.bindPort)} onChange={(e) => setP('bindPort', e.target.value === '' ? '' : Number(e.target.value))} placeholder="留空不改" />
+                    </Field>
+                    <Field label="端口步长 portStep" hint="修改 bindPort 时按目标内匹配序号递增（默认 0）">
+                      <input type="number" className="input font-mono" value={Number(params.portStep ?? 0)} onChange={(e) => setP('portStep', e.target.value === '' ? '' : Number(e.target.value))} />
+                    </Field>
+                    <Field label="打洞协议 protocol（xtcp，可选）">
+                      <select className="select font-mono" value={String(params.protocol || '')} onChange={(e) => setP('protocol', e.target.value)}>
+                        <option value="">不修改</option>
+                        <option value="quic">quic</option>
+                        <option value="kcp">kcp</option>
+                      </select>
+                    </Field>
+                    <Field label="隧道常驻 keepTunnelOpen（可选）">
+                      <select className="select font-mono" value={String(params.keepTunnelOpen ?? '')} onChange={(e) => setP('keepTunnelOpen', e.target.value)}>
+                        <option value="">不修改</option>
+                        <option value="true">开启（true）</option>
+                        <option value="false">关闭（false）</option>
+                      </select>
+                    </Field>
+                  </div>
+                </>
+              )}
+
+              {action === 'visitor.delete' && (
+                <>
+                  <div className="inline-alert inline-alert-error mb-12">
+                    将删除每台目标 frpc Store 中匹配的动态 Visitor，配置文件中的静态 [[visitors]] 不受影响（静态 Visitor 可在节点详情页删除或用 config.merge 标记 __delete = true）。此操作不可逆，建议先 Dry-run。
+                  </div>
+                  <div className="grid-2">
+                    <Field label="精确 Visitor 名称 names（逗号分隔）">
+                      <input className="input font-mono" value={String(params.names || '')} onChange={(e) => setP('names', e.target.value)} placeholder="visit-01, visit-02" />
+                    </Field>
+                    <Field label="名称前缀 namePrefix">
+                      <input className="input font-mono" value={String(params.namePrefix || '')} onChange={(e) => setP('namePrefix', e.target.value)} placeholder="tmp-visit-" />
+                    </Field>
+                  </div>
+                </>
+              )}
+
               {action === 'config.merge' && (
                 <>
                   <div className="flex flex-wrap items-center gap-6 mb-10">
@@ -804,9 +1126,41 @@ export function BatchLaunchPanel({
                     <button type="button" className="btn btn-outline btn-xs" onClick={() => setP('patchToml', '# frpc 连接池优化\n[transport]\npoolCount = 5')}>frpc 连接池</button>
                     <button type="button" className="btn btn-outline btn-xs" onClick={() => setP('patchToml', '# frpc 心跳调优\n[transport]\nheartbeatInterval = 30\nheartbeatTimeout = 90')}>frpc 心跳</button>
                     <button type="button" className="btn btn-outline btn-xs" onClick={() => setP('patchToml', '[store]\npath = "./frpc-store.json"')}>开启 Store</button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-xs"
+                      onClick={() => setP('patchToml', '# STCP 被访问端代理（字段需平铺）\n[[proxies]]\nname = "secret-ssh"\ntype = "stcp"\nlocalIP = "127.0.0.1"\nlocalPort = 22\nsecretKey = "sk-replace-me"\n')}
+                    >
+                      STCP 加密代理
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-xs"
+                      onClick={() => setP('patchToml', '# Visitor 访问端配置（字段需平铺在 [[visitors]] 下）\n[[visitors]]\nname = "visit-secret-ssh"\ntype = "stcp"\nserverName = "secret-ssh"\nsecretKey = "sk-replace-me"\nbindAddr = "127.0.0.1"\nbindPort = 13389\n')}
+                    >
+                      STCP Visitor 访问端
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-xs"
+                      onClick={() => setP('patchToml', '# XTCP P2P 打洞 Visitor 示例\n[[visitors]]\nname = "visit-xtcp-rdp"\ntype = "xtcp"\nserverName = "remote-xtcp-rdp"\nsecretKey = "sk-xtcp-secret"\nbindAddr = "127.0.0.1"\nbindPort = 13390\nprotocol = "quic"\nkeepTunnelOpen = true\n')}
+                    >
+                      XTCP Visitor
+                    </button>
                   </div>
-                  <CodeTextarea value={String(params.patchToml || '')} onChange={(v) => setP('patchToml', v)} height={210} />
-                  <div className="field-hint mt-6">深合并规则：嵌套表递归合并，同名标量/数组覆盖。Store 配置写入后通常需重启 frpc 进程生效。</div>
+                  <CodeTextarea value={String(params.patchToml || '')} onChange={(v) => setP('patchToml', v)} height={230} />
+                  <div className="mt-10">
+                    <Toggle
+                      checked={params.mergeListByName !== false}
+                      onChange={(v) => setP('mergeListByName', v)}
+                      label="按名称合并 proxies / visitors（mergeListByName）"
+                      description="开启时同名条目仅合并修改项，其余原有代理与 Visitor 完整保留；新名称自动追加；在条目内写 __delete = true 可按名删除。关闭则按原逻辑整组覆盖数组。"
+                      compact
+                    />
+                  </div>
+                  <div className="field-hint mt-6">
+                    注意：TOML 的 <code className="mono">[[proxies]]</code> 与 <code className="mono">[[visitors]]</code> 字段必须平铺（不要嵌套 stcp/xtcp 子表）。Store 配置写入后通常需重启 frpc 进程生效。
+                  </div>
                   <div className="mt-10">
                     <Toggle checked={params.reload !== false} onChange={(v) => setP('reload', v)} label="写入后热加载（reload）" description="frpc 写入后自动调用 /api/reload；frps 仍需 SSH 重启生效" />
                   </div>

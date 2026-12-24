@@ -1,4 +1,4 @@
-# frpCluster · 集群控制面板
+# FrpCluster · 集群控制面板
 
 用于统一管理**第三方 frps / frpc 集群**的 Web 面板，支持直接 API 接入、批量纳管、批量运维编排与全链路网络拓扑可视化。
 
@@ -14,27 +14,36 @@
 - **纯原生 API 直连（默认，无侵入）**：只需目标 frp 已开启 `webServer`（Dashboard / Admin），填写管理地址、用户名与密码即可，后端代为请求（不受浏览器跨域限制），支持 HTTPS 自签名跳过校验与请求超时。
 - **自动兼容 FRP 新旧接口**：
   - 兼容旧版 `{ code: 200, msg: "..." }` 包装和新版直接返回 JSON / 文本。
-  - 兼容 `snake_case` 与 `camelCase` 字段、`v1` 代理按类型查询与 `v2` 分页接口。
+  - 兼容 `snake_case` 与 `camelCase` 字段、`v1` 代理按类型查询与 `v2` 分页接口（`pageSize=200` 自动翻页，兼容新版 `spec`/`status.phase` 结构与 V1 `conf` 结构）。
   - 兼容 `clientID` 客户端标识（FRP v0.67+）及客户端在线/协议信息。
-- **frps 原生侧能力**：服务运行参数、连接数、累计流量、代理列表与上下行流量、客户端列表（在线/离线/IP/主机名/版本/协议）、清理离线代理（`DELETE /api/proxies?status=offline`）。
-- **frpc 原生侧能力**：代理运行状态、读取/写入 `frpc.toml`、热加载（`/api/reload`）、优雅停止（`/api/stop`），以及 **Store 动态代理**（增/查/改/删 `/api/store/proxies`，无需重启）。
+- **frps 原生侧能力**：服务运行参数、连接数、累计流量、全部 8 种协议（含 `stcp` / `sudp` / `xtcp` / `tcpmux`）代理列表与上下行流量、客户端列表（在线/离线/IP/主机名/版本/协议）、清理离线代理（`DELETE /api/proxies?status=offline`）。
+- **frpc 原生侧能力**：代理运行状态、读取/写入 `frpc.toml`、热加载（`/api/reload`）、优雅停止（`/api/stop`），以及 **Store 动态代理**（增/查/改/删 `/api/store/proxies`，支持全部 8 种协议，含 `stcp`/`sudp`/`xtcp` 的 `secretKey` 与 `allowUsers`，无需重启）。
+- **STCP / SUDP / XTCP 与 Visitor（访问端）完整支持**：
+  - **协议字段兼容**：完整识别与下发 `stcp`（加密 TCP）、`sudp`（加密 UDP）、`xtcp`（P2P 打洞）及 `tcpmux`；自动从 `frpc.toml` 补齐 `/api/status` 不返回的 `secretKey`/`allowUsers`/`customDomains` 等字段并合并 Store 配置（与 frp 原生 Aggregator 一致：同名 Store 优先于文件配置）。
+  - **Visitor 双通道管理**（节点详情新增「Visitor 访问端」页签，拓扑 Inspector 同步展示）：
+    1. **Store 动态下发**：通过 `/api/store/visitors` 在线增/查/改/删，免重载即时生效（支持新版 frp）。
+    2. **写入配置文件 TOML**：结构化写入 `frpc.toml` 的 `[[visitors]]`（自动拍平为 TOML 要求的扁平字段），写入前自动备份并触发 `/api/reload` 热加载——**无需开启 Store，兼容所有 frpc 版本**。
+  - **一键配对**：在加密代理行点击钥匙图标即可生成预填好 `type`、`serverName`（自动剥离/填充 `serverUser`）与 `secretKey` 的 Visitor 表单；密钥在列表中默认掩码显示，支持查看与复制，审计日志绝不记录密钥明文。
 - **可选 SSH 托管（补齐 frps 写能力）**：配置 SSH 主机、密码/私钥、配置路径、systemd 服务名后，可安全读取/修改 `frps.toml`、自动备份远端文件、重启 `frps` / `frpc` 服务。命令模板严格白名单校验，不做任意命令透传。
 
 ### 2. 批量接入
 - **CSV / JSON 批量导入**：支持文件上传或直接粘贴，自动按名称创建不存在的集群，支持按 endpoint 或 `(集群, 名称)` upsert、并发预探测连通性、跳过不可达新节点；提供 CSV（带 Excel BOM）与 JSON 模板下载。
 - **从 frps 自动发现 frpc 并批量纳管**：输入地址模板（如 `http://{{clientIP}}:7400`，支持 `{{clientIP}}` / `{{hostname}}` / `{{clientID}}`），自动列出该 frps 上报的客户端、已纳管状态、隧道端口，勾选后填一组通用管理凭据即可批量接入。
 
-### 3. 批量运维编排（11 种动作）
+### 3. 批量运维编排（14 种动作）
 | 动作 | 适用对象 | 通道 | 风险 |
 | --- | --- | --- | --- |
 | `node.check` 连通巡检 | frps / frpc | API | 低 |
 | `node.sync` 状态与拓扑同步 | frps / frpc | API | 低 |
 | `frpc.reload` 热加载配置 | frpc | Admin API | 中 |
 | `frpc.stop` 优雅停止 frpc | frpc | Admin API | 高 |
-| `proxy.create` 批量下发 Store 代理 | frpc (Store) | Store API | 中 |
-| `proxy.update` 批量更新 Store 代理 | frpc (Store) | Store API | 中 |
+| `proxy.create` 批量下发 Store 代理（支持全部 8 种协议） | frpc (Store) | Store API | 中 |
+| `proxy.update` 批量更新 Store 代理（含密钥/allowUsers） | frpc (Store) | Store API | 中 |
 | `proxy.delete` 批量删除 Store 代理 | frpc (Store) | Store API | 高 |
-| `config.merge` TOML 片段深合并下发 | frps (SSH) / frpc (API) | TOML 合并 + 写配置 | 高 |
+| `visitor.create` 批量下发 Store Visitor（stcp/sudp/xtcp） | frpc (Store) | Store Visitor API | 中 |
+| `visitor.update` 批量更新 Store Visitor | frpc (Store) | Store Visitor API | 中 |
+| `visitor.delete` 批量删除 Store Visitor | frpc (Store) | Store Visitor API | 高 |
+| `config.merge` TOML 片段深合并下发（proxies/visitors 按名合并） | frps (SSH) / frpc (API) | TOML 合并 + 写配置 | 高 |
 | `config.replace` 整份 TOML 配置替换 | frps (SSH) / frpc (API) | 写前备份 | 高 |
 | `service.restart` 重启 systemd 服务 | 开启 SSH 的节点 | SSH | 高 |
 | `frps.clearOffline` 清理离线代理 | frps | API | 低 |
@@ -42,7 +51,8 @@
 批量引擎能力：
 - **能力预检（Preflight）**：提前标出因类型不符、Store 未开启、未配 SSH、TOML/模板语法错误而不可执行的目标及原因。
 - **Dry-run 预演**：不发送任何写请求，只返回每台目标实际渲染后的代理参数/配置补丁供确认。
-- **参数化模板**：名称支持 `{{nodeName}}`、`{{clientId}}`、`{{index}}`、`{{index0}}`，`remotePort` 支持按目标顺序递增（`portStep`），自动生成新版嵌套 `ProxyDefinition`。
+- **参数化模板**：名称、`serverName`、`secretKey` 支持 `{{nodeName}}`、`{{clientId}}`、`{{index}}`、`{{index0}}`；代理 `remotePort` 支持按目标递增（`portStep`），Visitor 的 `bindPort` 默认 `portStep=0`（各机器监听相同本地端口，也可设步长递增）；自动生成严格单协议块嵌套 `ProxyDefinition` / `VisitorDefinition`。
+- **安全的 `config.merge` 数组合并**：`proxies` 与 `visitors` 默认按 `name` 逐项合并更新（保留未修改字段与其余条目，不会只写一个 `[[proxies]]` 就把现有隧道全部冲掉）；支持条目内写 `__delete = true` 按名删除，或 `mergeListByName: false` 恢复整组覆盖。未开启 Store 的 frpc 也可通过它批量下发 `[[proxies]]`（stcp）或 `[[visitors]]`。
 - **执行控制**：并发池（1–20）、超时、失败重试（0–2 次）、遇错即停、中途取消、失败项一键重试。
 - **备份与回滚**：每次写配置前落 SQLite 备份，节点详情可一键回滚；远端 SSH 写入同时生成 `.bak-<时间戳>` 文件。
 
@@ -50,7 +60,7 @@
 - 按集群泳道展示 **公网入口 → frps 服务端 → frpc 客户端 → 内网映射服务** 四层拓扑。
 - **未直管客户端自动补全**：即使只接入了 frps，也会通过 `/api/clients` 把该 frps 下连着的第三方 frpc 画到图上（标“未直管”），可在图上直接一键预填纳管。
 - 实时状态配色、流量速率标签、链路流动动画、链路聚焦（上下游高亮、其余淡出）、仅看异常、隐藏服务节点、搜索定位、拖拽自定义布局、MiniMap 与 **PNG 导出**。
-- 点击节点打开侧边 Inspector 查看隧道端口与状态，可直接热加载、清理离线代理、快速新增 Store 映射或打开完整节点详情。
+- 点击节点打开侧边 Inspector 查看隧道端口与状态（含 STCP/加密共享说明、Visitor 摘要列表与直接新增 Visitor），可直接热加载、清理离线代理、快速新增映射或打开完整节点详情。
 
 ### 5. 运维安全与企业特性
 - 角色权限：`admin`（管理员）/ `operator`（运维）/ `viewer`（只读）。
@@ -130,7 +140,38 @@ webServer.password = "your-strong-admin-password"
 path = "./store.json"
 ```
 
-> **安全提示**：不要将 7500 / 7400 直接暴露到公网。推荐使用内网地址、VPN、堡垒机或安全组 IP 白名单让面板后端访问。frpc 的 Store 仅在配置了 `store.path` 时可写；文件内静态代理请在「配置文件」或批量「合并 TOML」中修改后热加载。
+> **安全提示**：不要将 7500 / 7400 直接暴露到公网。推荐使用内网地址、VPN、堡垒机或安全组 IP 白名单让面板后端访问。frpc 的 Store（含 `/api/store/proxies` 与 `/api/store/visitors`）仅在配置了 `store.path` 时开放（`store.json` 磁盘文件本身为扁平 JSON，而 Store HTTP API 收发嵌套 `ProxyDefinition`/`VisitorDefinition`，面板已自动处理转换）；文件内静态代理或 Visitor 也可直接在节点详情「代理隧道 / Visitor 访问端」选择「写入配置文件 TOML」管理，无需 Store。
+
+### STCP / SUDP / XTCP 加密代理与 Visitor 配置说明
+
+`stcp` / `sudp` / `xtcp` 与 `tcp`/`udp` 最大的区别是：**不在 frps 上开放公网端口**，而是由持有相同 `secretKey` 的 **Visitor（运行在另一台 frpc 上）**主动连接访问。典型部署只需两端各配一段（TOML 中字段必须**平铺**，不能嵌套 `[proxies.stcp]`）：
+
+被访问端 frpc（暴露内网服务，如 RDP 3389）：
+```toml
+[[proxies]]
+name = "secret-rdp"
+type = "stcp"          # 或 sudp / xtcp
+localIP = "127.0.0.1"
+localPort = 3389
+secretKey = "{{SECRET_4obcwpm4}}"
+allowUsers = ["alice"] # 可选：限制允许访问的用户
+```
+
+访问端 frpc（在本机监听 `13389`，业务连接 `127.0.0.1:13389` 即可访问对端 3389）：
+```toml
+[[visitors]]
+name = "visit-secret-rdp"
+type = "stcp"          # 必须与对端代理 type 一致
+serverName = "secret-rdp" # 对端代理名（若对端带 user 前缀可另配 serverUser）
+secretKey = "{{SECRET_4obcwpm4}}" # 必须与对端 secretKey 完全一致
+bindAddr = "127.0.0.1"
+bindPort = 13389
+```
+
+XTCP 的 Visitor 还可选填 `protocol = "quic"`（或 `"kcp"`）、`keepTunnelOpen = true`、`fallbackTo`、`maxRetriesAnHour` 等字段，面板表单已内置这些选项。推荐工作流：
+1. 在被访问端 frpc「代理隧道 → 新增代理」选 `stcp`/`sudp`/`xtcp` 下发加密代理（Store 或配置文件均可）。
+2. 到访问端 frpc「Visitor 访问端 → 新增 Visitor」（或用批量中心「批量下发 Store Visitor」/「合并下发 TOML 片段」预设一键批量下发）配置对应 Visitor。
+3. 面板会自动拦截嵌套 `[proxies.<type>]` 子表、缺失 `serverName`/`bindPort` 等非法 TOML，避免热加载失败。
 
 ---
 

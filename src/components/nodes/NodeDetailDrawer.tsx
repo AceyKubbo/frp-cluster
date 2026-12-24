@@ -21,6 +21,9 @@ import {
   Copy,
   Link2,
   History,
+  KeyRound,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -40,6 +43,7 @@ import type {
   NodeDetailDto,
   NodeDto,
   ProxyDto,
+  VisitorDto,
 } from '../../../shared/types';
 import { get, post, put, del } from '../../api/client';
 import {
@@ -56,8 +60,10 @@ import {
   ConfirmDialog,
   CodeTextarea,
   normalizeStatus,
+  CopyButton,
 } from '../ui';
-import { ProxyEditorModal } from './ProxyEditorModal';
+import { ProxyEditorModal, isSecretType } from './ProxyEditorModal';
+import { VisitorEditorModal } from './VisitorEditorModal';
 import { DiscoverClientsModal } from './DiscoverClientsModal';
 import { useAuth, useToast, useUI } from '../../context/AppContext';
 import {
@@ -72,7 +78,7 @@ import {
   downloadBlob,
 } from '../../utils/format';
 
-type DetailTab = 'overview' | 'proxies' | 'clients' | 'config' | 'metrics';
+type DetailTab = 'overview' | 'proxies' | 'visitors' | 'clients' | 'config' | 'metrics';
 
 interface NodeConfigResp {
   content: string;
@@ -88,6 +94,8 @@ function proxyStatusLabel(s: string): string {
   if (v === 'wait start') return '等待启动';
   if (v === 'closed') return '已关闭';
   if (v === 'offline') return '离线';
+  if (v === 'disabled') return '已禁用';
+  if (v === 'configured') return '配置生效';
   return s || '未知';
 }
 
@@ -120,7 +128,22 @@ const CAPABILITY_ITEMS: Array<{ key: keyof NodeCapabilities; label: string; onTe
   { key: 'configWrite', label: '配置文件写入', onText: '支持写入 TOML 并自动备份', offText: '当前节点配置只读' },
   { key: 'restart', label: '服务重启', onText: '支持通过 systemctl 重启服务', offText: '不支持远程重启服务' },
   { key: 'clearOffline', label: '离线代理清理', onText: '支持清理 frps 离线代理统计', offText: '不支持该操作（通常为 frpc 节点）' },
+  { key: 'storeVisitor', label: 'Store Visitor 动态接口', onText: '支持 /api/store/visitors 在线增删改 Visitor', offText: '未开启 Store 或 frpc 版本不支持 Visitor Store API（可用 TOML 配置）' },
 ];
+
+function SecretCell({ value }: { value?: string }) {
+  const [show, setShow] = useState(false);
+  if (!value) return <span className="text-xs text-muted">-</span>;
+  return (
+    <span className="flex items-center gap-4 mono text-xs">
+      <span title={show ? value : '密钥已隐藏（点击眼睛图标显示）'}>{show ? value : '••••••••'}</span>
+      <button type="button" className="btn-icon btn-ghost btn-xs" title={show ? '隐藏密钥' : '显示密钥'} onClick={() => setShow((v) => !v)}>
+        {show ? <EyeOff size={12} /> : <Eye size={12} />}
+      </button>
+      <CopyButton text={value} size={12} />
+    </span>
+  );
+}
 
 export function NodeDetailDrawer({
   nodeId,
@@ -151,6 +174,10 @@ export function NodeDetailDrawer({
   const [proxyStatus, setProxyStatus] = useState('all');
   const [proxyEditor, setProxyEditor] = useState<{ proxy?: ProxyDto | null } | null>(null);
   const [deleteProxyTarget, setDeleteProxyTarget] = useState<ProxyDto | null>(null);
+  const [visitorQ, setVisitorQ] = useState('');
+  const [visitorType, setVisitorType] = useState('all');
+  const [visitorEditor, setVisitorEditor] = useState<{ visitor?: VisitorDto | null; initial?: Record<string, any> | null } | null>(null);
+  const [deleteVisitorTarget, setDeleteVisitorTarget] = useState<VisitorDto | null>(null);
   const [busyAction, setBusyAction] = useState<string>('');
 
   // discover & confirm dialogs
@@ -358,18 +385,54 @@ export function NodeDetailDrawer({
       if (proxyStatus !== 'all' && normalizeStatus(p.status) !== proxyStatus) return false;
       if (proxyQ.trim()) {
         const q = proxyQ.trim().toLowerCase();
-        const hay = `${p.name} ${p.localAddr} ${p.remoteAddr} ${(p.customDomains || []).join(' ')}`.toLowerCase();
+        const hay = `${p.name} ${p.localAddr} ${p.remoteAddr} ${(p.customDomains || []).join(' ')} ${p.secretKey || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
   }, [detail?.proxies, proxyType, proxyStatus, proxyQ]);
 
+  const filteredVisitors = useMemo(() => {
+    const list = detail?.visitors || [];
+    return list.filter((v) => {
+      if (visitorType !== 'all' && v.type.toLowerCase() !== visitorType) return false;
+      if (visitorQ.trim()) {
+        const q = visitorQ.trim().toLowerCase();
+        const hay = `${v.name} ${v.serverName} ${v.serverUser || ''} ${v.bindAddr}:${v.bindPort} ${(v.config ? JSON.stringify(v.config) : '')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [detail?.visitors, visitorType, visitorQ]);
+
+  const openVisitorForProxy = (p: ProxyDto) => {
+    let serverName = p.name;
+    let serverUser = '';
+    if (p.user && serverName.startsWith(`${p.user}.`)) {
+      serverUser = p.user;
+      serverName = serverName.slice(p.user.length + 1);
+    }
+    const defaultPort = p.localPort && p.localPort > 0 ? String(p.localPort) : p.type === 'xtcp' ? '13390' : '13389';
+    setVisitorEditor({
+      visitor: null,
+      initial: {
+        type: (p.type === 'sudp' || p.type === 'xtcp' ? p.type : 'stcp') as 'stcp' | 'sudp' | 'xtcp',
+        serverName,
+        ...(serverUser ? { serverUser } : {}),
+        ...(p.secretKey ? { secretKey: p.secretKey } : {}),
+        bindAddr: '127.0.0.1',
+        bindPort: defaultPort,
+        ...(p.type === 'xtcp' ? { protocol: 'quic' } : {}),
+      },
+    });
+  };
+
   const tabs = useMemo(() => {
     const list: Array<{ key: string; label: string; count?: number; icon?: React.ReactNode }> = [
       { key: 'overview', label: '运行概览', icon: <Activity size={14} /> },
       { key: 'proxies', label: '代理隧道', count: detail?.proxies.length ?? (node ? node.summary.proxyTotal : undefined), icon: <Boxes size={14} /> },
     ];
+    if (node?.kind === 'frpc') list.push({ key: 'visitors', label: 'Visitor 访问端', count: detail?.visitors?.length ?? 0, icon: <KeyRound size={14} /> });
     if (node?.kind === 'frps') list.push({ key: 'clients', label: '客户端', count: detail?.clients.length, icon: <Network size={14} /> });
     list.push({ key: 'config', label: '配置文件', icon: <FileCode2 size={14} /> });
     list.push({ key: 'metrics', label: '指标趋势', icon: <LineChart size={14} /> });
@@ -599,7 +662,7 @@ export function NodeDetailDrawer({
                     <span className="text-xs text-muted mono">{node.sshEnabled ? `SSH: ${node.sshHost}:${node.sshPort}` : 'Agentless'}</span>
                   </div>
                   <div className="cap-list">
-                    {CAPABILITY_ITEMS.map((c) => {
+                    {CAPABILITY_ITEMS.filter((c) => c.key !== 'storeVisitor' || node.kind === 'frpc').map((c) => {
                       const enabled = Boolean((detail?.capabilities || node.capabilities)?.[c.key]);
                       return (
                         <div key={c.key} className={`cap-row${enabled ? ' enabled' : ''}`}>
@@ -630,25 +693,25 @@ export function NodeDetailDrawer({
             <div className="tab-pane-enter">
               <div className="flex flex-wrap items-center justify-between gap-10 mb-12">
                 <div className="flex flex-wrap items-center gap-8">
-                  <input className="input input-sm search-input-sm" placeholder="搜索名称 / 地址 / 域名…" value={proxyQ} onChange={(e) => setProxyQ(e.target.value)} />
-                  <select className="select select-sm" value={proxyType} onChange={(e) => setProxyType(e.target.value)}>
+                  <input className="input input-sm search-input-sm" style={{ width: 230, flex: '0 1 230px' }} placeholder="搜索名称 / 地址 / 域名…" value={proxyQ} onChange={(e) => setProxyQ(e.target.value)} />
+                  <select className="select select-sm" style={{ width: 125, flexShrink: 0 }} value={proxyType} onChange={(e) => setProxyType(e.target.value)}>
                     <option value="all">全部类型</option>
-                    {['tcp', 'udp', 'http', 'https', 'stcp', 'xtcp', 'tcpmux'].map((t) => (
+                    {['tcp', 'udp', 'http', 'https', 'tcpmux', 'stcp', 'sudp', 'xtcp'].map((t) => (
                       <option key={t} value={t}>{t}</option>
                     ))}
                   </select>
-                  <select className="select select-sm" value={proxyStatus} onChange={(e) => setProxyStatus(e.target.value)}>
+                  <select className="select select-sm" style={{ width: 120, flexShrink: 0 }} value={proxyStatus} onChange={(e) => setProxyStatus(e.target.value)}>
                     <option value="all">全部状态</option>
                     <option value="online">运行中</option>
                     <option value="offline">等待/离线</option>
                     <option value="degraded">异常</option>
                   </select>
-                  <span className="text-xs text-muted">共 {filteredProxies.length} / {(detail?.proxies || []).length} 条</span>
+                  <span className="text-xs text-muted" style={{ whiteSpace: 'nowrap' }}>共 {filteredProxies.length} / {(detail?.proxies || []).length} 条</span>
                 </div>
                 <div className="flex items-center gap-8">
-                  {node.kind === 'frpc' && (detail?.capabilities.store || node.capabilities.store) && canOperate && (
+                  {node.kind === 'frpc' && canOperate && (
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => setProxyEditor({ proxy: null })}>
-                      <Plus size={14} /> 新增 Store 代理
+                      <Plus size={14} /> 新增代理
                     </button>
                   )}
                   {node.kind === 'frps' && (
@@ -675,10 +738,10 @@ export function NodeDetailDrawer({
                   compact
                   icon={<Boxes size={24} />}
                   title={proxyQ || proxyType !== 'all' || proxyStatus !== 'all' ? '没有符合筛选条件的代理' : '暂无隧道代理'}
-                  description={node.kind === 'frpc' && (detail?.capabilities.store || node.capabilities.store) ? '点击右上角「新增 Store 代理」在线创建一条隧道映射。' : undefined}
+                  description={node.kind === 'frpc' ? '点击右上角「新增代理」通过 Store 动态接口或 frpc.toml 配置文件创建 TCP/HTTP/STCP 等隧道映射。' : undefined}
                   action={
-                    node.kind === 'frpc' && (detail?.capabilities.store || node.capabilities.store) && canOperate ? (
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setProxyEditor({ proxy: null })}>新增 Store 代理</button>
+                    node.kind === 'frpc' && canOperate ? (
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setProxyEditor({ proxy: null })}>新增代理</button>
                     ) : undefined
                   }
                 />
@@ -700,17 +763,23 @@ export function NodeDetailDrawer({
                     <tbody>
                       {filteredProxies.map((p) => {
                         const isStore = node.kind === 'frpc' && p.source === 'store';
+                        const isSecret = isSecretType(p.type);
                         const errInfo = p.err || (p.status === 'start error' ? '启动失败' : '');
                         return (
                           <tr key={`${p.type}-${p.name}`}>
                             <td>
                               <div className="font-medium">{p.name}</div>
                               {p.plugin && <Badge variant="violet" size="sm" className="mt-4">plugin: {p.plugin}</Badge>}
+                              {isSecret && p.secretKey && <div className="mt-4"><SecretCell value={p.secretKey} /></div>}
                             </td>
-                            <td><Badge variant="blue" mono>{p.type}</Badge></td>
+                            <td><Badge variant={isSecret ? 'violet' : 'blue'} mono>{p.type}</Badge></td>
                             <td className="mono text-xs">
                               <div>{p.localAddr || '-'}</div>
-                              <div className="text-muted">→ {p.customDomains?.length ? p.customDomains.join(', ') : p.remoteAddr || (p.remotePort ? `:${p.remotePort}` : '-')}</div>
+                              <div className="text-muted">
+                                → {isSecret
+                                  ? (p.allowUsers?.length ? `加密共享 · 限用户 ${p.allowUsers.join(',')}` : '加密共享（无公网端口）')
+                                  : p.customDomains?.length ? p.customDomains.join(', ') : p.remoteAddr || (p.remotePort ? `:${p.remotePort}` : '-')}
+                              </div>
                             </td>
                             <td className="mono">{formatNumber(p.curConns)}</td>
                             <td className="mono text-xs">
@@ -725,17 +794,135 @@ export function NodeDetailDrawer({
                               {p.source === 'store' ? <Badge variant="teal">Store</Badge> : isFrps || p.source === 'server' ? <Badge variant="neutral">服务端</Badge> : <Badge variant="outline">文件配置</Badge>}
                             </td>
                             <td>
-                              {isStore && canOperate ? (
+                              {node.kind === 'frpc' && canOperate ? (
                                 <div className="row-actions">
-                                  <button type="button" className="btn-icon btn-ghost btn-xs" title="编辑 Store 代理" onClick={() => setProxyEditor({ proxy: p })}>
+                                  {isSecret && (
+                                    <button type="button" className="btn-icon btn-ghost btn-xs text-teal" title={`基于此 ${p.type} 代理生成 Visitor 配置`} onClick={() => openVisitorForProxy(p)}>
+                                      <KeyRound size={14} />
+                                    </button>
+                                  )}
+                                  <button type="button" className="btn-icon btn-ghost btn-xs" title={isStore ? '编辑 Store 代理' : '编辑代理（写入 frpc.toml 并热加载）'} onClick={() => setProxyEditor({ proxy: p })}>
                                     <Pencil size={14} />
                                   </button>
-                                  <button type="button" className="btn-icon btn-ghost btn-xs text-danger" title="删除 Store 代理" onClick={() => setDeleteProxyTarget(p)}>
+                                  {(isStore || p.source === 'file') && (
+                                    <button type="button" className="btn-icon btn-ghost btn-xs text-danger" title={isStore ? '删除 Store 代理' : '从 frpc.toml 中删除此代理并热加载'} onClick={() => setDeleteProxyTarget(p)}>
+                                      <Trash2 size={14} />
+                                    </button>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-xs text-muted" title={node.kind === 'frps' ? 'frps 端代理为服务端聚合视图' : undefined}>{isFrps ? '服务端只读' : '只读'}</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === 'visitors' && node.kind === 'frpc' && (
+            <div className="tab-pane-enter">
+              <div className="flex flex-wrap items-center justify-between gap-10 mb-12">
+                <div className="flex flex-wrap items-center gap-8">
+                  <input className="input input-sm search-input-sm" style={{ width: 240, flex: '0 1 240px' }} placeholder="搜索名称 / serverName / 监听地址…" value={visitorQ} onChange={(e) => setVisitorQ(e.target.value)} />
+                  <select className="select select-sm" style={{ width: 125, flexShrink: 0 }} value={visitorType} onChange={(e) => setVisitorType(e.target.value)}>
+                    <option value="all">全部协议</option>
+                    {['stcp', 'sudp', 'xtcp'].map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                  <span className="text-xs text-muted" style={{ whiteSpace: 'nowrap' }}>共 {filteredVisitors.length} / {(detail?.visitors || []).length} 条</span>
+                </div>
+                <div className="flex items-center gap-8">
+                  {canOperate && (
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => setVisitorEditor({ visitor: null })}>
+                      <Plus size={14} /> 新增 Visitor
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void loadDetail()} disabled={detailLoading} title="刷新 Visitor 列表">
+                    <RefreshCw size={13} className={detailLoading ? 'spin' : ''} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="inline-alert inline-alert-info mb-12 text-xs">
+                <div>
+                  <strong>Visitor（访问端）</strong>用于连接远端 <code className="mono">stcp / sudp / xtcp</code> 加密代理。支持两种下发方式：
+                  <strong>Store 动态下发</strong>（frpc 开启 Store 且支持 <code className="mono">/api/store/visitors</code> 时免重载即时生效）与
+                  <strong>写入 frpc.toml</strong>（自动备份原配置并触发热加载，适用于所有 frpc 版本）。文件中的 Visitor 在列表中标为「配置文件」。
+                </div>
+              </div>
+
+              {detailLoading && !detail ? (
+                <SkeletonRows rows={5} height={44} />
+              ) : filteredVisitors.length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={<KeyRound size={24} />}
+                  title={visitorQ || visitorType !== 'all' ? '没有符合筛选条件的 Visitor' : '暂无 Visitor 访问端配置'}
+                  description={canOperate ? '点击右上角「新增 Visitor」配置 stcp / sudp / xtcp 访问入口；也可在「代理隧道」页点击加密代理行的钥匙图标一键生成。' : undefined}
+                  action={
+                    canOperate ? (
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setVisitorEditor({ visitor: null })}>新增 Visitor</button>
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <div className="table-wrap">
+                  <table className="table compact-table">
+                    <thead>
+                      <tr>
+                        <th>名称</th>
+                        <th>类型</th>
+                        <th>目标代理 serverName</th>
+                        <th>本地监听 bind</th>
+                        <th>密钥 secretKey</th>
+                        <th>来源</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredVisitors.map((v) => {
+                        const isStore = v.source === 'store';
+                        return (
+                          <tr key={`${v.type}-${v.name}`}>
+                            <td>
+                              <div className="font-medium mono">{v.name}</div>
+                              {v.type === 'xtcp' && <div className="text-xs text-muted mt-4">protocol: {v.protocol || 'quic'}{v.keepTunnelOpen ? ' · 常驻' : ''}</div>}
+                            </td>
+                            <td><Badge variant="violet" mono>{v.type}</Badge></td>
+                            <td className="mono text-xs">
+                              <div>{v.serverUser ? `${v.serverUser}.` : ''}{v.serverName || '-'}</div>
+                            </td>
+                            <td className="mono text-xs">
+                              {v.bindAddr || '127.0.0.1'}:{v.bindPort ?? '-'}
+                              <CopyButton text={`${v.bindAddr || '127.0.0.1'}:${v.bindPort ?? ''}`} size={11} />
+                            </td>
+                            <td><SecretCell value={v.secretKey} /></td>
+                            <td>{isStore ? <Badge variant="teal">Store</Badge> : <Badge variant="outline">配置文件</Badge>}</td>
+                            <td>
+                              <StatusBadge
+                                status={v.status}
+                                label={v.status === 'running' ? '运行中' : v.status === 'configured' ? '配置生效' : v.status === 'disabled' ? '已禁用' : v.status === 'offline' ? '节点离线' : v.status}
+                              />
+                            </td>
+                            <td>
+                              {canOperate ? (
+                                <div className="row-actions">
+                                  <button type="button" className="btn-icon btn-ghost btn-xs" title="编辑 Visitor" onClick={() => setVisitorEditor({ visitor: v })}>
+                                    <Pencil size={14} />
+                                  </button>
+                                  <button type="button" className="btn-icon btn-ghost btn-xs text-danger" title={isStore ? '删除 Store Visitor' : '从 frpc.toml 删除此 Visitor 并热加载'} onClick={() => setDeleteVisitorTarget(v)}>
                                     <Trash2 size={14} />
                                   </button>
                                 </div>
                               ) : (
-                                <span className="text-xs text-muted" title={node.kind === 'frps' ? 'frps 端代理为服务端聚合视图' : '静态文件配置代理需在配置文件中修改'}>{isFrps ? '服务端只读' : '只读'}</span>
+                                <span className="text-xs text-muted">只读</span>
                               )}
                             </td>
                           </tr>
@@ -1026,14 +1213,28 @@ export function NodeDetailDrawer({
         />
       )}
 
+      {visitorEditor && node && (
+        <VisitorEditorModal
+          node={node}
+          visitor={visitorEditor.visitor}
+          initialValues={visitorEditor.initial}
+          onClose={() => setVisitorEditor(null)}
+          onSaved={() => notifyChanged()}
+        />
+      )}
+
       {discoverOpen && node && (
         <DiscoverClientsModal defaultFrpsId={node.id} onClose={() => setDiscoverOpen(false)} onDone={() => notifyChanged()} />
       )}
 
       {deleteProxyTarget && (
         <ConfirmDialog
-          title={`删除 Store 代理 ${deleteProxyTarget.name}？`}
-          description="该代理将从目标 frpc 的 Store 中移除并立即断开对应映射，操作不可撤销。"
+          title={`删除${deleteProxyTarget.source === 'store' ? ' Store ' : '配置文件 '}代理 ${deleteProxyTarget.name}？`}
+          description={
+            deleteProxyTarget.source === 'store'
+              ? '该代理将从目标 frpc 的 Store 中移除并立即断开对应映射，操作不可撤销。'
+              : '将从目标 frpc.toml 的 [[proxies]] 中移除该条目，自动备份原配置并热加载 frpc。'
+          }
           confirmText="确认删除"
           danger
           loading={busyAction === 'deleteProxy'}
@@ -1041,12 +1242,42 @@ export function NodeDetailDrawer({
           onConfirm={async () => {
             setBusyAction('deleteProxy');
             try {
-              await del(`/nodes/${encodeURIComponent(nodeId)}/store/proxies/${encodeURIComponent(deleteProxyTarget.name)}`);
+              const basePath = deleteProxyTarget.source === 'store' ? 'store/proxies' : 'config/proxies';
+              await del(`/nodes/${encodeURIComponent(nodeId)}/${basePath}/${encodeURIComponent(deleteProxyTarget.name)}`);
               toast.success('代理已删除', deleteProxyTarget.name);
               setDeleteProxyTarget(null);
               notifyChanged();
             } catch (err) {
               toast.error('删除代理失败', errMsg(err));
+            } finally {
+              setBusyAction('');
+            }
+          }}
+        />
+      )}
+
+      {deleteVisitorTarget && (
+        <ConfirmDialog
+          title={`删除 Visitor ${deleteVisitorTarget.name}？`}
+          description={
+            deleteVisitorTarget.source === 'store'
+              ? '该 Visitor 将从目标 frpc 的 Store 中移除，对应的本地监听端口会立即停止监听。'
+              : '将从目标 frpc.toml 的 [[visitors]] 中移除该 Visitor，自动备份原配置并热加载 frpc。'
+          }
+          confirmText="确认删除"
+          danger
+          loading={busyAction === 'deleteVisitor'}
+          onClose={() => setDeleteVisitorTarget(null)}
+          onConfirm={async () => {
+            setBusyAction('deleteVisitor');
+            try {
+              const basePath = deleteVisitorTarget.source === 'store' ? 'store/visitors' : 'config/visitors';
+              await del(`/nodes/${encodeURIComponent(nodeId)}/${basePath}/${encodeURIComponent(deleteVisitorTarget.name)}`);
+              toast.success('Visitor 已删除', deleteVisitorTarget.name);
+              setDeleteVisitorTarget(null);
+              notifyChanged();
+            } catch (err) {
+              toast.error('删除 Visitor 失败', errMsg(err));
             } finally {
               setBusyAction('');
             }
@@ -1105,7 +1336,7 @@ export function NodeDetailDrawer({
                 : confirmAction === 'clearOffline'
                   ? '调用 frps DELETE /api/proxies?status=offline 清理离线状态的代理统计，不会中断在线隧道。'
                   : confirmAction === 'deleteNode'
-                    ? '仅从 frpCluster 控制面删除该节点的纳管记录与凭据，不会修改远端服务器。'
+                    ? '仅从 FrpCluster 控制面删除该节点的纳管记录与凭据，不会修改远端服务器。'
                     : '调用 frpc 原生接口热加载最新磁盘配置。'
           }
           confirmText={

@@ -16,8 +16,8 @@ import type { NodeStatus } from '../../shared/types';
 
 export function normalizeStatus(status?: string | null): NodeStatus {
   const s = String(status || '').trim().toLowerCase();
-  if (s === 'online' || s === 'running' || s === 'healthy' || s === 'success' || s === 'ok') return 'online';
-  if (s === 'offline' || s === 'closed' || s === 'stopped') return 'offline';
+  if (s === 'online' || s === 'running' || s === 'healthy' || s === 'success' || s === 'ok' || s === 'configured') return 'online';
+  if (s === 'offline' || s === 'closed' || s === 'stopped' || s === 'disabled') return 'offline';
   if (s === 'degraded' || s === 'wait start' || s === 'start error' || s === 'error' || s === 'failed' || s === 'warn' || s === 'warning') {
     if (s === 'start error' || s === 'failed') return 'degraded';
     return s === 'wait start' ? 'offline' : 'degraded';

@@ -19,7 +19,8 @@ import {
 import type { NodeDetailDto, NodeDto, TopologyEdge, TopologyGraph, TopologyNode } from '../../../shared/types';
 import { get, post } from '../../api/client';
 import { Badge, StatusBadge, StatusDot, ProgressBar, CopyButton, EmptyState, Spinner, ConfirmDialog } from '../ui';
-import { ProxyEditorModal } from '../nodes/ProxyEditorModal';
+import { ProxyEditorModal, isSecretType } from '../nodes/ProxyEditorModal';
+import { VisitorEditorModal } from '../nodes/VisitorEditorModal';
 import { useAuth, useToast, useUI } from '../../context/AppContext';
 import { errMsg, formatBps, formatNumber, statusLabel } from '../../utils/format';
 
@@ -78,6 +79,7 @@ export function TopologyInspector({
   const [detailTick, setDetailTick] = useState(0);
   const [actionBusy, setActionBusy] = useState<string>('');
   const [proxyModalOpen, setProxyModalOpen] = useState(false);
+  const [visitorModalOpen, setVisitorModalOpen] = useState(false);
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
 
   const topoNode: TopologyNode | undefined = useMemo(() => {
@@ -413,7 +415,38 @@ export function TopologyInspector({
                         <StatusDot status={p.status} size={7} />
                       </div>
                       <div className="insp-proxy-addr mono" title={`${p.localAddr} -> ${p.remoteAddr}`}>
-                        {p.localAddr || '-'} → {p.customDomains?.length ? p.customDomains[0] : p.remoteAddr || '-'}
+                        {p.localAddr || '-'} → {p.customDomains?.length ? p.customDomains[0] : p.remoteAddr || (isSecretType(p.type) ? '加密共享（需 Visitor）' : '-')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {topoNode.kind === 'frpc' && topoNode.managed && topoNode.refId && (
+            <div className="mt-16">
+              <div className="insp-section-label flex items-center justify-between">
+                <span>Visitor 访问端（{(detail?.visitors || topoNode.visitors || []).length}）</span>
+                {canOperate && (
+                  <button type="button" className="btn btn-ghost btn-xs text-teal" onClick={() => setVisitorModalOpen(true)}>
+                    <Plus size={12} /> 新增 Visitor
+                  </button>
+                )}
+              </div>
+              {((detail?.visitors || topoNode.visitors || []).length === 0) ? (
+                <div className="insp-empty-proxies text-xs text-muted mt-8">暂无 Visitor 配置（可通过 Visitor 访问远端 stcp/sudp/xtcp 代理）</div>
+              ) : (
+                <div className="insp-proxy-list mt-8">
+                  {(detail?.visitors || topoNode.visitors || []).slice(0, 12).map((v) => (
+                    <div key={`${v.type}-${v.name}`} className="insp-proxy-item">
+                      <div className="insp-proxy-top">
+                        <span className="insp-proxy-name mono" title={v.name}>{v.name}</span>
+                        <Badge variant="violet" mono>{v.type}</Badge>
+                        <StatusDot status={v.status} size={7} />
+                      </div>
+                      <div className="insp-proxy-addr mono" title={`${v.bindAddr}:${v.bindPort} -> ${v.serverName}`}>
+                        {v.bindAddr}:{v.bindPort} → {v.serverUser ? `${v.serverUser}.` : ''}{v.serverName}
                       </div>
                     </div>
                   ))}
@@ -426,8 +459,20 @@ export function TopologyInspector({
 
       {proxyModalOpen && topoNode.refId && (
         <ProxyEditorModal
-          node={{ id: topoNode.refId, name: topoNode.label }}
+          node={{ id: topoNode.refId, name: topoNode.label, capabilities: detail?.capabilities || managedNodeDto?.capabilities }}
           onClose={() => setProxyModalOpen(false)}
+          onSaved={() => {
+            setDetailTick((t) => t + 1);
+            onRefreshTopology();
+            bumpNodesVersion();
+          }}
+        />
+      )}
+
+      {visitorModalOpen && topoNode.refId && (
+        <VisitorEditorModal
+          node={{ id: topoNode.refId, name: topoNode.label, capabilities: detail?.capabilities || managedNodeDto?.capabilities }}
+          onClose={() => setVisitorModalOpen(false)}
           onSaved={() => {
             setDetailTick((t) => t + 1);
             onRefreshTopology();

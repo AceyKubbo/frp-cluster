@@ -57,6 +57,78 @@ export function deepMergeToml(
   return result;
 }
 
+/**
+ * 客户端配置深合并：普通字段沿用 deepMergeToml，但 proxies / visitors 默认按 name 逐项合并，
+ * 避免 patch 中只写一个 [[proxies]] 就把原有隧道全部覆盖丢失。
+ * - 数组项中 __delete: true（或 _remove: true）表示按 name 删除对应项
+ * - normalizePatchItem 用于把用户误写的嵌套 Store 子块拍平成 TOML 扁平表
+ */
+export function deepMergeClientToml(
+  base: Record<string, any>,
+  patch: Record<string, any>,
+  opts: {
+    mergeListByName?: boolean;
+    normalizeProxyPatch?: (item: Record<string, any>) => Record<string, any>;
+    normalizeProxyNew?: (item: Record<string, any>) => Record<string, any>;
+    normalizeVisitorPatch?: (item: Record<string, any>) => Record<string, any>;
+    normalizeVisitorNew?: (item: Record<string, any>) => Record<string, any>;
+  } = {},
+): Record<string, any> {
+  const mergeListByName = opts.mergeListByName !== false;
+  const mergeNamedArray = (
+    baseArr: unknown,
+    patchArr: unknown,
+    normalizePatch: ((item: Record<string, any>) => Record<string, any>) | undefined,
+    normalizeNew: ((item: Record<string, any>) => Record<string, any>) | undefined,
+  ): any[] => {
+    const list: Record<string, any>[] = Array.isArray(baseArr)
+      ? baseArr.filter(isPlainObject).map((x) => ({ ...(toPlainValue(x) as Record<string, any>) }))
+      : [];
+    if (!Array.isArray(patchArr)) return list;
+    for (const rawItem of patchArr) {
+      if (!isPlainObject(rawItem)) continue;
+      const isDelete = rawItem.__delete === true || rawItem._remove === true;
+      const name = String(rawItem.name || '').trim();
+      if (!name) continue;
+      const idx = list.findIndex((x) => String(x.name || '') === name);
+      if (isDelete) {
+        if (idx >= 0) list.splice(idx, 1);
+        continue;
+      }
+      const item = idx >= 0
+        ? (normalizePatch ? normalizePatch(rawItem) : { ...(toPlainValue(rawItem) as Record<string, any>) })
+        : (normalizeNew ? normalizeNew(rawItem) : (normalizePatch ? normalizePatch(rawItem) : { ...(toPlainValue(rawItem) as Record<string, any>) }));
+      delete item.__delete;
+      delete item._remove;
+      if (idx >= 0) {
+        list[idx] = deepMergeToml(list[idx], item);
+      } else {
+        list.push(item);
+      }
+    }
+    return list;
+  };
+
+  const out: Record<string, any> = {};
+  const allKeys = new Set([...Object.keys(base || {}), ...Object.keys(patch || {})]);
+  for (const key of allKeys) {
+    if (key === 'proxies' && mergeListByName && patch && patch.proxies !== undefined) {
+      out.proxies = mergeNamedArray(base?.proxies, patch.proxies, opts.normalizeProxyPatch, opts.normalizeProxyNew);
+    } else if (key === 'visitors' && mergeListByName && patch && patch.visitors !== undefined) {
+      out.visitors = mergeNamedArray(base?.visitors, patch.visitors, opts.normalizeVisitorPatch, opts.normalizeVisitorNew);
+    } else if (patch && key in patch && patch[key] !== undefined) {
+      if (isPlainObject(patch[key]) && isPlainObject(base?.[key])) {
+        out[key] = deepMergeClientToml(base[key], patch[key], opts);
+      } else {
+        out[key] = toPlainValue(patch[key]);
+      }
+    } else if (base && key in base && base[key] !== undefined) {
+      out[key] = toPlainValue(base[key]);
+    }
+  }
+  return out;
+}
+
 export function validateToml(content: string): Record<string, any> {
   try {
     return parseToml(content);

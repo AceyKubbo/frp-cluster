@@ -4,6 +4,7 @@ import type {
   NodeDto,
   NodeStatus,
   ProxyDto,
+  VisitorDto,
   TopologyEdge,
   TopologyGraph,
   TopologyLane,
@@ -16,6 +17,7 @@ import { pick, toNumber } from './frp/httpClient.js';
 interface NodeBundle {
   node: NodeDto;
   proxies: ProxyDto[];
+  visitors: VisitorDto[];
   clients: ClientInfoDto[];
   serverInfo: Record<string, unknown> | null;
 }
@@ -92,6 +94,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
     bundles.set(n.id, {
       node: n,
       proxies: jsonParse<ProxyDto[]>(s.proxies_json, []),
+      visitors: jsonParse<VisitorDto[]>(s.visitors_json || '[]', []),
       clients: jsonParse<ClientInfoDto[]>(s.clients_json, []),
       serverInfo: s.server_info_json ? jsonParse<Record<string, unknown> | null>(s.server_info_json, null) : null,
     });
@@ -332,7 +335,11 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
           status: worstStatus(matchedManaged.status, clientStatus(c, f.status)),
           managed: true,
           refId: matchedManaged.id,
-          badges: uniqueStrings([...(matchedManaged.capabilities.store ? ['Store'] : []), ...matchedManaged.tags]),
+          badges: uniqueStrings([
+            ...(matchedManaged.capabilities.store ? ['Store'] : []),
+            ...(mBundle.visitors.length ? [`Visitor ${mBundle.visitors.length}`] : []),
+            ...matchedManaged.tags,
+          ]),
           ports: portsOfProxies(mBundle.proxies),
           metrics: {
             rateIn: matchedManaged.summary.rateIn,
@@ -342,7 +349,8 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
             proxyTotal: matchedManaged.summary.proxyTotal,
           },
           proxies: mBundle.proxies.slice(0, 50),
-          metadata: clientMeta,
+          visitors: mBundle.visitors.slice(0, 50),
+          metadata: { ...clientMeta, visitorCount: mBundle.visitors.length },
         });
         graphIdByFrpcId.set(matchedManaged.id, frpcGraphId);
         const rel = mBundle.proxies.length ? mBundle.proxies : matchClientProxies(fb.proxies, c);
@@ -454,7 +462,11 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
         status: m.status,
         managed: true,
         refId: m.id,
-        badges: uniqueStrings([...(m.capabilities.store ? ['Store'] : []), ...m.tags]),
+        badges: uniqueStrings([
+          ...(m.capabilities.store ? ['Store'] : []),
+          ...(b.visitors.length ? [`Visitor ${b.visitors.length}`] : []),
+          ...m.tags,
+        ]),
         ports: portsOfProxies(b.proxies),
         metrics: {
           rateIn: m.summary.rateIn,
@@ -464,7 +476,8 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
           proxyTotal: m.summary.proxyTotal,
         },
         proxies: b.proxies.slice(0, 50),
-        metadata: frpcGraphIdMetadata(b, m),
+        visitors: b.visitors.slice(0, 50),
+        metadata: { ...frpcGraphIdMetadata(b, m), visitorCount: b.visitors.length },
       });
       graphIdByFrpcId.set(m.id, frpcGraphId);
     }
@@ -499,8 +512,11 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
     }
     const protoBadges = Object.entries(protoCounts)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
+      .slice(0, 3)
       .map(([t, c]) => `${t} ${c}`);
+    const localPortList = Array.from(
+      new Set(serviceProxies.map((p) => toNumber(p.localPort, 0)).filter((n) => n > 0)),
+    ).slice(0, 4);
 
     const onlineCount = serviceProxies.filter((p) => isProxyOnlineStatus(p.status)).length;
     const hasErr = serviceProxies.some((p) => (p.err && p.err.trim()) || /error/i.test(p.status || ''));
@@ -524,7 +540,12 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
       label: `${serviceProxies.length} 个内网映射`,
       sublabel: portList.length
         ? portList.slice(0, 4).map((p) => `:${p}`).join(' · ')
-        : serviceProxies[0]?.customDomains?.[0] || serviceProxies[0]?.remoteAddr || '无活跃端口映射',
+        : serviceProxies[0]?.customDomains?.[0] ||
+          (serviceProxies[0]?.remoteAddr && serviceProxies[0].remoteAddr !== `:${toNumber(serviceProxies[0]?.remotePort, 0)}`
+            ? serviceProxies[0].remoteAddr
+            : '') ||
+          (localPortList.length ? `本地 :${localPortList.slice(0, 3).join(' · :')}（加密）` : '') ||
+          (serviceProxies.length ? 'STCP/加密访问' : '无活跃端口映射'),
       status: svcStatus,
       managed: fn.managed,
       refId: fn.refId,

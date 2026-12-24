@@ -14,6 +14,7 @@ import type {
   NodeUpsertInput,
   OverviewDto,
   ProxyDto,
+  VisitorDto,
   Role,
 } from '../shared/types.js';
 import { loadConfig, type AppConfig } from './config.js';
@@ -81,12 +82,17 @@ import {
 import {
   collectNodeRuntime,
   createStoreProxyService,
+  createStoreVisitorService,
   deleteStoreProxyService,
+  deleteStoreVisitorService,
   getStoreProxiesService,
+  getStoreVisitorsService,
+  mutateConfigListService,
   readNodeConfigService,
   runNodeActionService,
   testConnectionForNode,
   updateStoreProxyService,
+  updateStoreVisitorService,
   writeNodeConfigService,
 } from './frp/service.js';
 
@@ -658,7 +664,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
   app.use(express.text({ type: ['text/plain', 'application/toml'], limit: '8mb' }));
 
   app.get('/api/healthz', (_req, res) => {
-    res.json({ ok: true, name: 'frpCluster', version: '1.0.0', time: nowIso() });
+    res.json({ ok: true, name: 'FrpCluster', version: '1.0.0', time: nowIso() });
   });
 
   const api = express.Router();
@@ -1053,6 +1059,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
         node,
         serverInfo,
         proxies: jsonParse<ProxyDto[]>(s?.proxies_json, []),
+        visitors: jsonParse<VisitorDto[]>(s?.visitors_json || '[]', []),
         clients: jsonParse<ClientInfoDto[]>(s?.clients_json, []),
         storeProxies: jsonParse<Record<string, unknown>[]>(s?.store_proxies_json, []),
         capabilities: node.capabilities,
@@ -1215,6 +1222,117 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'proxy.store.delete', resourceType: 'node', resourceId: raw.id, targetName: raw.name, detail: `删除 Store 代理 ${req.params.name}`, ip: clientIp(req) });
       hub.broadcast('nodes');
       res.json({ ok: true });
+    }),
+  );
+
+  // ---------- Store Visitor 动态管理（frpc /api/store/visitors） ----------
+  api.get(
+    '/nodes/:id/store/visitors',
+    asyncHandler(async (req, res) => {
+      const raw = getNodeOr404(db, req.params.id);
+      const result = await getStoreVisitorsService(db, rowToConnInput(db, raw));
+      res.json(result);
+    }),
+  );
+
+  api.post(
+    '/nodes/:id/store/visitors',
+    asyncHandler(async (req, res) => {
+      const raw = getNodeOr404(db, req.params.id);
+      const body = bodyObj(req);
+      const visitor = body.visitor && typeof body.visitor === 'object' ? body.visitor : body;
+      const created = await createStoreVisitorService(db, rowToConnInput(db, raw), visitor as Record<string, unknown>);
+      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'visitor.store.create', resourceType: 'node', resourceId: raw.id, targetName: raw.name, detail: `新增 Store Visitor ${String(created.name || '')} (${String(created.type || '')} -> ${String((visitor as any).serverName || (visitor as any)[String(created.type || '')]?.serverName || '')})`, ip: clientIp(req) });
+      hub.broadcast('nodes');
+      hub.broadcast('topology');
+      res.json({ ok: true, visitor: created });
+    }),
+  );
+
+  api.put(
+    '/nodes/:id/store/visitors/:name',
+    asyncHandler(async (req, res) => {
+      const raw = getNodeOr404(db, req.params.id);
+      const body = bodyObj(req);
+      const visitor = body.visitor && typeof body.visitor === 'object' ? body.visitor : body;
+      const updated = await updateStoreVisitorService(db, rowToConnInput(db, raw), req.params.name, visitor as Record<string, unknown>);
+      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'visitor.store.update', resourceType: 'node', resourceId: raw.id, targetName: raw.name, detail: `更新 Store Visitor ${req.params.name}`, ip: clientIp(req) });
+      hub.broadcast('nodes');
+      hub.broadcast('topology');
+      res.json({ ok: true, visitor: updated });
+    }),
+  );
+
+  api.delete(
+    '/nodes/:id/store/visitors/:name',
+    asyncHandler(async (req, res) => {
+      const raw = getNodeOr404(db, req.params.id);
+      await deleteStoreVisitorService(db, rowToConnInput(db, raw), req.params.name);
+      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'visitor.store.delete', resourceType: 'node', resourceId: raw.id, targetName: raw.name, detail: `删除 Store Visitor ${req.params.name}`, ip: clientIp(req) });
+      hub.broadcast('nodes');
+      hub.broadcast('topology');
+      res.json({ ok: true });
+    }),
+  );
+
+  // ---------- 配置文件（frpc.toml）结构化 Visitor / 代理管理（不依赖 Store） ----------
+  api.post(
+    '/nodes/:id/config/visitors',
+    asyncHandler(async (req, res) => {
+      const raw = getNodeOr404(db, req.params.id);
+      const body = bodyObj(req);
+      const visitor = body.visitor && typeof body.visitor === 'object' ? body.visitor : body;
+      const result = await mutateConfigListService(db, rowToConnInput(db, raw), 'visitors', 'upsert', visitor as Record<string, unknown>, {
+        reload: body.reload !== undefined ? Boolean(body.reload) : true,
+        restart: Boolean(body.restart),
+      });
+      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'visitor.config.upsert', resourceType: 'node', resourceId: raw.id, targetName: raw.name, detail: `配置文件写入 Visitor ${String(visitor.name || '')}`, ip: clientIp(req) });
+      hub.broadcast('nodes');
+      hub.broadcast('topology');
+      res.json({ ok: true, message: result.message, backupId: result.backupId, visitor: result.item });
+    }),
+  );
+
+  api.delete(
+    '/nodes/:id/config/visitors/:name',
+    asyncHandler(async (req, res) => {
+      const raw = getNodeOr404(db, req.params.id);
+      const reload = req.query.reload !== 'false';
+      const result = await mutateConfigListService(db, rowToConnInput(db, raw), 'visitors', 'delete', { name: req.params.name }, { reload });
+      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'visitor.config.delete', resourceType: 'node', resourceId: raw.id, targetName: raw.name, detail: `配置文件删除 Visitor ${req.params.name}`, ip: clientIp(req) });
+      hub.broadcast('nodes');
+      hub.broadcast('topology');
+      res.json(result);
+    }),
+  );
+
+  api.post(
+    '/nodes/:id/config/proxies',
+    asyncHandler(async (req, res) => {
+      const raw = getNodeOr404(db, req.params.id);
+      const body = bodyObj(req);
+      const proxy = body.proxy && typeof body.proxy === 'object' ? body.proxy : body;
+      const result = await mutateConfigListService(db, rowToConnInput(db, raw), 'proxies', 'upsert', proxy as Record<string, unknown>, {
+        reload: body.reload !== undefined ? Boolean(body.reload) : true,
+        restart: Boolean(body.restart),
+      });
+      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'proxy.config.upsert', resourceType: 'node', resourceId: raw.id, targetName: raw.name, detail: `配置文件写入代理 ${String(proxy.name || '')}`, ip: clientIp(req) });
+      hub.broadcast('nodes');
+      hub.broadcast('topology');
+      res.json({ ok: true, message: result.message, backupId: result.backupId, proxy: result.item });
+    }),
+  );
+
+  api.delete(
+    '/nodes/:id/config/proxies/:name',
+    asyncHandler(async (req, res) => {
+      const raw = getNodeOr404(db, req.params.id);
+      const reload = req.query.reload !== 'false';
+      const result = await mutateConfigListService(db, rowToConnInput(db, raw), 'proxies', 'delete', { name: req.params.name }, { reload });
+      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'proxy.config.delete', resourceType: 'node', resourceId: raw.id, targetName: raw.name, detail: `配置文件删除代理 ${req.params.name}`, ip: clientIp(req) });
+      hub.broadcast('nodes');
+      hub.broadcast('topology');
+      res.json(result);
     }),
   );
 
@@ -1509,7 +1627,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
     const preflight = err?.preflight || err?.details?.preflight;
     const details = err instanceof HttpError ? err.details : undefined;
     if (status >= 500) {
-      console.error(`[frpCluster] 未处理服务异常: ${message}`);
+      console.error(`[FrpCluster] 未处理服务异常: ${message}`);
     }
     const payload: Record<string, unknown> = { error: status === 500 && process.env.NODE_ENV === 'production' ? '服务器内部错误' : message };
     if (details !== undefined) payload.details = details;

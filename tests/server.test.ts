@@ -164,12 +164,18 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
   };
 
   const frpcState = {
-    configToml: 'serverAddr = "127.0.0.1"\nserverPort = 7000\n\n[transport]\npoolCount = 3\n',
+    configToml:
+      'serverAddr = "127.0.0.1"\nserverPort = 7000\n\n[transport]\npoolCount = 3\n' +
+      '\n[[proxies]]\nname = "file-stcp-demo"\ntype = "stcp"\nlocalIP = "127.0.0.1"\nlocalPort = 3389\nsecretKey = "file-secret-123"\nallowUsers = ["ops"]\n' +
+      '\n[[visitors]]\nname = "file-visitor-demo"\ntype = "stcp"\nserverName = "remote-stcp-demo"\nsecretKey = "file-visit-key"\nbindAddr = "127.0.0.1"\nbindPort = 13389\n',
     reloadCount: 0,
     storeEnabled: true,
     storeProxies: new Map<string, any>([
       ['ssh-base', { name: 'ssh-base', type: 'tcp', tcp: { localIP: '127.0.0.1', localPort: 22, remotePort: 20001 } }],
       ['web-existing', { name: 'web-existing', type: 'http', http: { localIP: '127.0.0.1', localPort: 8080, customDomains: ['old.example.com'] } }],
+    ]),
+    storeVisitors: new Map<string, any>([
+      ['visit-existing', { name: 'visit-existing', type: 'stcp', stcp: { serverName: 'file-stcp-demo', secretKey: 'file-secret-123', bindAddr: '127.0.0.1', bindPort: 13390 } }],
     ]),
     runtimeExtra: [] as any[],
     storeWriteOps: 0,
@@ -222,7 +228,13 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
 
     // frpc mock
     if (url.pathname === '/api/status') {
-      return sendJson({ tcp: syncFrpcRuntimeExtra().filter((p) => p.type === 'tcp'), http: syncFrpcRuntimeExtra().filter((p) => p.type === 'http'), udp: frpcState.runtimeExtra });
+      const grouped: Record<string, any[]> = {};
+      for (const p of syncFrpcRuntimeExtra()) {
+        if (!grouped[p.type]) grouped[p.type] = [];
+        grouped[p.type].push(p);
+      }
+      grouped.udp = [...(grouped.udp || []), ...frpcState.runtimeExtra];
+      return sendJson(grouped);
     }
     if (url.pathname === '/api/config' && req.method === 'GET') {
       res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
@@ -266,6 +278,49 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
         if (!frpcState.storeProxies.has(name)) return sendJson({ error: 'not found' }, 404);
         frpcState.storeWriteOps += 1;
         frpcState.storeProxies.delete(name);
+        return sendJson({});
+      }
+    }
+    // Store Visitor API（模拟真实 frpc VisitorDefinition.Validate 严格校验）
+    const validVisitorTypes = ['stcp', 'sudp', 'xtcp'];
+    const validateVisitorBody = (body: any, urlName?: string): string | null => {
+      if (!body || typeof body !== 'object' || !body.name) return 'visitor name is required';
+      if (urlName && body.name !== urlName) return 'visitor name in URL must match name in body';
+      if (!validVisitorTypes.includes(body.type)) return 'invalid visitor type';
+      const present = validVisitorTypes.filter((k) => body[k] !== undefined && body[k] !== null);
+      if (present.length !== 1 || present[0] !== body.type) return 'exactly one visitor type block is required and must match type';
+      const sub = body[body.type];
+      if (!sub.serverName) return 'server name is required';
+      if (sub.bindPort === undefined || Number(sub.bindPort) === 0) return 'bind port is required';
+      if (body.type === 'xtcp' && sub.protocol !== undefined && !['quic', 'kcp'].includes(sub.protocol)) return 'protocol should be kcp or quic';
+      return null;
+    };
+    if (url.pathname === '/api/store/visitors') {
+      if (!frpcState.storeEnabled) return sendJson({ code: 404, msg: 'store disabled' }, 404);
+      if (req.method === 'GET') return sendJson({ visitors: Array.from(frpcState.storeVisitors.values()) });
+      if (req.method === 'POST') {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        if (frpcState.storeVisitors.has(body.name)) return sendJson({ error: 'visitor exists' }, 409);
+        const err = validateVisitorBody(body);
+        if (err) return sendJson({ error: err }, 400);
+        frpcState.storeVisitors.set(body.name, body);
+        return sendJson(body);
+      }
+    }
+    if (url.pathname.startsWith('/api/store/visitors/')) {
+      if (!frpcState.storeEnabled) return sendJson({ code: 404, msg: 'store disabled' }, 404);
+      const name = decodeURIComponent(url.pathname.slice('/api/store/visitors/'.length));
+      if (req.method === 'PUT') {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        if (!frpcState.storeVisitors.has(name)) return sendJson({ error: 'not found' }, 404);
+        const err = validateVisitorBody(body, name);
+        if (err) return sendJson({ error: err }, 400);
+        frpcState.storeVisitors.set(name, body);
+        return sendJson(body);
+      }
+      if (req.method === 'DELETE') {
+        if (!frpcState.storeVisitors.has(name)) return sendJson({ error: 'not found' }, 404);
+        frpcState.storeVisitors.delete(name);
         return sendJson({});
       }
     }
@@ -613,6 +668,172 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
     const bearer = await call('GET', '/auth/me', undefined, { token: login.data.token });
     assert.equal(bearer.status, 200);
     assert.equal(bearer.data.user.username, 'admin');
+
+    // 9. STCP / SUDP / XTCP 协议扩展与 Visitor 配置（Store API + TOML 配置 + 批量编排）
+    const capProbe = await call('POST', `/nodes/${frpcId}/probe`);
+    assert.equal(capProbe.data.node.capabilities.store, true);
+    assert.equal(capProbe.data.node.capabilities.storeVisitor, true, 'Store 开启且支持 /api/store/visitors 时 storeVisitor 能力应为 true');
+
+    // 9.1 Store STCP/SUDP 代理 CRUD（含 secretKey、allowUsers，编辑时剔除旧协议块）
+    const stcpCreate = await call('POST', `/nodes/${frpcId}/store/proxies`, {
+      proxy: { name: 'stcp-ssh-sec', type: 'stcp', stcp: { localIP: '127.0.0.1', localPort: 22, secretKey: '{{SECRET_lerzfywv}}', allowUsers: ['ops'] } },
+    });
+    assert.equal(stcpCreate.status, 200, stcpCreate.text);
+    assert.equal(frpcState.storeProxies.get('stcp-ssh-sec').stcp.secretKey, '{{SECRET_lerzfywv}}');
+
+    const stcpDetail = await call('GET', `/nodes/${frpcId}`);
+    const stcpInList = stcpDetail.data.proxies.find((p: any) => p.name === 'stcp-ssh-sec');
+    assert.ok(stcpInList && stcpInList.type === 'stcp', 'stcp Store 代理应出现在详情代理列表');
+    assert.equal(stcpInList.secretKey, '{{SECRET_lerzfywv}}');
+    assert.deepEqual(stcpInList.allowUsers, ['ops']);
+    assert.equal(stcpInList.source, 'store');
+
+    // 编辑时切换协议类型（tcp -> sudp），验证不残留 tcp 子块
+    const typeSwitch = await call('PUT', `/nodes/${frpcId}/store/proxies/${encodeURIComponent(stcpCreate.data.proxy.name || 'stcp-ssh-sec')}`, {
+      proxy: { name: 'stcp-ssh-sec', type: 'sudp', stcp: { secretKey: 'stale' }, sudp: { localIP: '127.0.0.1', localPort: 53, secretKey: 'sudp-key' } },
+    });
+    assert.equal(typeSwitch.status, 200, typeSwitch.text);
+    assert.equal(Object.prototype.hasOwnProperty.call(frpcState.storeProxies.get('stcp-ssh-sec'), 'stcp'), false, '切换类型后不得残留旧协议子块');
+    assert.equal(frpcState.storeProxies.get('stcp-ssh-sec').sudp.secretKey, 'sudp-key');
+
+    // 文件 TOML 中的 stcp 代理字段回读（localPort / secretKey / allowUsers）
+    const fileStcp = stcpDetail.data.proxies.find((p: any) => p.name === 'file-stcp-demo');
+    assert.ok(fileStcp, '应包含 frpc.toml 中的 stcp 文件代理');
+    assert.equal(fileStcp.localPort, 3389);
+    assert.equal(fileStcp.secretKey, 'file-secret-123');
+    assert.deepEqual(fileStcp.allowUsers, ['ops']);
+
+    // 9.2 Store Visitor CRUD
+    const vList0 = await call('GET', `/nodes/${frpcId}/store/visitors`);
+    assert.equal(vList0.status, 200);
+    assert.equal(vList0.data.enabled, true);
+    assert.ok(vList0.data.visitors.some((v: any) => v.name === 'visit-existing'));
+
+    const vCreate = await call('POST', `/nodes/${frpcId}/store/visitors`, {
+      visitor: { name: 'visit-xtcp-1', type: 'xtcp', xtcp: { serverName: 'remote-xtcp', secretKey: 'xkey', bindAddr: '127.0.0.1', bindPort: 13390, protocol: 'quic' } },
+    });
+    assert.equal(vCreate.status, 200, vCreate.text);
+    const vUpdate = await call('PUT', `/nodes/${frpcId}/store/visitors/visit-xtcp-1`, {
+      visitor: { name: 'visit-xtcp-1', type: 'xtcp', xtcp: { bindPort: 23390 } }, // 局部更新应由服务端合并已有 serverName/secretKey
+    });
+    assert.equal(vUpdate.status, 200, vUpdate.text);
+    assert.equal(frpcState.storeVisitors.get('visit-xtcp-1').xtcp.serverName, 'remote-xtcp', 'Visitor 局部 PUT 应保留原有 serverName');
+    assert.equal(frpcState.storeVisitors.get('visit-xtcp-1').xtcp.bindPort, 23390);
+
+    const detailWithV = await call('GET', `/nodes/${frpcId}`);
+    const mergedNames = detailWithV.data.visitors.map((v: any) => v.name);
+    assert.ok(mergedNames.includes('visit-xtcp-1'), '详情 visitors 应包含 Store Visitor');
+    assert.ok(mergedNames.includes('file-visitor-demo'), '详情 visitors 应包含 TOML 文件 Visitor');
+    assert.ok(mergedNames.includes('visit-existing'));
+
+    const vDel = await call('DELETE', `/nodes/${frpcId}/store/visitors/visit-xtcp-1`);
+    assert.equal(vDel.status, 200);
+    assert.ok(!frpcState.storeVisitors.has('visit-xtcp-1'));
+
+    // 校验非法 Visitor 被 400 拦截（不发给 frpc）
+    const badV = await call('POST', `/nodes/${frpcId}/store/visitors`, {
+      visitor: { name: 'bad-v', type: 'xtcp', xtcp: { serverName: 's', bindPort: 1234, protocol: 'tcp' } },
+    });
+    assert.equal(badV.status, 400, badV.text);
+
+    // 9.3 不依赖 Store 的 TOML Visitor 配置接口（upsert + delete + 自动备份热加载，保留原有代理）
+    const reloadBefore = frpcState.reloadCount;
+    const prevPoolCount = parseToml(frpcState.configToml).transport.poolCount;
+    const cfgVUpsert = await call('POST', `/nodes/${frpcId}/config/visitors`, {
+      visitor: { name: 'toml-visitor-sudp', type: 'sudp', serverName: 'sudp-target', secretKey: 'sk-sudp', bindAddr: '127.0.0.1', bindPort: 15353 },
+    });
+    assert.equal(cfgVUpsert.status, 200, cfgVUpsert.text);
+    assert.ok(frpcState.reloadCount > reloadBefore, '写入 TOML Visitor 后应触发热加载');
+    const parsedAfterVUpsert = parseToml(frpcState.configToml);
+    assert.ok(parsedAfterVUpsert.visitors.some((v: any) => v.name === 'toml-visitor-sudp' && v.serverName === 'sudp-target'));
+    assert.ok(parsedAfterVUpsert.visitors.some((v: any) => v.name === 'file-visitor-demo'), '原有文件 Visitor 不得被覆盖丢失');
+    assert.ok(parsedAfterVUpsert.proxies.some((p: any) => p.name === 'file-stcp-demo'), '原有文件代理不得受影响');
+    assert.equal(parsedAfterVUpsert.transport.poolCount, prevPoolCount, '原有 transport 配置保持不变');
+
+    // 修改已有 Visitor 的 bindPort（部分字段合并）
+    const cfgVMod = await call('POST', `/nodes/${frpcId}/config/visitors`, {
+      visitor: { name: 'toml-visitor-sudp', type: 'sudp', bindPort: 15354 },
+    });
+    assert.equal(cfgVMod.status, 200, cfgVMod.text);
+    const vAfterMod = parseToml(frpcState.configToml).visitors.find((v: any) => v.name === 'toml-visitor-sudp');
+    assert.equal(vAfterMod.bindPort, 15354);
+    assert.equal(vAfterMod.secretKey, 'sk-sudp', 'TOML Visitor 局部修改应保留原 secretKey');
+
+    const cfgVDel = await call('DELETE', `/nodes/${frpcId}/config/visitors/toml-visitor-sudp`);
+    assert.equal(cfgVDel.status, 200, cfgVDel.text);
+    assert.ok(!parseToml(frpcState.configToml).visitors.some((v: any) => v.name === 'toml-visitor-sudp'));
+
+    // TOML 代理 upsert（stcp 平铺写入）与删除
+    const cfgP = await call('POST', `/nodes/${frpcId}/config/proxies`, {
+      proxy: { name: 'toml-stcp-added', type: 'stcp', stcp: { localIP: '127.0.0.1', localPort: 8081, secretKey: 'cfg-sk' } },
+    });
+    assert.equal(cfgP.status, 200, cfgP.text);
+    const tp = parseToml(frpcState.configToml).proxies.find((p: any) => p.name === 'toml-stcp-added');
+    assert.equal(tp.localPort, 8081);
+    assert.equal(tp.stcp, undefined, 'TOML 中必须平铺字段而非嵌套 stcp 子表');
+    assert.equal((await call('DELETE', `/nodes/${frpcId}/config/proxies/toml-stcp-added`)).status, 200);
+
+    // 拒绝带嵌套协议子表的非法 TOML 写入
+    const badTomlWrite = await call('PUT', `/nodes/${frpcId}/config`, {
+      content: 'serverAddr = "127.0.0.1"\n[[proxies]]\nname = "bad"\ntype = "stcp"\nlocalPort = 22\n[proxies.stcp]\nsecretKey = "x"\n',
+      reload: false,
+    });
+    assert.equal(badTomlWrite.status, 400, '嵌套 [proxies.stcp] 子表的 TOML 应被拦截');
+
+    // 9.4 批量 visitor.create / update / delete + proxy.create stcp
+    const bVisCreate = await call('POST', '/batch/jobs', {
+      action: 'visitor.create',
+      targetIds: [frpcId],
+      params: { nameTemplate: 'b-visit-{{index}}', type: 'stcp', serverName: 'remote-target-{{index}}', secretKey: '{{SECRET_lerzfywv}}', bindAddr: '127.0.0.1', bindPort: 14000, portStep: 10 },
+      options: { dryRun: false, concurrency: 2 },
+    });
+    assert.equal(bVisCreate.status, 200, bVisCreate.text);
+    const bVisCreateDone = await waitJob(bVisCreate.data.job.id);
+    assert.equal(bVisCreateDone.job.status, 'completed', JSON.stringify(bVisCreateDone.items));
+    assert.ok(frpcState.storeVisitors.has('b-visit-1'));
+    assert.equal(frpcState.storeVisitors.get('b-visit-1').stcp.bindPort, 14000);
+
+    const bVisUpd = await call('POST', '/batch/jobs', {
+      action: 'visitor.update',
+      targetIds: [frpcId],
+      params: { namePrefix: 'b-visit', bindPort: 14100, portStep: 5, secretKey: 'new-shared-sk' },
+      options: { dryRun: false, concurrency: 2 },
+    });
+    assert.equal(bVisUpd.status, 200, bVisUpd.text);
+    const bVisUpdDone = await waitJob(bVisUpd.data.job.id);
+    assert.equal(bVisUpdDone.job.status, 'completed', JSON.stringify(bVisUpdDone.items));
+    assert.equal(frpcState.storeVisitors.get('b-visit-1').stcp.bindPort, 14100);
+    assert.equal(frpcState.storeVisitors.get('b-visit-1').stcp.secretKey, 'new-shared-sk');
+    assert.equal(frpcState.storeVisitors.get('b-visit-1').stcp.serverName, 'remote-target-1', '批量更新 Visitor 需保留原 serverName');
+
+    // config.merge 按名称合并 [[proxies]] 与 [[visitors]]，不覆盖其他代理，并支持 __delete
+    const mergeV = await call('POST', '/batch/jobs', {
+      action: 'config.merge',
+      targetIds: [frpcId],
+      params: {
+        patchToml: '[[proxies]]\nname = "file-stcp-demo"\nsecretKey = "updated-file-sk"\n\n[[proxies]]\nname = "merge-new-stcp"\ntype = "stcp"\nlocalPort = 8443\nsecretKey = "new-sk"\n',
+        reload: true,
+      },
+      options: { dryRun: false },
+    });
+    assert.equal(mergeV.status, 200, mergeV.text);
+    const mergeVDone = await waitJob(mergeV.data.job.id);
+    assert.equal(mergeVDone.job.status, 'completed', JSON.stringify(mergeVDone.items));
+    const mergedTomlObj = parseToml(frpcState.configToml);
+    const fileStcpAfter = mergedTomlObj.proxies.find((p: any) => p.name === 'file-stcp-demo');
+    assert.equal(fileStcpAfter.secretKey, 'updated-file-sk');
+    assert.equal(fileStcpAfter.localPort, 3389, '按名合并代理时未指定的 localPort 必须保留');
+    assert.ok(mergedTomlObj.proxies.some((p: any) => p.name === 'merge-new-stcp'));
+    assert.ok(mergedTomlObj.proxies.length >= 2, '原有其他代理不得丢失');
+
+    // 清理测试创建的代理/Visitor 与 TOML 项，避免影响后续可能的全局断言
+    await call('POST', `/nodes/${frpcId}/batch-clean-noop`.replace('/batch-clean-noop', '/config/restore'), { backupId: cfgVUpsert.data.backupId, reload: true });
+    for (const nm of ['b-visit-1']) {
+      await call('DELETE', `/nodes/${frpcId}/store/visitors/${nm}`);
+    }
+    await call('DELETE', `/nodes/${frpcId}/store/proxies/${encodeURIComponent('stcp-ssh-sec')}`);
+    const auditSecrets = await call('GET', '/audit?limit=100');
+    assert.ok(!JSON.stringify(auditSecrets.data.items).includes('{{SECRET_lerzfywv}}'), '审计日志不得泄露代理 secretKey');
   } finally {
     await closeServer(appServer);
     await handle.close();

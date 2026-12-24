@@ -121,7 +121,7 @@ function resolveClusterIdForSeed(db: DatabaseSync, spec: ClusterSeed, createdAt:
     spec.code,
     spec.environment,
     spec.region,
-    `${spec.name} 演示环境（frpCluster 内置沙箱数据）`,
+    `${spec.name} 演示环境（FrpCluster 内置沙箱数据）`,
     spec.color,
     JSON.stringify(spec.tags),
     createdAt,
@@ -298,6 +298,7 @@ export function seedDemoData(db: DatabaseSync, force = false): { nodes: number; 
         summary: snap.summary,
         serverInfo: snap.serverInfo,
         proxies: snap.proxies,
+        visitors: snap.visitors || [],
         clients: snap.clients,
         storeProxies: snap.storeProxies,
       });

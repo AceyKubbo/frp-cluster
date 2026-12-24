@@ -1,5 +1,5 @@
 /**
- * 端到端冒烟测试（针对已启动的 frpCluster 服务）
+ * 端到端冒烟测试（针对已启动的 FrpCluster 服务）
  * 用法：先启动服务（npm run dev:server 或 npm start），再执行 node scripts/smoke.mjs
  */
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:18765').replace(/\/$/, '');
@@ -57,7 +57,7 @@ async function waitJob(id, timeoutMs = 45000) {
 }
 
 async function main() {
-  console.log(`frpCluster 冒烟测试 -> ${BASE}`);
+  console.log(`FrpCluster 冒烟测试 -> ${BASE}`);
 
   const health = await request('/api/healthz');
   assert(health.status === 200 && health.data?.ok, `健康检查失败: ${health.status}`);
@@ -95,8 +95,8 @@ async function main() {
   pass('集群、节点与拓扑接口', `${clusters.data.length} 集群 / ${nodes.data.length} 节点 / ${topology.data.nodes.length} 图节点`);
 
   const actions = await request('/api/v1/batch/actions');
-  assert(actions.status === 200 && actions.data.length === 11, `批量动作应为 11 种，实际 ${actions.data?.length}`);
-  pass('批量动作元数据 (11 种)');
+  assert(actions.status === 200 && actions.data.length === 14, `批量动作应为 14 种，实际 ${actions.data?.length}`);
+  pass('批量动作元数据 (14 种，含 Visitor 编排)');
 
   const demoFrpcs = nodes.data.filter((n) => n.isDemo && n.kind === 'frpc' && n.status === 'online' && n.capabilities.store);
   if (nodes.data.some((n) => n.isDemo)) {
@@ -115,6 +115,36 @@ async function main() {
     const removed = await request(`/api/v1/nodes/${target.id}/store/proxies/${encodeURIComponent(proxyName)}`, { method: 'DELETE' });
     assert(removed.status === 200, '删除 Store 代理失败');
     pass('frpc Store 动态代理增查删', target.name);
+
+    // STCP 加密代理 + Store Visitor 增删改查
+    const stcpName = `smoke-stcp-${Date.now().toString(36)}`;
+    const stcpCreate = await request(`/api/v1/nodes/${target.id}/store/proxies`, {
+      method: 'POST',
+      body: { proxy: { name: stcpName, type: 'stcp', stcp: { localIP: '127.0.0.1', localPort: 22, secretKey: 'smoke-sk-123', allowUsers: ['ops'] } } },
+    });
+    assert(stcpCreate.status === 200 && stcpCreate.data.ok, `创建 STCP Store 代理失败: ${JSON.stringify(stcpCreate.data)}`);
+    const detail = await request(`/api/v1/nodes/${target.id}`);
+    assert(detail.status === 200 && Array.isArray(detail.data.visitors), '节点详情应包含 visitors 数组');
+    const secretInDetail = detail.data.proxies.find((p) => p.name === stcpName);
+    assert(secretInDetail && secretInDetail.type === 'stcp', 'STCP Store 代理未出现在详情代理列表中');
+
+    const visitorName = `smoke-visit-${Date.now().toString(36)}`;
+    const vCreate = await request(`/api/v1/nodes/${target.id}/store/visitors`, {
+      method: 'POST',
+      body: { visitor: { name: visitorName, type: 'stcp', stcp: { serverName: stcpName, secretKey: 'smoke-sk-123', bindAddr: '127.0.0.1', bindPort: 33389 } } },
+    });
+    assert(vCreate.status === 200 && vCreate.data.ok, `创建 Store Visitor 失败: ${JSON.stringify(vCreate.data)}`);
+    const vList = await request(`/api/v1/nodes/${target.id}/store/visitors`);
+    assert(vList.status === 200 && vList.data.enabled && vList.data.visitors.some((v) => v.name === visitorName), 'Store Visitor 列表未包含新增项');
+    const vUpdate = await request(`/api/v1/nodes/${target.id}/store/visitors/${encodeURIComponent(visitorName)}`, {
+      method: 'PUT',
+      body: { visitor: { name: visitorName, type: 'stcp', stcp: { serverName: stcpName, secretKey: 'smoke-sk-456', bindAddr: '127.0.0.1', bindPort: 33390 } } },
+    });
+    assert(vUpdate.status === 200 && vUpdate.data.ok, `更新 Store Visitor 失败: ${JSON.stringify(vUpdate.data)}`);
+    const vDelete = await request(`/api/v1/nodes/${target.id}/store/visitors/${encodeURIComponent(visitorName)}`, { method: 'DELETE' });
+    assert(vDelete.status === 200, `删除 Store Visitor 失败: ${JSON.stringify(vDelete.data)}`);
+    await request(`/api/v1/nodes/${target.id}/store/proxies/${encodeURIComponent(stcpName)}`, { method: 'DELETE' });
+    pass('stcp 加密代理与 Store Visitor CRUD', `${target.name} (smoke-sk-456 已验证更新)`);
 
     const preflight = await request('/api/v1/batch/preflight', {
       method: 'POST',

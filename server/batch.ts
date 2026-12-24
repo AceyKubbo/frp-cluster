@@ -24,16 +24,31 @@ import {
   writeAudit,
   type NodeConnInput,
 } from './db.js';
-import { deepMergeToml, parseToml, stringifyToml, validateToml } from './toml.js';
+import { deepMergeClientToml, parseToml, stringifyToml, validateToml } from './toml.js';
 import {
   createStoreProxyService,
+  createStoreVisitorService,
   deleteStoreProxyService,
+  deleteStoreVisitorService,
   getStoreProxiesService,
+  getStoreVisitorsService,
   readNodeConfigService,
   runNodeActionService,
   updateStoreProxyService,
+  updateStoreVisitorService,
   writeNodeConfigService,
 } from './frp/service.js';
+import {
+  PROXY_TYPES,
+  VISITOR_TYPES,
+  buildProxyDefinition,
+  buildVisitorDefinition,
+  proxyToTomlItem,
+  validateProxyDefinition,
+  validateVisitorDefinition,
+  visitorToTomlItem,
+} from './frp/definitions.js';
+import crypto from 'node:crypto';
 import type { MonitorService } from './monitor.js';
 import type { SseHub } from './events.js';
 
@@ -112,13 +127,52 @@ export const BATCH_ACTIONS: BatchActionMeta[] = [
     defaultParams: { names: '', namePrefix: '' },
   },
   {
+    action: 'visitor.create',
+    label: '批量下发 Store Visitor',
+    group: 'Visitor 编排',
+    description: '通过 Store Visitor API（/api/store/visitors）批量创建 stcp / sudp / xtcp 访问端 Visitor，即时生效免重启。支持 serverName / bindPort / secretKey 模板与端口步长。',
+    kinds: ['frpc'],
+    risk: 'medium',
+    defaultParams: {
+      mode: 'form',
+      nameTemplate: '{{nodeName}}-visit-{{index}}',
+      type: 'stcp',
+      serverName: '',
+      serverUser: '',
+      secretKey: '',
+      bindAddr: '127.0.0.1',
+      bindPort: 13389,
+      portStep: 0,
+      protocol: 'quic',
+      keepTunnelOpen: false,
+    },
+  },
+  {
+    action: 'visitor.update',
+    label: '批量更新 Store Visitor',
+    group: 'Visitor 编排',
+    description: '按名称或前缀匹配目标 frpc Store 中的 Visitor，保留原配置并修改 secretKey、serverName、bindAddr、bindPort 等字段。',
+    kinds: ['frpc'],
+    risk: 'medium',
+    defaultParams: { names: '', namePrefix: '', secretKey: '', bindAddr: '', bindPort: '', portStep: 0, serverName: '', serverUser: '', protocol: '' },
+  },
+  {
+    action: 'visitor.delete',
+    label: '批量删除 Store Visitor',
+    group: 'Visitor 编排',
+    description: '按名称或前缀删除目标 frpc Store 中的动态 Visitor，不影响配置文件里的静态 [[visitors]]。',
+    kinds: ['frpc'],
+    risk: 'high',
+    defaultParams: { names: '', namePrefix: '' },
+  },
+  {
     action: 'config.merge',
     label: '合并下发 TOML 片段',
     group: '配置下发',
-    description: '读取目标当前 TOML，将片段深度合并（同名键覆盖、新键追加、嵌套表递归合并），写前自动备份后下发并热加载/重启。',
+    description: '读取目标当前 TOML 深合并片段。proxies / visitors 默认按 name 逐项合并更新（可用 mergeListByName=false 整体覆盖数组，或 __delete=true 按名删除），写前自动备份并热加载/重启。',
     kinds: ['frps', 'frpc'],
     risk: 'high',
-    defaultParams: { patchToml: '[transport]\npoolCount = 5\n', reload: true },
+    defaultParams: { patchToml: '[transport]\npoolCount = 5\n', reload: true, mergeListByName: true },
   },
   {
     action: 'config.replace',
@@ -150,7 +204,12 @@ export const BATCH_ACTIONS: BatchActionMeta[] = [
 ];
 
 const ACTION_MAP = new Map<BatchAction, BatchActionMeta>(BATCH_ACTIONS.map((a) => [a.action, a]));
-const FORM_PROXY_TYPES = new Set(['tcp', 'udp', 'http', 'https', 'tcpmux']);
+const FORM_PROXY_TYPES = new Set<string>(PROXY_TYPES);
+const FORM_VISITOR_TYPES = new Set<string>(VISITOR_TYPES);
+
+function randomSecretKey(): string {
+  return `sk-${crypto.randomBytes(10).toString('hex')}`;
+}
 
 export function renderTemplateString(str: string, ctx: Record<string, unknown>): string {
   return String(str ?? '').replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (match, key: string) => {
@@ -241,7 +300,7 @@ export function buildStoreProxyFromTemplate(
 
   const type = String(params.type || 'tcp').toLowerCase();
   if (!FORM_PROXY_TYPES.has(type)) {
-    throw new Error(`不支持的代理类型：${type}（支持 tcp/udp/http/https/tcpmux）`);
+    throw new Error(`不支持的代理类型：${type}（支持 ${PROXY_TYPES.join('/')}）`);
   }
   const name = cleanProxyName(
     renderTemplateString(String(params.nameTemplate || '{{nodeName}}-proxy-{{index}}'), ctx),
@@ -262,21 +321,103 @@ export function buildStoreProxyFromTemplate(
       throw new Error(`第 ${index} 个目标计算出的远端端口 ${remotePort} 超出 1-65535 范围`);
     }
     sub.remotePort = remotePort;
-  } else if (type === 'http' || type === 'https') {
+  } else if (type === 'http' || type === 'https' || type === 'tcpmux') {
     const domains = parseStringList(params.customDomains, ctx);
     const subdomain = params.subdomain ? renderTemplateString(String(params.subdomain), ctx).trim() : '';
     if (domains.length) sub.customDomains = domains;
     if (subdomain) sub.subdomain = subdomain;
     if (!domains.length && !subdomain) {
-      throw new Error('HTTP/HTTPS 代理需要至少填写 customDomains（自定义域名）或 subdomain（子域名）');
+      throw new Error(`${type.toUpperCase()} 代理需要至少填写 customDomains（自定义域名）或 subdomain（子域名）`);
     }
-  } else if (type === 'tcpmux') {
-    sub.multiplexer = String(params.multiplexer || 'httpconnect');
-    const domains = parseStringList(params.customDomains, ctx);
-    if (domains.length) sub.customDomains = domains;
+    if (type === 'tcpmux') sub.multiplexer = String(params.multiplexer || 'httpconnect');
+  } else if (type === 'stcp' || type === 'sudp' || type === 'xtcp') {
+    const sk = params.secretKey ? renderTemplateString(String(params.secretKey), ctx).trim() : '';
+    sub.secretKey = sk || randomSecretKey();
+    const allowUsers = parseStringList(params.allowUsers, ctx);
+    if (allowUsers.length) sub.allowUsers = allowUsers;
   }
 
-  return { name, type, [type]: sub };
+  if (params.useEncryption !== undefined && params.useEncryption !== '') {
+    sub.transport = { ...(sub.transport || {}), useEncryption: Boolean(params.useEncryption) };
+  }
+  if (params.useCompression !== undefined && params.useCompression !== '') {
+    sub.transport = { ...(sub.transport || {}), useCompression: Boolean(params.useCompression) };
+  }
+
+  return validateProxyDefinition(buildProxyDefinition({ name, type, [type]: sub }), { requireType: true });
+}
+
+export function buildStoreVisitorFromTemplate(
+  params: Record<string, any>,
+  node: { name: string; clientId?: string; id?: string; [k: string]: any },
+  index: number,
+  targetIndex?: number,
+): Record<string, any> {
+  const ctx: Record<string, unknown> = {
+    nodeName: node.name || node.id || 'node',
+    clientId: node.clientId || node.name || 'client',
+    index,
+    index0: index - 1,
+  };
+
+  const templateJson = typeof params.templateJson === 'string' ? params.templateJson.trim() : '';
+  if (templateJson) {
+    let parsed: any;
+    const rendered = renderTemplateString(templateJson, ctx);
+    try {
+      parsed = JSON.parse(rendered);
+    } catch (err) {
+      throw new Error(`Visitor JSON 模板解析失败：${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Visitor JSON 模板必须是一个 JSON 对象');
+    }
+    const obj = buildVisitorDefinition(parsed, { fallbackType: String(params.type || 'stcp') });
+    const rawName = parsed.name || renderTemplateString(String(params.nameTemplate || ''), ctx);
+    obj.name = cleanProxyName(rawName || `visitor-${index}`, index);
+    return validateVisitorDefinition(obj);
+  }
+
+  const type = String(params.type || 'stcp').toLowerCase();
+  if (!FORM_VISITOR_TYPES.has(type)) {
+    throw new Error(`不支持的 Visitor 类型：${type}（仅支持 stcp / sudp / xtcp）`);
+  }
+  const name = cleanProxyName(
+    renderTemplateString(String(params.nameTemplate || '{{nodeName}}-visit-{{index}}'), ctx),
+    index,
+  );
+  const serverName = renderTemplateString(String(params.serverName || ''), ctx).trim();
+  if (!serverName) throw new Error('Visitor 必须填写目标代理名称 serverName（支持 {{nodeName}} 等占位符）');
+  const serverUser = params.serverUser ? renderTemplateString(String(params.serverUser), ctx).trim() : '';
+  const skRaw = params.secretKey ? renderTemplateString(String(params.secretKey), ctx).trim() : '';
+  const bindAddr = renderTemplateString(String(params.bindAddr || '127.0.0.1'), ctx).trim() || '127.0.0.1';
+  const bindBase = requirePort(params.bindPort, '本地监听端口 bindPort');
+  const rawStep = optionalNum(params.bindPortStep !== undefined ? params.bindPortStep : params.portStep);
+  const step = rawStep === undefined ? 0 : Math.trunc(rawStep);
+  const ti = targetIndex ?? index - 1;
+  const bindPort = bindBase + ti * step;
+  if (!Number.isInteger(bindPort) || bindPort < 1 || bindPort > 65535) {
+    throw new Error(`第 ${index} 个目标计算出的 bindPort ${bindPort} 超出 1-65535 范围`);
+  }
+
+  const sub: Record<string, any> = {
+    serverName,
+    bindAddr,
+    bindPort,
+  };
+  // Visitor 的 secretKey 必须与对端代理一致，留空时保持空值而非随机生成（避免连不上目标）
+  if (skRaw) sub.secretKey = skRaw;
+  if (serverUser) sub.serverUser = serverUser;
+  if (type === 'xtcp') {
+    sub.protocol = String(params.protocol || 'quic').trim().toLowerCase();
+    if (params.keepTunnelOpen !== undefined) sub.keepTunnelOpen = Boolean(params.keepTunnelOpen);
+    for (const k of ['maxRetriesAnHour', 'minRetryInterval', 'fallbackTimeoutMs']) {
+      const n = optionalNum(params[k]);
+      if (n !== undefined) sub[k] = n;
+    }
+    if (params.fallbackTo) sub.fallbackTo = renderTemplateString(String(params.fallbackTo), ctx).trim();
+  }
+  return validateVisitorDefinition(buildVisitorDefinition({ name, type, [type]: sub }));
 }
 
 function stepOrOne(n: number): number {
@@ -375,10 +516,13 @@ export function preflightBatch(
                 optionalNum(params.remotePort) !== undefined ||
                 optionalNum(params.localPort) !== undefined ||
                 Boolean(String(params.localIP || '').trim()) ||
+                Boolean(String(params.secretKey || '').trim()) ||
+                Boolean(String(params.allowUsers || '').trim()) ||
+                (Array.isArray(params.allowUsers) && params.allowUsers.length > 0) ||
                 (typeof params.customDomains === 'string' && params.customDomains.trim() !== '') ||
                 (Array.isArray(params.customDomains) && params.customDomains.length > 0);
               if (!hasMod) {
-                fail('批量更新至少需修改一项字段（remotePort / localPort / localIP / customDomains）');
+                fail('批量更新至少需修改一项字段（remotePort / localPort / localIP / customDomains / secretKey / allowUsers）');
               } else {
                 if (optionalNum(params.remotePort) !== undefined) requirePort(params.remotePort, 'remotePort');
                 if (optionalNum(params.localPort) !== undefined) requirePort(params.localPort, 'localPort');
@@ -393,6 +537,48 @@ export function preflightBatch(
             const names = parseStringList(params.names);
             const prefix = String(params.namePrefix || '').trim();
             if (!names.length && !prefix) fail('请填写要删除的 Store 代理名称或前缀');
+            resolvedParams = { ...params };
+          }
+        } else if (input.action === 'visitor.create') {
+          if (node.capabilities.api && !node.capabilities.store) {
+            fail('Store 未开启（需在 frpc.toml 配置 store.path；也可改用 config.merge 下发 [[visitors]]）');
+          } else {
+            const visitor = buildStoreVisitorFromTemplate(params, node, pos + 1, pos);
+            resolvedParams = { ...params, visitor };
+          }
+        } else if (input.action === 'visitor.update') {
+          if (node.capabilities.api && !node.capabilities.store) {
+            fail('Store 未开启（需在 frpc.toml 配置 store.path）');
+          } else {
+            const names = parseStringList(params.names);
+            const prefix = String(params.namePrefix || '').trim();
+            if (!names.length && !prefix) {
+              fail('请填写要匹配的 Store Visitor 名称（names）或前缀（namePrefix）');
+            } else {
+              const hasMod =
+                Boolean(String(params.secretKey ?? '').trim()) ||
+                Boolean(String(params.serverName ?? '').trim()) ||
+                Boolean(String(params.serverUser ?? '').trim()) ||
+                Boolean(String(params.bindAddr ?? '').trim()) ||
+                optionalNum(params.bindPort) !== undefined ||
+                Boolean(String(params.protocol || '').trim()) ||
+                typeof params.keepTunnelOpen === 'boolean' ||
+                typeof params.enabled === 'boolean';
+              if (!hasMod) {
+                fail('批量更新 Visitor 至少需修改一项字段（secretKey / serverName / serverUser / bindAddr / bindPort / protocol / keepTunnelOpen）');
+              } else {
+                if (optionalNum(params.bindPort) !== undefined) requirePort(params.bindPort, 'bindPort');
+                resolvedParams = { ...params };
+              }
+            }
+          }
+        } else if (input.action === 'visitor.delete') {
+          if (node.capabilities.api && !node.capabilities.store) {
+            fail('Store 未开启（需在 frpc.toml 配置 store.path）');
+          } else {
+            const names = parseStringList(params.names);
+            const prefix = String(params.namePrefix || '').trim();
+            if (!names.length && !prefix) fail('请填写要删除的 Store Visitor 名称或前缀');
             resolvedParams = { ...params };
           }
         } else if (input.action === 'config.merge') {
@@ -605,7 +791,7 @@ export class BatchRunner {
       this.startTimers.delete(timer);
       const p = this.runJob(id)
         .catch((err) => {
-          console.error(`[frpCluster] 批量任务 ${id} 执行异常:`, err);
+          console.error(`[FrpCluster] 批量任务 ${id} 执行异常:`, err);
         })
         .finally(() => {
           this.runningPromises.delete(id);
@@ -732,7 +918,7 @@ export class BatchRunner {
     });
 
     // 真实变更完成后异步刷新受影响节点缓存，及时反映到拓扑与列表
-    if (!options.dryRun && ['proxy.create', 'proxy.update', 'proxy.delete', 'config.merge', 'config.replace', 'service.restart', 'frps.clearOffline', 'frpc.reload'].includes(action)) {
+    if (!options.dryRun && ['proxy.create', 'proxy.update', 'proxy.delete', 'visitor.create', 'visitor.update', 'visitor.delete', 'config.merge', 'config.replace', 'service.restart', 'frps.clearOffline', 'frpc.reload'].includes(action)) {
       const succeededNodeIds = (this.db
         .prepare(`SELECT node_id FROM batch_job_items WHERE job_id = ? AND status = 'success'`)
         .all(jobId) as any[]).map((r) => String(r.node_id));
@@ -973,6 +1159,14 @@ export class BatchRunner {
         if (String(params.localIP || '').trim()) sub.localIP = String(params.localIP).trim();
         const domains = parseStringList(params.customDomains);
         if (domains.length) sub.customDomains = domains;
+        if (params.secretKey !== undefined && params.secretKey !== null && String(params.secretKey).trim() !== '') {
+          sub.secretKey = String(params.secretKey).trim();
+        }
+        if (params.allowUsers !== undefined && params.allowUsers !== '') {
+          const au = parseStringList(params.allowUsers);
+          if (au.length) sub.allowUsers = au;
+          else delete sub.allowUsers;
+        }
 
         merged[type] = sub;
         merged.name = merged.name || name;
@@ -1004,6 +1198,69 @@ export class BatchRunner {
       };
     }
 
+    if (action === 'visitor.create') {
+      const nodeDto = getNodeDto(db, conn.id)!;
+      const visitor =
+        params.visitor && typeof params.visitor === 'object'
+          ? params.visitor
+          : buildStoreVisitorFromTemplate(params, nodeDto, 1, 0);
+      const created = await createStoreVisitorService(db, conn, visitor);
+      return { message: `已下发 Store Visitor ${String(visitor.name || '')}`, output: JSON.stringify(created, null, 2) };
+    }
+
+    if (action === 'visitor.update') {
+      const { enabled, visitors } = await getStoreVisitorsService(db, conn);
+      if (!enabled) throw new Error('Store Visitor 接口不可用（需开启 Store 且 frpc 支持 /api/store/visitors）');
+      const matched = matchStoreProxies(visitors, params);
+      if (matched.length === 0) throw new Error(buildNoMatchVisitorMessage(params));
+
+      const updatedNames: string[] = [];
+      for (let i = 0; i < matched.length; i++) {
+        const orig = matched[i] as Record<string, any>;
+        const name = String(orig.name || '');
+        const type = String(orig.type || 'stcp');
+        const subPatch: Record<string, any> = {};
+
+        if (params.bindPort !== '' && params.bindPort !== undefined && params.bindPort !== null) {
+          const bpVal = requirePort(params.bindPort, 'bindPort');
+          const step = optionalNum(params.bindPortStep !== undefined ? params.bindPortStep : params.portStep) ?? 0;
+          subPatch.bindPort = bpVal + i * Math.trunc(step);
+        }
+        for (const k of ['secretKey', 'serverName', 'serverUser', 'bindAddr', 'protocol', 'fallbackTo']) {
+          if (params[k] !== undefined && String(params[k]).trim() !== '') subPatch[k] = String(params[k]).trim();
+        }
+        if (typeof params.keepTunnelOpen === 'boolean') subPatch.keepTunnelOpen = params.keepTunnelOpen;
+        if (typeof params.enabled === 'boolean') subPatch.enabled = params.enabled;
+
+        const merged = buildVisitorDefinition({ name, type, [type]: subPatch }, { base: orig });
+        merged.name = name;
+        await updateStoreVisitorService(db, conn, name, merged);
+        updatedNames.push(name);
+      }
+      return {
+        message: `已更新 ${updatedNames.length} 个 Store Visitor：${updatedNames.slice(0, 5).join(', ')}${updatedNames.length > 5 ? '…' : ''}`,
+        output: JSON.stringify({ updated: updatedNames }, null, 2),
+      };
+    }
+
+    if (action === 'visitor.delete') {
+      const { enabled, visitors } = await getStoreVisitorsService(db, conn);
+      if (!enabled) throw new Error('Store Visitor 接口不可用（需开启 Store 且 frpc 支持 /api/store/visitors）');
+      const matched = matchStoreProxies(visitors, params);
+      if (matched.length === 0) throw new Error(buildNoMatchVisitorMessage(params));
+      const deleted: string[] = [];
+      for (const item of matched) {
+        const nm = String((item as Record<string, unknown>).name || '');
+        if (!nm) continue;
+        await deleteStoreVisitorService(db, conn, nm);
+        deleted.push(nm);
+      }
+      return {
+        message: `已删除 ${deleted.length} 个 Store Visitor：${deleted.slice(0, 5).join(', ')}${deleted.length > 5 ? '…' : ''}`,
+        output: JSON.stringify({ deleted }, null, 2),
+      };
+    }
+
     if (action === 'config.merge') {
       const current = await readNodeConfigService(db, conn);
       const baseObj = parseToml(current.content || '');
@@ -1011,7 +1268,13 @@ export class BatchRunner {
         params.patch && typeof params.patch === 'object' && !Array.isArray(params.patch)
           ? params.patch
           : parseToml(String(params.patchToml || ''));
-      const merged = deepMergeToml(baseObj, patch);
+      const merged = deepMergeClientToml(baseObj, patch, {
+        mergeListByName: params.mergeListByName !== false,
+        normalizeProxyPatch: (item) => proxyToTomlItem(item, false),
+        normalizeProxyNew: (item) => proxyToTomlItem(item, true),
+        normalizeVisitorPatch: (item) => visitorToTomlItem(item, false),
+        normalizeVisitorNew: (item) => visitorToTomlItem(item, true),
+      });
       const tomlText = stringifyToml(merged);
       const res = await writeNodeConfigService(db, conn, tomlText, {
         reload: params.reload !== undefined ? Boolean(params.reload) : conn.kind === 'frpc',
@@ -1138,4 +1401,12 @@ function buildNoMatchMessage(params: Record<string, any>): string {
   if (names.length && prefix) return `未找到匹配名称 [${names.join(', ')}] 或前缀「${prefix}」的 Store 代理`;
   if (names.length) return `未找到匹配名称 [${names.join(', ')}] 的 Store 代理`;
   return `未找到以「${prefix}」为前缀的 Store 代理`;
+}
+
+function buildNoMatchVisitorMessage(params: Record<string, any>): string {
+  const names = parseStringList(params.names);
+  const prefix = String(params.namePrefix || '').trim();
+  if (names.length && prefix) return `未找到匹配名称 [${names.join(', ')}] 或前缀「${prefix}」的 Store Visitor`;
+  if (names.length) return `未找到匹配名称 [${names.join(', ')}] 的 Store Visitor`;
+  return `未找到以「${prefix}」为前缀的 Store Visitor`;
 }

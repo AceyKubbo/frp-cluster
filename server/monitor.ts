@@ -272,6 +272,7 @@ export class MonitorService {
         summary,
         serverInfo: runtime.serverInfo,
         proxies: runtime.proxies,
+        visitors: runtime.visitors,
         clients: runtime.clients,
         storeProxies: runtime.storeProxies,
       });

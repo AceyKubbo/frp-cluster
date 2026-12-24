@@ -18,32 +18,49 @@ import {
   type SshConnectOptions,
 } from '../ssh.js';
 import { assertSafeConfigPath, assertSafeServiceName } from '../ssh.js';
-import { stringifyToml, validateToml } from '../toml.js';
+import { parseToml, stringifyToml, validateToml } from '../toml.js';
 import {
   clearOfflineHttp,
   collectFrpcHttp,
   collectFrpsHttp,
   createStoreProxyHttp,
+  createStoreVisitorHttp,
   deleteStoreProxyHttp,
+  deleteStoreVisitorHttp,
   getStoreProxiesHttp,
+  getStoreVisitorsHttp,
   readConfigHttp,
   reloadFrpcHttp,
   stopFrpcHttp,
   testNodeHttp,
   updateStoreProxyHttp,
+  updateStoreVisitorHttp,
   writeConfigHttp,
   type FrpRuntimeData,
   type NodeTestResult,
 } from './adapter.js';
 import {
+  buildProxyDefinition,
+  buildVisitorDefinition,
+  flattenProxyDefinition,
+  flattenVisitorDefinition,
+  validateClientTomlSemantics,
+  validateProxyDefinition,
+  validateVisitorDefinition,
+} from './definitions.js';
+import {
   collectDemoRuntime,
   createDemoStoreProxy,
+  createDemoStoreVisitor,
   deleteDemoStoreProxy,
+  deleteDemoStoreVisitor,
   getDemoStoreProxies,
+  getDemoStoreVisitors,
   readDemoConfig,
   runDemoAction,
   testDemoNode,
   updateDemoStoreProxy,
+  updateDemoStoreVisitor,
   writeDemoConfig,
 } from '../demo.js';
 
@@ -167,6 +184,7 @@ export async function updateNodeCacheQuietly(db: DatabaseSync, conn: NodeConnInp
       summary: runtime.summary,
       serverInfo: runtime.serverInfo,
       proxies: runtime.proxies,
+      visitors: runtime.visitors,
       clients: runtime.clients,
       storeProxies: runtime.storeProxies,
     });
@@ -257,6 +275,180 @@ export async function deleteStoreProxyService(
   } catch (err) {
     mapStoreError(err);
   }
+}
+
+function mapVisitorStoreError(err: unknown): never {
+  const e = err as any;
+  const msg = e instanceof Error ? e.message : String(err);
+  if (e instanceof HttpError) throw e;
+  if (e?.status === 404) {
+    throw new HttpError(422, 'Store Visitor 接口不可用或 Visitor 不存在（需 frpc 开启 store.path 且版本支持 /api/store/visitors；也可改用 TOML 配置 Visitor）');
+  }
+  if (e?.status === 409) throw new HttpError(409, msg);
+  if (e?.status === 401 || e?.status === 403) throw new HttpError(403, msg);
+  throw new HttpError(400, `Store Visitor 操作失败：${msg}`);
+}
+
+export async function getStoreVisitorsService(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+): Promise<{ enabled: boolean; visitors: Record<string, unknown>[] }> {
+  if (conn.kind !== 'frpc' && !isDemoConn(conn)) {
+    return { enabled: false, visitors: [] };
+  }
+  if (isDemoConn(conn)) {
+    return getDemoStoreVisitors(db, conn);
+  }
+  try {
+    const res = await getStoreVisitorsHttp(conn);
+    upsertNodeState(db, conn.id, {
+      status: getNodeStateRow(db, conn.id)?.status || 'online',
+      capabilities: { storeVisitor: res.enabled },
+    });
+    return res;
+  } catch (err: any) {
+    if (err?.status === 404) return { enabled: false, visitors: [] };
+    throw err;
+  }
+}
+
+export async function createStoreVisitorService(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+  visitor: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  if (conn.kind !== 'frpc' && !isDemoConn(conn)) {
+    throw new HttpError(422, 'Store Visitor 下发仅适用于 frpc 节点');
+  }
+  const clean = validateVisitorDefinition(visitor) as Record<string, unknown>;
+  if (isDemoConn(conn)) return createDemoStoreVisitor(db, conn, clean);
+  try {
+    const created = await createStoreVisitorHttp(conn, clean);
+    await updateNodeCacheQuietly(db, conn);
+    return created;
+  } catch (err) {
+    mapVisitorStoreError(err);
+  }
+}
+
+export async function updateStoreVisitorService(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+  name: string,
+  visitor: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  if (conn.kind !== 'frpc' && !isDemoConn(conn)) {
+    throw new HttpError(422, 'Store Visitor 更新仅适用于 frpc 节点');
+  }
+  if (isDemoConn(conn)) return updateDemoStoreVisitor(db, conn, name, visitor || {});
+  try {
+    const updated = await updateStoreVisitorHttp(conn, name, visitor || {});
+    await updateNodeCacheQuietly(db, conn);
+    return updated;
+  } catch (err) {
+    mapVisitorStoreError(err);
+  }
+}
+
+export async function deleteStoreVisitorService(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+  name: string,
+): Promise<void> {
+  if (conn.kind !== 'frpc' && !isDemoConn(conn)) {
+    throw new HttpError(422, 'Store Visitor 删除仅适用于 frpc 节点');
+  }
+  if (isDemoConn(conn)) {
+    await deleteDemoStoreVisitor(db, conn, name);
+    return;
+  }
+  try {
+    await deleteStoreVisitorHttp(conn, name);
+    await updateNodeCacheQuietly(db, conn);
+  } catch (err) {
+    mapVisitorStoreError(err);
+  }
+}
+
+/**
+ * 在 frpc.toml 的 [[proxies]] 或 [[visitors]] 中新增/更新/删除条目并热加载。
+ * 适用于未开启 Store、或需要持久化到配置文件随进程重启保留的场景。
+ */
+export async function mutateConfigListService(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+  kind: 'proxies' | 'visitors',
+  action: 'upsert' | 'delete',
+  payload: Record<string, unknown>,
+  opts: { reload?: boolean; restart?: boolean } = {},
+): Promise<{ ok: true; message: string; backupId: string; item?: Record<string, any> }> {
+  if (conn.kind !== 'frpc') {
+    throw new HttpError(422, '仅 frpc 支持在配置文件中管理 proxies / visitors');
+  }
+  const current = await readNodeConfigService(db, conn);
+  let cfg: Record<string, any>;
+  try {
+    cfg = parseToml(current.content || '');
+  } catch (err) {
+    throw new HttpError(400, `当前配置不是有效 TOML，无法结构化修改：${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  const arr: Record<string, any>[] = Array.isArray(cfg[kind])
+    ? (cfg[kind] as Record<string, any>[]).map((x) => structuredClone(x))
+    : [];
+  const label = kind === 'visitors' ? 'Visitor' : '代理';
+  let savedItem: Record<string, any> | undefined;
+
+  if (action === 'upsert') {
+    const name = String(payload?.name || '').trim();
+    if (!name) throw new HttpError(400, `${label}名称 name 不能为空`);
+    const idx = arr.findIndex((x) => String(x.name) === name);
+    try {
+      if (kind === 'visitors') {
+        const base = idx >= 0 ? { name: arr[idx].name, type: arr[idx].type, [String(arr[idx].type || 'stcp')]: arr[idx] } : undefined;
+        const built = buildVisitorDefinition(payload, { base, fallbackType: String(arr[idx]?.type || 'stcp') });
+        built.name = name;
+        const clean = validateVisitorDefinition(built);
+        savedItem = flattenVisitorDefinition(clean);
+      } else {
+        const base = idx >= 0 ? { name: arr[idx].name, type: arr[idx].type, [String(arr[idx].type || 'tcp')]: arr[idx] } : undefined;
+        const built = buildProxyDefinition(payload, { base, fallbackType: String(arr[idx]?.type || 'tcp') });
+        built.name = name;
+        const clean = validateProxyDefinition(built);
+        savedItem = flattenProxyDefinition(clean);
+      }
+    } catch (err: any) {
+      throw new HttpError(err?.status || 400, err instanceof Error ? err.message : String(err));
+    }
+    if (idx >= 0) arr[idx] = savedItem;
+    else arr.push(savedItem!);
+  } else {
+    const name = String(payload?.name || '').trim();
+    if (!name) throw new HttpError(400, '缺少要删除的名称 name');
+    const idx = arr.findIndex((x) => String(x.name) === name);
+    if (idx < 0) throw new HttpError(404, `frpc.toml 的 [[${kind}]] 中不存在名为 ${name} 的${label}`);
+    arr.splice(idx, 1);
+  }
+
+  const next = { ...cfg, [kind]: arr };
+  try {
+    validateClientTomlSemantics(next);
+  } catch (err) {
+    throw new HttpError(400, err instanceof Error ? err.message : String(err));
+  }
+  const tomlText = stringifyToml(next);
+  const res = await writeNodeConfigService(db, conn, tomlText, {
+    reload: opts.reload !== undefined ? opts.reload : true,
+    restart: Boolean(opts.restart),
+    note: `${label} ${action === 'upsert' ? '写入' : '删除'}前自动备份`,
+  });
+  await updateNodeCacheQuietly(db, conn);
+  return {
+    ok: true,
+    message: res.message,
+    backupId: res.backupId,
+    ...(savedItem ? { item: savedItem } : {}),
+  };
 }
 
 export interface ConfigReadResult {
@@ -353,7 +545,8 @@ export async function writeNodeConfigService(
     throw new HttpError(400, '配置内容不能为空');
   }
   try {
-    validateToml(content);
+    const parsed = validateToml(content);
+    if (conn.kind === 'frpc') validateClientTomlSemantics(parsed);
   } catch (err) {
     throw new HttpError(400, err instanceof Error ? err.message : String(err));
   }
@@ -453,7 +646,6 @@ export async function writeNodeConfigService(
     }
   }
 
-  void stringifyToml;
   return { ok: true, message, backupId };
 }
 

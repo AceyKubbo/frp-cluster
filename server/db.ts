@@ -23,6 +23,7 @@ import type {
   Role,
   SettingsDto,
   UserDto,
+  VisitorDto,
 } from '../shared/types.js';
 import { decryptSecret, getDbSecurityContext } from './security.js';
 import { loadConfig } from './config.js';
@@ -173,6 +174,7 @@ export function initSchema(db: DatabaseSync): void {
       summary_json TEXT DEFAULT '{}',
       server_info_json TEXT,
       proxies_json TEXT DEFAULT '[]',
+      visitors_json TEXT DEFAULT '[]',
       clients_json TEXT DEFAULT '[]',
       store_proxies_json TEXT DEFAULT '[]',
       FOREIGN KEY(node_id) REFERENCES nodes(id) ON DELETE CASCADE
@@ -279,12 +281,19 @@ export function initSchema(db: DatabaseSync): void {
       value_json TEXT NOT NULL
     );
   `);
+
+  // 轻量列迁移：兼容已存在的旧库
+  const cols = db.prepare('PRAGMA table_info(node_states)').all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === 'visitors_json')) {
+    db.exec("ALTER TABLE node_states ADD COLUMN visitors_json TEXT DEFAULT '[]'");
+  }
 }
 
 export function defaultCapabilities(kind: NodeKind, sshEnabled = false): NodeCapabilities {
   return {
     api: false,
     store: false,
+    storeVisitor: false,
     ssh: sshEnabled,
     configRead: kind === 'frpc' || sshEnabled,
     configWrite: kind === 'frpc' || sshEnabled,
@@ -437,6 +446,7 @@ export interface NodeStateWrite {
   summary?: Partial<NodeSummary>;
   serverInfo?: Record<string, unknown> | null;
   proxies?: ProxyDto[];
+  visitors?: VisitorDto[];
   clients?: ClientInfoDto[];
   storeProxies?: Record<string, unknown>[];
 }
@@ -461,8 +471,8 @@ export function upsertNodeState(db: DatabaseSync, nodeId: string, patch: NodeSta
     db,
     `INSERT OR REPLACE INTO node_states (
       node_id, status, latency_ms, version, last_seen_at, checked_at, error,
-      capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     nodeId,
     patch.status,
     patch.latencyMs === undefined ? prev.latency_ms ?? null : patch.latencyMs,
@@ -482,6 +492,9 @@ export function upsertNodeState(db: DatabaseSync, nodeId: string, patch: NodeSta
     patch.storeProxies === undefined
       ? prev.store_proxies_json || '[]'
       : JSON.stringify(patch.storeProxies),
+    patch.visitors === undefined
+      ? prev.visitors_json || '[]'
+      : JSON.stringify(patch.visitors),
   );
 }
 

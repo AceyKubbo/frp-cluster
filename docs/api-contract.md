@@ -1,4 +1,4 @@
-# frpCluster API 与前后端契约（实现必须严格遵守）
+# FrpCluster API 与前后端契约（实现必须严格遵守）
 
 所有接口前缀 `/api/v1`，返回 JSON（SSE 与模板下载除外）。共享类型定义在 `shared/types.ts`，前后端直接 import 这些类型，不要自行改变字段名。
 
@@ -48,10 +48,27 @@
 - `POST /nodes/:id/store/proxies` body `{ proxy: Record<string, unknown> }` -> `{ ok: true, proxy: Record<string, unknown> }`
 - `PUT /nodes/:id/store/proxies/:name` body `{ proxy: Record<string, unknown> }` -> `{ ok: true, proxy: Record<string, unknown> }`
 - `DELETE /nodes/:id/store/proxies/:name` -> `{ ok: true }`
+- `GET /nodes/:id/store/visitors` -> `{ enabled: boolean, visitors: Array<Record<string, unknown>> }`（frpc Store 开启且支持 `/api/store/visitors` 时 `enabled=true`；未开启或返回 404 时 `enabled=false`、列表为空）
+- `POST /nodes/:id/store/visitors` body `{ visitor: Record<string, unknown> }`（或直接 visitor 对象）-> `{ ok: true, visitor: Record<string, unknown> }`。`visitor` 为嵌套 `VisitorDefinition` `{ name, type: 'stcp'|'sudp'|'xtcp', [type]: { serverName, bindPort, bindAddr?, secretKey?, serverUser?, protocol?, keepTunnelOpen?, ... } }`；服务端会自动剔除多余协议块并校验 `serverName`、`bindPort`、`protocol`（xtcp 为 `quic|kcp`）。
+- `PUT /nodes/:id/store/visitors/:name` body `{ visitor: Record<string, unknown> }` -> `{ ok: true, visitor }`。支持局部字段合并（自动读取已有 Store Visitor 补齐 `serverName` 等字段），强制 `name` 与 URL 一致并只保留单一匹配协议块。
+- `DELETE /nodes/:id/store/visitors/:name` -> `{ ok: true }`
+- `POST /nodes/:id/config/visitors` body `{ visitor: Record<string, unknown>, reload?: boolean, restart?: boolean }` -> `{ ok: true, message, backupId, visitor }`。**不依赖 Store**：读取 `frpc.toml`（API 或 SSH 回退），在 `[[visitors]]` 中按 `name` 新增或部分合并更新（生成扁平 TOML 表，不嵌套 `stcp` 子表），自动备份原配置后写入并默认 `/api/reload` 热加载。仅适用于 `frpc`。
+- `DELETE /nodes/:id/config/visitors/:name`（查询参数 `reload`，默认 `true`）-> `{ ok: true, message, backupId }`。从 `frpc.toml` 的 `[[visitors]]` 移除指定名称并热加载；不存在返回 404。
+- `POST /nodes/:id/config/proxies` body `{ proxy: Record<string, unknown>, reload?: boolean, restart?: boolean }` -> `{ ok: true, message, backupId, proxy }`。同上，结构化写入 `[[proxies]]`（支持全部 8 种代理协议，扁平 TOML 字段）。
+- `DELETE /nodes/:id/config/proxies/:name`（查询参数 `reload`）-> `{ ok: true, message, backupId }`。
 - `POST /nodes/:id/actions` body `{ action: 'reload'|'stop'|'restart'|'clearOffline', params?: Record<string, unknown> }` -> `{ ok: boolean, message: string, output?: unknown }`
 
+### 扩展协议与 Visitor 类型说明
+- 支持全部 8 种 `ProxyDto.type`：`tcp`、`udp`、`http`、`https`、`tcpmux`、`stcp`、`sudp`、`xtcp`。
+- `ProxyDto` 新增可选字段：`multiplexer?: string`、`secretKey?: string`（仅 frpc 侧可得，frps 原生接口出于安全不返回 STCP/XTCP 密钥）、`allowUsers?: string[]`、`enabled?: boolean`、`config?: Record<string, unknown>`（归一化嵌套 `ProxyDefinition` 供编辑回显）。`stcp`/`sudp`/`xtcp` 不占用 frps 公网端口，`remotePort` 为空。
+- `VisitorDto`：`{ name, type, serverName, serverUser?, secretKey?, bindAddr, bindPort?, enabled?, protocol?, keepTunnelOpen?, maxRetriesAnHour?, minRetryInterval?, fallbackTo?, fallbackTimeoutMs?, status, source?: 'store'|'file', raw?, config? }`。
+  - `NodeDetailDto.visitors: VisitorDto[]`：由 `frpc.toml` 的 `visitors` 与 `/api/store/visitors` 合并而成，合并规则与 frp `Aggregator` 一致（Store 同名覆盖文件配置）；`source='store'` 且未禁用时 `status='running'`，文件来源 `status='configured'`，`enabled=false` 时 `status='disabled'`。
+  - `NodeCapabilities.storeVisitor?: boolean`：表示探测到 `/api/store/visitors` 可用。节点详情页同时支持「Store 动态下发」和「写入配置文件 TOML」两种 Visitor 管理方式，并支持从加密代理一键生成预填的 Visitor。
+  - `TopologyNode.visitors?: VisitorDto[]` 与 `metadata.visitorCount`：frpc 图节点附带 Visitor 摘要与 `Visitor N` 徽标（拓扑 Inspector 展示明细），不改变四层 dagre 主拓扑布局。
+  - `frpc` 写入 TOML 前会校验 `proxies` / `visitors` 语义（合法 `name`/`type`、无重复 `name`、禁止嵌套 `[proxies.<type>]` 子表、`[[visitors]]` 必填 `serverName` 与非零 `bindPort`），不合法返回 400。
+
 ## 批量作业 `/batch`
-- `GET /batch/actions` -> `BatchActionMeta[]`，包含 11 种 action：`node.check`, `node.sync`, `frpc.reload`, `frpc.stop`, `proxy.create`, `proxy.update`, `proxy.delete`, `config.merge`, `config.replace`, `service.restart`, `frps.clearOffline`
+- `GET /batch/actions` -> `BatchActionMeta[]`，包含 14 种 action：`node.check`, `node.sync`, `frpc.reload`, `frpc.stop`, `proxy.create`, `proxy.update`, `proxy.delete`, `visitor.create`, `visitor.update`, `visitor.delete`, `config.merge`, `config.replace`, `service.restart`, `frps.clearOffline`
 - `POST /batch/preflight` body `BatchCreateInput` -> `PreflightResult`
 - `POST /batch/jobs` body `BatchCreateInput` -> `{ job: BatchJobDto }`（若 preflight.eligible===0 返回 400 `{ error, preflight }`；异步后台执行，立即返回 queued/running job）
 - `GET /batch/jobs?limit=50&status=` -> `BatchJobDto[]`
@@ -66,14 +83,20 @@
 - `frps.clearOffline`: `{}`（DELETE `/api/proxies?status=offline`）
 - `service.restart`: `{ useSudo?: boolean }`（通过 SSH `systemctl restart <serviceName>`；演示节点模拟）
 - `proxy.create` 两种模式（二选一，优先 `templateJson` 字符串若提供）：
-  1. 表单模式 params：`{ mode?: 'form', nameTemplate: string, type: 'tcp'|'udp'|'http'|'https'|'tcpmux', localIP: string, localPort: number, remotePort: number, portStep?: number, customDomains?: string, subdomain?: string }`
+  1. 表单模式 params：`{ mode?: 'form', nameTemplate: string, type: 'tcp'|'udp'|'http'|'https'|'tcpmux'|'stcp'|'sudp'|'xtcp', localIP: string, localPort: number, remotePort?: number, portStep?: number, customDomains?: string, subdomain?: string, multiplexer?: string, secretKey?: string, allowUsers?: string }`
      - 名称占位符：`{{nodeName}}`、`{{clientId}}`、`{{index}}`（从 1 开始）、`{{index0}}`（从 0 开始）；名称清洗为 `[A-Za-z0-9_-]`，空则回退 `proxy-<index>`
-     - `remotePort` 对 tcp/udp 每台递增 `remotePort + targetIndex * (portStep ?? 1)`；http/https 不传 remotePort（除非用户 templateJson 显式写）；tcpmux 默认 `{ multiplexer: 'httpconnect', localIP, localPort, customDomains }`
-     - 生成的新版 Store 定义必须是嵌套结构，例如 `{ name: 'ssh-node1', type: 'tcp', tcp: { localIP: '127.0.0.1', localPort: 22, remotePort: 20001 } }`；http 示例 `{ name, type:'http', http: { localIP, localPort, customDomains: [...] } }`
-  2. 高级模板模式 params：`{ templateJson: string }`（JSON 字符串，内部所有字符串值支持占位符替换，解析失败 preflight 标记不可执行）
-- `proxy.update` params：`{ names?: string, namePrefix?: string, remotePort?: number, portStep?: number, localIP?: string, localPort?: number, customDomains?: string }`。按 names 逗号分隔精确匹配，或 namePrefix 前缀匹配每个目标 Store 中的代理；读取原 Store proxy 定义后合并修改对应 `<type>` 子对象，再 PUT `/api/store/proxies/:name`；若 remotePort 提供且 portStep 提供，按目标内匹配序号递增。无匹配则该目标失败并提示。
+     - `remotePort` 对 tcp/udp 每台递增 `remotePort + targetIndex * (portStep ?? 1)`；http/https/tcpmux 需 `customDomains` 或 `subdomain` 至少一项；tcpmux 默认 `multiplexer: 'httpconnect'`
+     - stcp/sudp/xtcp 写入 `secretKey` 与 `allowUsers`（数组）；`secretKey` 省略时服务端自动生成随机强密钥（保存在 `resolvedParams.proxy` 中，Dry-run、执行与重试一致，不会二次随机）
+     - 生成的 Store 定义严格为单协议块嵌套 `ProxyDefinition`，例如 `{ name: 'sec-1', type: 'stcp', stcp: { localIP: '127.0.0.1', localPort: 22, secretKey: 'sk-...' } }`
+  2. 高级模板模式 params：`{ templateJson: string }`（JSON 字符串支持占位符替换）
+- `proxy.update` params：`{ names?: string, namePrefix?: string, remotePort?: number, portStep?: number, localIP?: string, localPort?: number, customDomains?: string, secretKey?: string, allowUsers?: string }`。按 names 或 namePrefix 匹配 Store 代理后合并修改对应 `<type>` 子对象（保留 `type` 与其他未改字段），再 PUT `/api/store/proxies/:name`。
 - `proxy.delete` params：`{ names?: string, namePrefix?: string }`。删除匹配的 Store 代理。
-- `config.merge` params：`{ patchToml: string, reload?: boolean }`（patchToml 为 TOML 片段，解析后深合并到当前配置对象；嵌套表递归合并，标量/数组覆盖；序列化回 TOML 后 PUT/SSH 写入，frpc 默认可选 reload，frps 通过 SSH restart）
+- `visitor.create`（`visitor.*` 均仅适用于开启 Store 的 `frpc`）两种模式：
+  1. 表单模式：`{ nameTemplate?: string, type: 'stcp'|'sudp'|'xtcp', serverName: string, serverUser?: string, secretKey?: string, bindAddr?: string, bindPort: number, portStep?: number, protocol?: 'quic'|'kcp', keepTunnelOpen?: boolean }`。`serverName`、`secretKey` 支持占位符；`bindPort` 默认按 `portStep=0` 不递增（各机器监听相同本地回环端口），需要递增可设 `portStep=1`。`secretKey` 留空时保持空（不随机生成，以便与对端代理一致）。生成嵌套 `VisitorDefinition` 存于 `resolvedParams.visitor`。
+  2. JSON 模板模式：`{ templateJson: string }`。
+- `visitor.update` params：`{ names?: string, namePrefix?: string, secretKey?: string, serverName?: string, serverUser?: string, bindAddr?: string, bindPort?: number, portStep?: number, protocol?: string, keepTunnelOpen?: boolean }`。读取原 Store Visitor 合并修改（保留未改的 `serverName`/`secretKey` 等），通过 `PUT /api/store/visitors/:name` 下发。
+- `visitor.delete` params：`{ names?: string, namePrefix?: string }`。删除匹配的 Store Visitor（不删除配置文件里的 `[[visitors]]`）。
+- `config.merge` params：`{ patchToml: string, reload?: boolean, mergeListByName?: boolean }`。嵌套普通表递归合并；`mergeListByName` 默认 `true`，此时 `proxies` 与 `visitors` 数组**按 `name` 逐项合并**（同名项只覆盖 patch 中给出的字段、新名称追加、条目写 `__delete = true` 时按名删除），patch 中误写的嵌套协议子块会自动拍平为 TOML 扁平表；设 `mergeListByName: false` 时恢复数组整体覆盖。合并结果写入前会经过 `validateClientTomlSemantics` 校验并自动备份。
 - `config.replace` params：`{ content: string, reload?: boolean, restart?: boolean }`（整份 TOML 校验并替换）
 
 ## 拓扑 `/topology`
@@ -109,13 +132,15 @@
 3. frps 采集：
    - `GET /api/serverinfo`（必需）
    - `GET /api/clients`（失败可容忍，旧版无此接口则空数组）
-   - 代理列表：优先尝试 `/api/v2/proxies?page=1&pageSize=500`（若返回 items/proxies 数组则使用）；否则根据 `serverInfo.proxy_type_count || serverInfo.proxyTypeCount` 的 keys 加上 `['tcp','udp','http','https','stcp','sudp','xtcp','tcpmux']` 并发请求 `/api/proxy/{type}`，读取 `{ proxies: [...] }` 或数组，404/400 类型忽略，最后按 `name` 去重合并。
+   - 代理列表：优先请求 `/api/v2/proxies?page=N&pageSize=200`（frps V2 接口 `pageSize` 上限为 200；循环翻页直至取完或达到 10 页上限，兼容 V2 `{ spec: { type, [type]: {...} }, status: { phase, curConns, todayTrafficIn, ... } }` 结构）；V2 不可用时根据 `proxyTypeCount` 的 keys 加上 `['tcp','udp','http','https','stcp','sudp','xtcp','tcpmux']` 并发请求 `/api/proxy/{type}`，按 `name` 去重合并。
    - `serverInfo` 字段同时兼容 camelCase 和 snake_case：`bindPort|bind_port`、`vhostHTTPPort|vhost_http_port`、`totalTrafficIn|total_traffic_in`、`totalTrafficOut|total_traffic_out`、`curConns|cur_conns`、`clientCounts|client_counts`、`proxyTypeCount|proxy_type_count`。
    - ProxyStatsInfo 的 `conf` 里字段可能是 `remote_port` 或 `remotePort`、`custom_domains` 或 `customDomains`、`local_ip`/`localIP` 等。
    - `/api/clients` 返回的 `clientID`/`clientId`、`clientIP`/`clientIP`/`ip`、`runID`/`runId` 做兼容。
 4. frpc 采集：
    - `GET /api/status`（必需）返回 `{ [type]: Array<{ name,type,status,err,local_addr|localAddr,remote_addr|remoteAddr,plugin,source }> }`
-   - 探测 Store：`GET /api/store/proxies` 200 且非 404 -> `capabilities.store=true`，从 `{ proxies: [...] }` 或数组取 Store 定义，合并到对应 proxy DTO（`source='store'`，`raw` 存完整定义便于编辑）。
+   - 探测 Store：`GET /api/store/proxies` 200 且非 404 -> `capabilities.store=true`；Store 定义合并到对应 proxy DTO（`source='store'`，`raw`/`config` 存定义便于编辑），对未出现在 `/api/status` 中的 Store 条目（如 `enabled=false` 禁用项）也会补进列表。
+   - 读取 `GET /api/config`（尽力而为）：从 `frpc.toml` 提取 `[[proxies]]` 补齐运行中代理的 `secretKey`/`allowUsers`/`customDomains` 等状态接口不返回的字段；提取 `[[visitors]]` 作为文件 Visitor。
+   - Store 开启时探测 `GET /api/store/visitors`：200 -> `capabilities.storeVisitor=true`，读取 `{ visitors: [...] }` 合并进 `visitors`（Store 同名覆盖文件 Visitor）；404 表示 Store 未开启或 frpc 版本不支持 Visitor Store API（仍可走 TOML 配置 Visitor）。
    - 配置：`GET /api/config` 返回纯 TOML（或解包后的字符串）；写配置 `PUT /api/config`，body 直接为 TOML 字符串，`Content-Type: text/plain; charset=utf-8`；重载 `GET /api/reload?strictConfig=true|false`；停止 `POST /api/stop`（FRP 返回体可能为空）。
 5. SSH（使用 `ssh2`）：密码或私钥认证，超时 10s。命令拼接必须严格白名单校验：`configPath` 必须匹配 `^\/[a-zA-Z0-9._/-]+$` 且不含 `..`，`serviceName` 必须匹配 `^[a-zA-Z0-9@._-]+$`。读配置 `cat -- <q(path)>`；写配置先远端 `cp -- <q(path)> <q(path)>.bak-<ts>`，再把 base64 内容 `echo <base64> | base64 -d | [sudo -n] tee <q(path)> >/dev/null`；重启 `[sudo -n] systemctl restart <serviceName>`（服务名作为独立单词且校验过，不做通用 shell 透传）。退出码非 0 抛出 stderr。
 

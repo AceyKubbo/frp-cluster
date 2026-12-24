@@ -14,6 +14,8 @@ export interface UserDto {
 export interface NodeCapabilities {
   api: boolean;
   store: boolean;
+  /** 是否支持 Store Visitor 动态接口（/api/store/visitors，frp v0.61+ 部分版本/v0.62+） */
+  storeVisitor?: boolean;
   ssh: boolean;
   configRead: boolean;
   configWrite: boolean;
@@ -120,6 +122,9 @@ export interface NodeUpsertInput extends SshFieldsInput {
   tags?: string[];
 }
 
+export type ProxyType = 'tcp' | 'udp' | 'http' | 'https' | 'tcpmux' | 'stcp' | 'sudp' | 'xtcp';
+export type VisitorType = 'stcp' | 'sudp' | 'xtcp';
+
 export interface ProxyDto {
   name: string;
   type: string;
@@ -131,6 +136,12 @@ export interface ProxyDto {
   remotePort?: number;
   customDomains?: string[];
   subdomain?: string;
+  multiplexer?: string;
+  /** stcp / sudp / xtcp 预共享密钥（frps 侧出于安全考虑通常不上报） */
+  secretKey?: string;
+  /** stcp / sudp / xtcp 允许访问的用户列表 */
+  allowUsers?: string[];
+  enabled?: boolean;
   plugin?: string;
   source?: 'store' | 'file' | 'server' | string;
   curConns: number;
@@ -142,6 +153,32 @@ export interface ProxyDto {
   lastStartTime?: string;
   lastCloseTime?: string;
   raw?: Record<string, unknown>;
+  /** 归一化后的嵌套 ProxyDefinition（{ name, type, [type]: {...} }），用于回显与编辑 */
+  config?: Record<string, unknown>;
+}
+
+export interface VisitorDto {
+  name: string;
+  type: string;
+  serverName: string;
+  serverUser?: string;
+  secretKey?: string;
+  bindAddr: string;
+  bindPort?: number;
+  enabled?: boolean;
+  /** xtcp 打洞协议：quic | kcp */
+  protocol?: string;
+  /** xtcp 保持隧道常驻 */
+  keepTunnelOpen?: boolean;
+  maxRetriesAnHour?: number;
+  minRetryInterval?: number;
+  fallbackTo?: string;
+  fallbackTimeoutMs?: number;
+  status: string;
+  source?: 'store' | 'file' | string;
+  raw?: Record<string, unknown>;
+  /** 归一化后的嵌套 VisitorDefinition（{ name, type, [type]: {...} }） */
+  config?: Record<string, unknown>;
 }
 
 export interface ClientInfoDto {
@@ -165,6 +202,7 @@ export interface NodeDetailDto {
   node: NodeDto;
   serverInfo: Record<string, unknown> | null;
   proxies: ProxyDto[];
+  visitors: VisitorDto[];
   clients: ClientInfoDto[];
   storeProxies: Record<string, unknown>[];
   capabilities: NodeCapabilities;
@@ -242,6 +280,7 @@ export interface TopologyNode {
     clientCount?: number;
   };
   proxies?: ProxyDto[];
+  visitors?: VisitorDto[];
   metadata?: Record<string, string | number | boolean | null>;
 }
 
@@ -278,6 +317,9 @@ export type BatchAction =
   | 'proxy.create'
   | 'proxy.update'
   | 'proxy.delete'
+  | 'visitor.create'
+  | 'visitor.update'
+  | 'visitor.delete'
   | 'config.merge'
   | 'config.replace'
   | 'service.restart'

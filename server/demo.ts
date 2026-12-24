@@ -1,10 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type {
   ClientInfoDto,
-  NodeCapabilities,
   NodeDto,
   NodeSummary,
   ProxyDto,
+  VisitorDto,
 } from '../shared/types.js';
 import { HttpError } from './errors.js';
 import {
@@ -16,12 +16,19 @@ import {
   upsertNodeState,
   type NodeConnInput,
 } from './db.js';
-import { deepMergeToml, parseToml, stringifyToml } from './toml.js';
+import { parseToml, stringifyToml } from './toml.js';
 import {
   assertValidStoreProxy,
-  normalizeFrpcProxy,
   type FrpRuntimeData,
 } from './frp/adapter.js';
+import {
+  buildProxyDefinition,
+  buildVisitorDefinition,
+  normalizeVisitorDto,
+  proxyDtoFromDefinition,
+  validateProxyDefinition,
+  validateVisitorDefinition,
+} from './frp/definitions.js';
 
 export interface DemoRuntime extends FrpRuntimeData {
   summary: NodeSummary;
@@ -32,6 +39,7 @@ interface DemoNodeState {
   offline: boolean;
   degraded: boolean;
   storeProxies: Record<string, any>[];
+  storeVisitors: Record<string, any>[];
   proxies: ProxyDto[];
   configToml: string;
   baseTrafficIn: number;
@@ -119,6 +127,9 @@ const SERVICE_TEMPLATES: ServiceTemplate[] = [
   { suffix: 'postgres', type: 'tcp', localIP: '127.0.0.1', localPort: 5432 },
   { suffix: 'grafana', type: 'https', localIP: '127.0.0.1', localPort: 3001 },
   { suffix: 'rtsp', type: 'udp', localIP: '127.0.0.1', localPort: 554 },
+  { suffix: 'stcp-rdp', type: 'stcp', localIP: '127.0.0.1', localPort: 3389 },
+  { suffix: 'xtcp-ssh', type: 'xtcp', localIP: '127.0.0.1', localPort: 22 },
+  { suffix: 'sudp-dns', type: 'sudp', localIP: '127.0.0.1', localPort: 53 },
 ];
 
 export function buildStoreDefFromProxy(p: ProxyDto): Record<string, any> {
@@ -128,8 +139,13 @@ export function buildStoreDefFromProxy(p: ProxyDto): Record<string, any> {
   };
   if (p.type === 'tcp' || p.type === 'udp') {
     sub.remotePort = p.remotePort || 20000;
-  } else if (p.customDomains?.length) {
-    sub.customDomains = [...p.customDomains];
+  } else if (p.type === 'http' || p.type === 'https' || p.type === 'tcpmux') {
+    if (p.customDomains?.length) sub.customDomains = [...p.customDomains];
+    if (p.subdomain) sub.subdomain = p.subdomain;
+    if (p.type === 'tcpmux') sub.multiplexer = p.multiplexer || 'httpconnect';
+  } else if (p.type === 'stcp' || p.type === 'sudp' || p.type === 'xtcp') {
+    sub.secretKey = p.secretKey || `sk-demo-${hashString(p.name).toString(16)}`;
+    if (p.allowUsers?.length) sub.allowUsers = [...p.allowUsers];
   }
   return { name: p.name, type: p.type, [p.type || 'tcp']: sub };
 }
@@ -137,7 +153,12 @@ export function buildStoreDefFromProxy(p: ProxyDto): Record<string, any> {
 export function generateDemoFrpcCatalog(
   seedName: string,
   opts: { degraded?: boolean; storeEnabled?: boolean } = {},
-): { proxies: ProxyDto[]; storeProxies: Record<string, any>[] } {
+): {
+  proxies: ProxyDto[];
+  storeProxies: Record<string, any>[];
+  fileVisitors: Record<string, any>[];
+  storeVisitors: Record<string, any>[];
+} {
   const seed = hashString('demo-catalog:' + seedName);
   const rand = mulberry32(seed);
   const pool = [...SERVICE_TEMPLATES];
@@ -147,6 +168,11 @@ export function generateDemoFrpcCatalog(
   }
   const count = 4 + Math.floor(rand() * 5); // 4 ~ 8 个代理
   const chosen = pool.slice(0, count);
+  // 确保一部分节点拥有 stcp / xtcp 等加密代理示例，便于展示与测试协议兼容
+  if (seed % 3 !== 0 && !chosen.some((t) => t.type === 'stcp' || t.type === 'xtcp' || t.type === 'sudp')) {
+    const secretTpl = pool.find((t) => t.type === (seed % 2 === 0 ? 'stcp' : 'xtcp'))!;
+    chosen[chosen.length - 1] = secretTpl;
+  }
   const prefix = asciiSlug(seedName) || `n${seed.toString(16).slice(0, 4)}`;
   const short = (seed % 46656).toString(36);
   const usedPorts = new Set<number>();
@@ -169,6 +195,8 @@ export function generateDemoFrpcCatalog(
     const isErr = Boolean(opts.degraded && idx === 1);
     const useStore = Boolean(opts.storeEnabled) && !isErr && idx % 2 === 0;
     const localAddr = `${tpl.localIP}:${tpl.localPort}`;
+    const isSecret = tpl.type === 'stcp' || tpl.type === 'sudp' || tpl.type === 'xtcp';
+    const secretKey = isSecret ? `sk-${hashString(name).toString(16).padStart(8, '0')}` : undefined;
     const p: ProxyDto = {
       name,
       type: tpl.type,
@@ -189,6 +217,8 @@ export function generateDemoFrpcCatalog(
     };
     if (remotePort) p.remotePort = remotePort;
     if (customDomains) p.customDomains = customDomains;
+    if (secretKey) p.secretKey = secretKey;
+    if (isSecret) p.allowUsers = [`u${(seed % 90) + 100}`];
     if (isErr) p.err = `start proxy error: listen tcp :${remotePort || 8080}: bind: address already in use (demo)`;
 
     if (useStore) {
@@ -196,20 +226,42 @@ export function generateDemoFrpcCatalog(
       storeProxies.push(def);
       p.raw = def;
     } else {
-      const conf: Record<string, any> = {
-        localIP: tpl.localIP,
-        localIP_backup: undefined,
-      };
-      delete conf.localIP_backup;
-      conf.localPort = tpl.localPort;
+      const conf: Record<string, any> = { localIP: tpl.localIP, localPort: tpl.localPort };
       if (remotePort) conf.remotePort = remotePort;
       if (customDomains) conf.customDomains = customDomains;
+      if (secretKey) conf.secretKey = secretKey;
+      if (isSecret && p.allowUsers) conf.allowUsers = [...p.allowUsers];
       p.raw = { name, type: tpl.type, ...conf };
+      p.config = structuredClone(p.raw);
     }
     proxies.push(p);
   });
 
-  return { proxies, storeProxies };
+  // 演示 Visitor（stcp / xtcp / sudp），部分存 Store、部分写文件
+  const fileVisitors: Record<string, any>[] = [];
+  const storeVisitors: Record<string, any>[] = [];
+  const vCount = seed % 3 === 1 ? 1 : seed % 3 === 2 ? 2 : 0;
+  const vTypes = ['stcp', 'xtcp', 'sudp'];
+  for (let i = 0; i < vCount; i++) {
+    const vt = vTypes[(seed + i) % 3];
+    const targetSk = `sk-${hashString(`target-${prefix}`).toString(16).padStart(8, '0')}`;
+    const body: Record<string, any> = {
+      serverName: `${prefix}-remote-${vt}`,
+      bindAddr: '127.0.0.1',
+      bindPort: 31000 + ((seed + i * 137) % 5000),
+      secretKey: targetSk,
+    };
+    if (vt === 'xtcp') {
+      body.protocol = 'quic';
+      body.keepTunnelOpen = i === 0;
+    }
+    const vDef = { name: `${prefix}-visit-${vt}-${i + 1}`, type: vt, [vt]: body };
+    const putInStore = Boolean(opts.storeEnabled) && i % 2 === 1;
+    if (putInStore) storeVisitors.push(vDef);
+    else fileVisitors.push({ name: vDef.name, type: vt, ...body });
+  }
+
+  return { proxies, storeProxies, fileVisitors, storeVisitors };
 }
 
 export function generateDemoToml(
@@ -222,6 +274,7 @@ export function generateDemoToml(
     vhostHTTPSPort?: number;
     storeEnabled?: boolean;
     proxies?: ProxyDto[];
+    visitors?: Record<string, any>[];
   } = {},
 ): string {
   if (kind === 'frps') {
@@ -248,6 +301,10 @@ export function generateDemoToml(
       };
       if (p.type === 'tcp' || p.type === 'udp') item.remotePort = p.remotePort || 20000;
       if (p.customDomains?.length) item.customDomains = p.customDomains;
+      if (p.subdomain) item.subdomain = p.subdomain;
+      if (p.type === 'tcpmux') item.multiplexer = p.multiplexer || 'httpconnect';
+      if (p.secretKey !== undefined) item.secretKey = p.secretKey;
+      if (p.allowUsers?.length) item.allowUsers = [...p.allowUsers];
       return item;
     });
   const obj: Record<string, any> = {
@@ -258,6 +315,7 @@ export function generateDemoToml(
   };
   if (opts.storeEnabled) obj.store = { path: './frpc-store.json' };
   obj.proxies = proxies;
+  if (opts.visitors && opts.visitors.length) obj.visitors = opts.visitors.map((v) => structuredClone(v));
   return stringifyToml(obj);
 }
 
@@ -286,6 +344,7 @@ function createInitialDemoState(
   proxies: ProxyDto[],
   storeProxies: Record<string, any>[],
   hints: DemoInitHints = {},
+  storeVisitors: Record<string, any>[] = [],
 ): DemoNodeState {
   const h = hashString('demo-state:' + (conn.name || conn.id));
   const storeEnabled =
@@ -301,6 +360,7 @@ function createInitialDemoState(
     offline,
     degraded,
     storeProxies: storeEnabled ? storeProxies.map((s) => structuredClone(s)) : [],
+    storeVisitors: storeEnabled ? storeVisitors.map((s) => structuredClone(s)) : [],
     proxies: proxies.map((p) => {
       const c = structuredClone(p);
       if (!storeEnabled && c.source === 'store') c.source = 'file';
@@ -341,11 +401,21 @@ function ensureDemoState(db: DatabaseSync, conn: NodeConnInput): DemoNodeState {
   const prevCaps = stateRow ? jsonParse<Record<string, any>>(stateRow.capabilities_json, {}) : {};
   const prevServerInfo = stateRow ? jsonParse<Record<string, any> | null>(stateRow.server_info_json, null) : null;
 
+  const prevVisitors = stateRow ? jsonParse<VisitorDto[]>(stateRow.visitors_json || '[]', []) : [];
   let catalog:
-    | { proxies: ProxyDto[]; storeProxies: Record<string, any>[] }
+    | { proxies: ProxyDto[]; storeProxies: Record<string, any>[]; fileVisitors: Record<string, any>[]; storeVisitors: Record<string, any>[] }
     | undefined;
   if (prevProxies.length > 0 || prevStore.length > 0) {
-    catalog = { proxies: prevProxies, storeProxies: prevStore };
+    const storeV = prevVisitors
+      .filter((v) => v.source === 'store')
+      .map((v) => structuredClone((v.config || v.raw || v) as Record<string, any>));
+    const fileV = prevVisitors
+      .filter((v) => v.source !== 'store')
+      .map((v) => {
+        const sub = v.type && isObj(v.raw?.[v.type]) ? (v.raw as any)[v.type] : v.raw || v;
+        return { ...structuredClone(sub as Record<string, any>), name: v.name, type: v.type };
+      });
+    catalog = { proxies: prevProxies, storeProxies: prevStore, fileVisitors: fileV, storeVisitors: storeV };
   } else {
     catalog = generateDemoFrpcCatalog(conn.name || conn.id, {
       degraded: Boolean(hints.degraded),
@@ -368,7 +438,7 @@ function ensureDemoState(db: DatabaseSync, conn: NodeConnInput): DemoNodeState {
       hints.degraded !== undefined
         ? hints.degraded
         : stateRow?.status === 'degraded' || hints.degraded,
-  });
+  }, catalog.storeVisitors);
   if (prevServerInfo) {
     if (Number(prevServerInfo.bindPort) > 0) st.bindPort = Number(prevServerInfo.bindPort);
     if (Number(prevServerInfo.vhostHTTPPort) >= 0) st.vhostHTTPPort = Number(prevServerInfo.vhostHTTPPort);
@@ -382,6 +452,7 @@ function ensureDemoState(db: DatabaseSync, conn: NodeConnInput): DemoNodeState {
     vhostHTTPSPort: st.vhostHTTPSPort,
     storeEnabled: st.storeEnabled,
     proxies: st.proxies,
+    visitors: catalog.fileVisitors,
   });
   reg.nodes.set(conn.id, st);
   return st;
@@ -392,6 +463,7 @@ function applyHintsToState(st: DemoNodeState, hints: DemoInitHints): void {
     st.storeEnabled = Boolean(hints.storeEnabled);
     if (!st.storeEnabled) {
       st.storeProxies = [];
+      st.storeVisitors = [];
       for (const p of st.proxies) if (p.source === 'store') p.source = 'file';
     }
   }
@@ -412,6 +484,38 @@ function simMetrics(st: DemoNodeState, scale = 1): { trafficIn: number; trafficO
     rateOut: Math.max(1000, Math.round(st.baseRateOut * scale * (1 + 0.32 * Math.sin(elapsed / 43 + ph * 1.7)))),
     curConns: Math.max(0, Math.round(st.baseConns * scale * (1 + 0.18 * Math.sin(elapsed / 29 + ph)))),
   };
+}
+
+function isObj(v: unknown): v is Record<string, any> {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function readDemoFileVisitors(st: DemoNodeState): Record<string, any>[] {
+  try {
+    const parsed = parseToml(st.configToml || '');
+    return Array.isArray(parsed.visitors)
+      ? parsed.visitors.filter((v: unknown) => isObj(v) && (v as any).name)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function buildDemoVisitors(st: DemoNodeState, offline = false): VisitorDto[] {
+  const map = new Map<string, VisitorDto>();
+  for (const fv of readDemoFileVisitors(st)) {
+    const dto = normalizeVisitorDto(fv, 'file');
+    if (offline) dto.status = 'offline';
+    map.set(dto.name, dto);
+  }
+  if (st.storeEnabled) {
+    for (const sv of st.storeVisitors) {
+      const dto = normalizeVisitorDto(sv, 'store');
+      if (offline) dto.status = 'offline';
+      map.set(dto.name, dto);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function endpointHost(endpoint: string): string {
@@ -536,6 +640,7 @@ export function buildDemoSnapshot(db: DatabaseSync, conn: NodeConnInput): DemoRu
     const sim = simMetrics(st, 0.6);
     const proxyOnline = proxies.filter((p) => ['running', 'online'].includes(p.status.toLowerCase())).length;
     const storeProxies = st.storeEnabled ? st.storeProxies.map((s) => structuredClone(s)) : [];
+    const visitors = buildDemoVisitors(st, st.offline);
     const summary: NodeSummary = {
       curConns: proxies.reduce((a, p) => a + (p.curConns || 0), 0),
       clientCount: 0,
@@ -556,11 +661,13 @@ export function buildDemoSnapshot(db: DatabaseSync, conn: NodeConnInput): DemoRu
       status: st.offline ? 'offline' : hasErr ? 'degraded' : 'online',
       serverInfo: null,
       proxies,
+      visitors,
       clients: [],
       storeProxies,
       capabilities: {
         api: true,
         store: st.storeEnabled,
+        storeVisitor: st.storeEnabled,
         ssh: Boolean(conn.sshEnabled),
         configRead: true,
         configWrite: true,
@@ -626,6 +733,9 @@ export function buildDemoSnapshot(db: DatabaseSync, conn: NodeConnInput): DemoRu
       if (!sibOffline && p.status === 'running') c.err = undefined;
       c.source = 'server';
       c.raw = p.raw ? { ...(p.raw as any) } : undefined;
+      delete c.secretKey;
+      delete c.allowUsers;
+      delete c.config;
       proxies.push(c);
     }
   }
@@ -695,11 +805,13 @@ export function buildDemoSnapshot(db: DatabaseSync, conn: NodeConnInput): DemoRu
     status: 'online',
     serverInfo,
     proxies,
+    visitors: [],
     clients,
     storeProxies: [],
     capabilities: {
       api: true,
       store: false,
+      storeVisitor: false,
       ssh: Boolean(conn.sshEnabled),
       configRead: Boolean(conn.sshEnabled),
       configWrite: Boolean(conn.sshEnabled),
@@ -734,9 +846,11 @@ export function persistDemoStateCache(db: DatabaseSync, nodeId: string): void {
     status: st.offline ? 'offline' : st.degraded || st.proxies.some((p) => p.err || p.status.toLowerCase().includes('error')) ? 'degraded' : 'online',
     storeProxies: st.storeEnabled ? st.storeProxies : [],
     proxies: st.proxies,
+    visitors: buildDemoVisitors(st, st.offline),
     summary,
     capabilities: {
       store: st.storeEnabled,
+      storeVisitor: st.storeEnabled,
       configRead: true,
       configWrite: true,
       api: true,
@@ -802,40 +916,73 @@ export async function getDemoStoreProxies(db: DatabaseSync, conn: NodeConnInput)
 }
 
 function storeDefToRuntimeProxy(def: Record<string, any>, prev?: ProxyDto): ProxyDto {
-  const type = String(def.type || prev?.type || 'tcp');
-  const sub = def[type] && typeof def[type] === 'object' ? def[type] : def;
-  const localIP = sub.localIP ?? sub.local_ip ?? prev?.localIP ?? '127.0.0.1';
-  const localPort = Number(sub.localPort ?? sub.local_port ?? prev?.localPort ?? 8080);
-  const remotePortRaw = sub.remotePort ?? sub.remote_port;
-  const remotePort = remotePortRaw !== undefined ? Number(remotePortRaw) : prev?.remotePort;
-  const domains = Array.isArray(sub.customDomains)
-    ? sub.customDomains.map(String)
-    : typeof sub.customDomains === 'string' && sub.customDomains
-      ? sub.customDomains.split(',').map((s: string) => s.trim()).filter(Boolean)
-      : prev?.customDomains;
-  const p: ProxyDto = {
-    name: String(def.name || prev?.name || ''),
-    type,
-    status: prev && ['running', 'online'].includes(prev.status) ? prev.status : 'running',
-    localAddr: `${localIP}:${localPort}`,
-    remoteAddr:
-      domains && domains.length
-        ? domains[0]
-        : remotePort
-          ? `:${remotePort}`
-          : prev?.remoteAddr || '',
-    localIP: String(localIP),
-    localPort,
+  const clean = buildProxyDefinition(def, { base: prev ? prev.config || prev.raw : undefined });
+  return proxyDtoFromDefinition(clean, {
+    source: 'store',
+    status: prev && ['running', 'online'].includes(prev.status) ? prev.status : clean[clean.type]?.enabled === false ? 'disabled' : 'running',
     curConns: prev?.curConns || 0,
     todayTrafficIn: prev?.todayTrafficIn || 0,
     todayTrafficOut: prev?.todayTrafficOut || 0,
-    source: 'store',
-    raw: structuredClone(def),
+    err: prev?.err,
+  });
+}
+
+export async function getDemoStoreVisitors(db: DatabaseSync, conn: NodeConnInput) {
+  const st = ensureDemoState(db, conn);
+  return {
+    enabled: st.storeEnabled,
+    visitors: st.storeEnabled ? st.storeVisitors.map((s) => structuredClone(s)) : [],
   };
-  if (remotePort && Number.isFinite(remotePort)) p.remotePort = remotePort;
-  if (domains?.length) p.customDomains = domains;
-  if (sub.subdomain) p.subdomain = String(sub.subdomain);
-  return p;
+}
+
+export async function createDemoStoreVisitor(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+  visitor: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const st = ensureDemoState(db, conn);
+  if (!st.storeEnabled) throw new HttpError(422, 'Store 未开启（需在 frpc 配置 store.path）；可改用「写入配置文件」方式添加 Visitor');
+  const clean = validateVisitorDefinition(visitor);
+  if (st.storeVisitors.some((s) => String(s.name) === clean.name)) {
+    throw new HttpError(409, `Store Visitor ${clean.name} 已存在`);
+  }
+  await simWriteDelay();
+  st.storeVisitors.push(structuredClone(clean));
+  persistDemoStateCache(db, conn.id);
+  return structuredClone(clean);
+}
+
+export async function updateDemoStoreVisitor(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+  name: string,
+  visitor: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const st = ensureDemoState(db, conn);
+  if (!st.storeEnabled) throw new HttpError(422, 'Store 未开启（需在 frpc 配置 store.path）');
+  const idx = st.storeVisitors.findIndex((s) => String(s.name) === name);
+  if (idx < 0) throw new HttpError(404, `Store Visitor ${name} 不存在`);
+  const merged = buildVisitorDefinition({ ...(visitor || {}), name }, { base: st.storeVisitors[idx] });
+  merged.name = name;
+  const clean = validateVisitorDefinition(merged, { isUpdate: true, urlName: name });
+  await simWriteDelay();
+  st.storeVisitors[idx] = structuredClone(clean);
+  persistDemoStateCache(db, conn.id);
+  return structuredClone(clean);
+}
+
+export async function deleteDemoStoreVisitor(
+  db: DatabaseSync,
+  conn: NodeConnInput,
+  name: string,
+): Promise<void> {
+  const st = ensureDemoState(db, conn);
+  if (!st.storeEnabled) throw new HttpError(422, 'Store 未开启（需在 frpc 配置 store.path）');
+  const idx = st.storeVisitors.findIndex((s) => String(s.name) === name);
+  if (idx < 0) throw new HttpError(404, `Store Visitor ${name} 不存在`);
+  await simWriteDelay();
+  st.storeVisitors.splice(idx, 1);
+  persistDemoStateCache(db, conn.id);
 }
 
 export async function createDemoStoreProxy(
@@ -870,9 +1017,9 @@ export async function updateDemoStoreProxy(
   const idx = st.storeProxies.findIndex((s) => String(s.name) === name);
   if (idx < 0) throw new HttpError(404, `Store 代理 ${name} 不存在`);
   await simWriteDelay();
-  const merged = deepMergeToml(st.storeProxies[idx], (proxy || {}) as Record<string, any>);
-  merged.name = String(proxy?.name || name);
-  merged.type = String(merged.type || st.storeProxies[idx].type || 'tcp');
+  const built = buildProxyDefinition({ ...(proxy || {}), name }, { base: st.storeProxies[idx] });
+  built.name = name;
+  const merged = validateProxyDefinition(built);
   st.storeProxies[idx] = merged;
   const pIdx = st.proxies.findIndex((p) => p.name === name);
   const runtime = storeDefToRuntimeProxy(merged, pIdx >= 0 ? st.proxies[pIdx] : undefined);
@@ -911,6 +1058,7 @@ export function readDemoConfig(db: DatabaseSync, conn: NodeConnInput): string {
       vhostHTTPSPort: st.vhostHTTPSPort,
       storeEnabled: st.storeEnabled,
       proxies: st.proxies,
+      visitors: readDemoFileVisitors(st),
     });
   }
   return st.configToml;
@@ -937,22 +1085,11 @@ export async function writeDemoConfig(
     for (const raw of parsed.proxies as Array<Record<string, any>>) {
       if (!raw || typeof raw !== 'object' || !raw.name) continue;
       const type = String(raw.type || 'tcp');
-      const item = normalizeFrpcProxy(
-        {
-          name: raw.name,
-          type,
-          status: 'running',
-          local_addr: `${raw.localIP || '127.0.0.1'}:${raw.localPort || 8080}`,
-          remote_addr: raw.remotePort ? `:${raw.remotePort}` : Array.isArray(raw.customDomains) ? String(raw.customDomains[0]) : '',
-        },
-        type,
+      const item = proxyDtoFromDefinition(
+        { ...raw, name: raw.name, type },
+        { source: 'file', status: raw.enabled === false ? 'disabled' : 'running' },
       );
-      item.source = 'file';
       item.raw = structuredClone(raw);
-      item.localIP = String(raw.localIP || '127.0.0.1');
-      item.localPort = Number(raw.localPort) || undefined;
-      if (raw.remotePort) item.remotePort = Number(raw.remotePort);
-      if (Array.isArray(raw.customDomains)) item.customDomains = raw.customDomains.map(String);
       fileProxies.push(item);
     }
     const storeNames = new Set(existingStore.map((p) => p.name));
