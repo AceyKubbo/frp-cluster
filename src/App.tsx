@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, ToastProvider, AuthProvider, UIProvider, useAuth } from './context/AppContext';
-import { BrandLogo } from './components/BrandLogo';
+import { BrandBootScreen } from './components/BrandBootScreen';
 import { Shell } from './components/Shell';
 import { LoginPage } from './pages/LoginPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -14,18 +14,7 @@ import { BootstrapPage } from './pages/BootstrapPage';
 import { getBootstrapStatus, invokeErrorMessage, type BootstrapStatus } from './api/bootstrap';
 import { isTauriRuntime } from './api/client';
 
-function BrandBootScreen() {
-  return (
-    <div className="brand-boot-screen">
-      <div className="brand-boot-inner">
-        <BrandLogo size={56} />
-        <div className="brand-boot-name">FrpCluster</div>
-        <div className="brand-boot-sub mono">FRP CLUSTER CONTROL PLANE</div>
-        <div className="brand-boot-bar"><span /></div>
-      </div>
-    </div>
-  );
-}
+const MIN_BOOT_SCREEN_MS = 600;
 
 function AuthenticatedApp() {
   const { user, loading } = useAuth();
@@ -55,6 +44,7 @@ function DesktopGate() {
   const [boot, setBoot] = useState<BootstrapStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState(() => !isTauriRuntime());
+  const [startedAt] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     if (!isTauriRuntime()) {
@@ -64,12 +54,17 @@ function DesktopGate() {
     setLoadError(null);
     try {
       const status = await getBootstrapStatus();
+      // Keep the splash visible for a short minimum so fast startups never flash/flicker.
+      const remaining = MIN_BOOT_SCREEN_MS - (Date.now() - startedAt);
+      if (remaining > 0) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, remaining));
+      }
       setBoot(status);
       if (status.state === 'ready') setReady(true);
     } catch (err) {
       setLoadError(invokeErrorMessage(err, '无法读取桌面核心状态'));
     }
-  }, []);
+  }, [startedAt]);
 
   useEffect(() => {
     void load();

@@ -1,54 +1,58 @@
+use crate::state::DesktopCoreState;
 use base64::Engine as _;
 use frp_core::api::{ApiRequest, ApiResponse};
 use frp_core::app_core::{BootstrapStatus, InspectLegacyResult, MigrationResult};
-use frp_core::{AppCore, CoreError};
+use frp_core::CoreError;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 
 #[tauri::command(rename_all = "camelCase")]
 pub async fn core_request(
-    state: tauri::State<'_, Arc<AppCore>>,
+    state: tauri::State<'_, DesktopCoreState>,
     request: ApiRequest,
 ) -> Result<ApiResponse, String> {
-    Ok(state.inner().clone().request(request).await)
+    let core = state.core().await?;
+    Ok(core.request(request).await)
 }
 
 #[tauri::command(rename_all = "camelCase")]
 pub async fn bootstrap_status(
-    state: tauri::State<'_, Arc<AppCore>>,
+    state: tauri::State<'_, DesktopCoreState>,
 ) -> Result<BootstrapStatus, String> {
-    Ok(state.bootstrap_status().await)
+    let core = state.core().await?;
+    Ok(core.bootstrap_status().await)
 }
 
 #[tauri::command(rename_all = "camelCase")]
 pub async fn inspect_legacy_source(
-    state: tauri::State<'_, Arc<AppCore>>,
+    state: tauri::State<'_, DesktopCoreState>,
     data_dir: String,
 ) -> Result<InspectLegacyResult, CoreError> {
-    state.inspect_legacy_source(&data_dir).await
+    let core = state.core().await.map_err(CoreError::internal)?;
+    core.inspect_legacy_source(&data_dir).await
 }
 
 #[tauri::command(rename_all = "camelCase")]
 pub async fn run_legacy_migration(
-    state: tauri::State<'_, Arc<AppCore>>,
+    state: tauri::State<'_, DesktopCoreState>,
     source_data_dir: String,
     panel_secret: Option<String>,
     target_data_dir: Option<String>,
 ) -> Result<MigrationResult, CoreError> {
-    state
-        .run_legacy_migration(&source_data_dir, panel_secret, target_data_dir)
+    let core = state.core().await.map_err(CoreError::internal)?;
+    core.run_legacy_migration(&source_data_dir, panel_secret, target_data_dir)
         .await
 }
 
 #[tauri::command(rename_all = "camelCase")]
 pub async fn initialize_fresh_database(
-    state: tauri::State<'_, Arc<AppCore>>,
+    state: tauri::State<'_, DesktopCoreState>,
     target_data_dir: Option<String>,
 ) -> Result<MigrationResult, CoreError> {
-    state.initialize_fresh_database(target_data_dir).await
+    let core = state.core().await.map_err(CoreError::internal)?;
+    core.initialize_fresh_database(target_data_dir).await
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -6,13 +6,59 @@
     <meta name="theme-color" content="#0b1017" />
     <meta name="description" content="FrpCluster - 第三方 FRP 集群接入、批量运维与网络拓扑控制面" />
     <title>FrpCluster · 集群控制面板</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      html, body { margin: 0; background: #0b1017; }
+      .brand-boot-screen { position: fixed; inset: 0; z-index: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(circle at 50% 45%, rgba(53, 214, 193, 0.1), transparent 44%), var(--bg, #0b1017); color: var(--text-primary, #e7eef7); font-family: var(--font-sans, "IBM Plex Sans", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif); }
+      .brand-boot-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(53, 214, 193, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(53, 214, 193, 0.05) 1px, transparent 1px); background-size: 36px 36px; -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 0%, transparent 68%); mask-image: radial-gradient(circle at 50% 46%, #000 0%, transparent 68%); }
+      .brand-boot-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 24px; user-select: none; }
+      .brand-boot-emblem { position: relative; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; }
+      .brand-boot-logo { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 18px rgba(53, 214, 193, 0.22)); animation: bootPulse 2.2s ease-in-out infinite; }
+      .brand-boot-ring { position: absolute; border-radius: 50%; pointer-events: none; }
+      .brand-boot-ring-outer { inset: 0; border: 1.5px solid rgba(53, 214, 193, 0.14); border-top-color: var(--teal, #35d6c1); border-right-color: rgba(53, 214, 193, 0.45); animation: bootSpin 1.5s linear infinite; }
+      .brand-boot-ring-inner { inset: 10px; border: 1px dashed rgba(53, 214, 193, 0.3); animation: bootSpinReverse 9s linear infinite; }
+      .brand-boot-name { margin-top: 18px; font-family: var(--font-display, "Barlow Condensed", "Noto Sans SC", sans-serif); font-size: 38px; font-weight: 700; letter-spacing: 1.2px; line-height: 1.1; color: var(--text-primary, #e7eef7); }
+      .brand-boot-sub { margin-top: 6px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; letter-spacing: 2.5px; color: var(--text-muted, #5d7088); }
+      .brand-boot-status { margin-top: 24px; min-height: 20px; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; color: var(--text-secondary, #8fa2ba); }
+      .brand-boot-spinner { color: var(--teal, #35d6c1); animation: bootSpin 0.9s linear infinite; flex-shrink: 0; }
+      .brand-boot-bar { margin-top: 14px; width: 200px; height: 3px; background: var(--border, #223044); border-radius: 999px; overflow: hidden; position: relative; }
+      .brand-boot-bar span { position: absolute; top: 0; left: 0; width: 42%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, rgba(53, 214, 193, 0.25), var(--teal, #35d6c1), rgba(53, 214, 193, 0.25)); box-shadow: 0 0 12px rgba(53, 214, 193, 0.45); animation: bootSlide 1.25s ease-in-out infinite; }
+      @keyframes bootSpin { to { transform: rotate(360deg); } }
+      @keyframes bootSpinReverse { to { transform: rotate(-360deg); } }
+      @keyframes bootPulse { 0%, 100% { transform: scale(1); opacity: 0.95; } 50% { transform: scale(1.05); opacity: 1; } }
+      @keyframes bootSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="brand-boot-screen" role="status" aria-live="polite" data-testid="brand-boot-screen">
+        <div class="brand-boot-grid" aria-hidden="true"></div>
+        <div class="brand-boot-inner">
+          <div class="brand-boot-emblem" aria-hidden="true">
+            <span class="brand-boot-ring brand-boot-ring-outer"></span>
+            <span class="brand-boot-ring brand-boot-ring-inner"></span>
+            <div class="brand-boot-logo">
+              <svg width="52" height="52" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="brand-logo" aria-hidden="true">
+                <polygon points="15,5 28,5 34.5,16.5 28,28 15,28 8.5,16.5" stroke="#35d6c1" stroke-width="2.4" stroke-linejoin="round" fill="rgba(53,214,193,0.09)"></polygon>
+                <polygon points="20,20 33,20 39.5,31.5 33,43 20,43 13.5,31.5" stroke="#35d6c1" stroke-width="2.4" stroke-linejoin="round" fill="rgba(53,214,193,0.13)"></polygon>
+                <path d="M19.5 16.5H28.5L33 24.5" stroke="#35d6c1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                <circle cx="33.5" cy="10.5" r="3" fill="#ffb454"></circle>
+                <circle cx="10" cy="36.5" r="2.4" fill="#35d6c1"></circle>
+              </svg>
+            </div>
+          </div>
+          <div class="brand-boot-name">FrpCluster</div>
+          <div class="brand-boot-sub mono">FRP CLUSTER CONTROL PLANE</div>
+          <div class="brand-boot-status">
+            <svg class="brand-boot-spinner" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+            </svg>
+            <span class="brand-boot-message">正在启动，请稍候…</span>
+          </div>
+          <div class="brand-boot-bar" aria-hidden="true"><span></span></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

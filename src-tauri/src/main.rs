@@ -2,13 +2,14 @@
 
 mod commands;
 mod events;
+mod state;
 
 use frp_core::app_core::AppCoreBootstrapOptions;
 use frp_core::bootstrap_dir::DataDirPointerStore;
 use frp_core::runtime::CoreRuntimeConfig;
 use frp_core::AppCore;
+use state::DesktopCoreState;
 use std::path::PathBuf;
-use std::sync::Arc;
 use tauri::Manager;
 
 struct LogGuardHolder {
@@ -87,18 +88,36 @@ fn main() {
             // When FRPCLUSTER_DATA_DIR explicitly overrides the directory (E2E / advanced users),
             // never overwrite the persisted default pointer on disk.
             let pointer_store = if has_env_override { None } else { Some(store) };
-            let core = tauri::async_runtime::block_on(AppCore::new_with_bootstrap_options(
-                &data_dir,
-                cfg,
-                AppCoreBootstrapOptions {
-                    default_data_dir: default_dir,
-                    pointer_store,
-                },
-            ))?;
-            app.manage(core.clone());
-            events::spawn_event_bridge(app.handle().clone(), core);
 
-            tracing::info!(dir = %data_dir.display(), "FrpCluster desktop core initialized");
+            // Initialize the core off the main event loop so the webview can paint
+            // the entry loading animation immediately instead of freezing blank.
+            let core_state = DesktopCoreState::new();
+            let publisher = core_state.publisher();
+            app.manage(core_state);
+            let app_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                match AppCore::new_with_bootstrap_options(
+                    &data_dir,
+                    cfg,
+                    AppCoreBootstrapOptions {
+                        default_data_dir: default_dir,
+                        pointer_store,
+                    },
+                )
+                .await
+                {
+                    Ok(core) => {
+                        events::spawn_event_bridge(app_handle, core.clone());
+                        tracing::info!(dir = %data_dir.display(), "FrpCluster desktop core initialized");
+                        let _ = publisher.send(Some(Ok(core)));
+                    }
+                    Err(err) => {
+                        tracing::error!(dir = %data_dir.display(), error = %err, "FrpCluster desktop core initialization failed");
+                        let _ = publisher.send(Some(Err(err.to_string())));
+                    }
+                }
+            });
+
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -106,10 +125,11 @@ fn main() {
 
     app.run(|app_handle, event| {
         if let tauri::RunEvent::Exit = event {
-            let core = app_handle.state::<Arc<AppCore>>().inner().clone();
-            let _ = tauri::async_runtime::block_on(async move {
-                tokio::time::timeout(std::time::Duration::from_secs(5), core.shutdown()).await
-            });
+            if let Some(core) = app_handle.state::<DesktopCoreState>().current() {
+                let _ = tauri::async_runtime::block_on(async move {
+                    tokio::time::timeout(std::time::Duration::from_secs(5), core.shutdown()).await
+                });
+            }
         }
     });
 }

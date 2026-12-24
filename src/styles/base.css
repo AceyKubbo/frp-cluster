@@ -1387,39 +1387,108 @@ html[data-theme="light"] .status-dot-online { background: #0d9f8e; }
 /* ================= Brand Boot Screen ================= */
 
 .brand-boot-screen {
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
+  z-index: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(53, 214, 193, 0.08), transparent 42%),
-    var(--bg);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(53, 214, 193, 0.1), transparent 44%), var(--bg, #0b1017);
+  color: var(--text-primary, #e7eef7);
+  font-family: var(--font-sans, "IBM Plex Sans", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+.brand-boot-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(53, 214, 193, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(53, 214, 193, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 0%, transparent 68%);
+  mask-image: radial-gradient(circle at 50% 46%, #000 0%, transparent 68%);
 }
 .brand-boot-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: 24px;
+  user-select: none;
+}
+.brand-boot-emblem {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-boot-logo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 18px rgba(53, 214, 193, 0.22));
+  animation: bootPulse 2.2s ease-in-out infinite;
+}
+.brand-boot-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.brand-boot-ring-outer {
+  inset: 0;
+  border: 1.5px solid rgba(53, 214, 193, 0.14);
+  border-top-color: var(--teal, #35d6c1);
+  border-right-color: rgba(53, 214, 193, 0.45);
+  animation: bootSpin 1.5s linear infinite;
+}
+.brand-boot-ring-inner {
+  inset: 10px;
+  border: 1px dashed rgba(53, 214, 193, 0.3);
+  animation: bootSpinReverse 9s linear infinite;
 }
 .brand-boot-name {
-  font-family: var(--font-display);
+  margin-top: 18px;
+  font-family: var(--font-display, "Barlow Condensed", "Noto Sans SC", sans-serif);
   font-size: 38px;
   font-weight: 700;
   letter-spacing: 1.2px;
-  margin-top: 14px;
-  color: var(--text-primary);
+  line-height: 1.1;
+  color: var(--text-primary, #e7eef7);
 }
 .brand-boot-sub {
+  margin-top: 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 11px;
   letter-spacing: 2.5px;
-  color: var(--text-muted);
-  margin-top: 4px;
+  color: var(--text-muted, #5d7088);
+}
+.brand-boot-status {
+  margin-top: 24px;
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-secondary, #8fa2ba);
+}
+.brand-boot-spinner {
+  color: var(--teal, #35d6c1);
+  animation: bootSpin 0.9s linear infinite;
+  flex-shrink: 0;
 }
 .brand-boot-bar {
-  margin-top: 24px;
-  width: 160px;
-  height: 2px;
-  background: var(--border);
-  border-radius: 2px;
+  margin-top: 14px;
+  width: 200px;
+  height: 3px;
+  background: var(--border, #223044);
+  border-radius: 999px;
   overflow: hidden;
   position: relative;
 }
@@ -1427,14 +1496,37 @@ html[data-theme="light"] .status-dot-online { background: #0d9f8e; }
   position: absolute;
   top: 0;
   left: 0;
-  width: 45%;
+  width: 42%;
   height: 100%;
-  background: var(--teal);
-  animation: bootSlide 1.2s ease-in-out infinite;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(53, 214, 193, 0.25), var(--teal, #35d6c1), rgba(53, 214, 193, 0.25));
+  box-shadow: 0 0 12px rgba(53, 214, 193, 0.45);
+  animation: bootSlide 1.25s ease-in-out infinite;
+}
+@keyframes bootSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes bootSpinReverse {
+  to { transform: rotate(-360deg); }
+}
+@keyframes bootPulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.05); opacity: 1; }
 }
 @keyframes bootSlide {
   0% { transform: translateX(-100%); }
-  100% { transform: translateX(320%); }
+  100% { transform: translateX(340%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-boot-ring,
+  .brand-boot-logo {
+    animation: none;
+  }
+  .brand-boot-bar span {
+    width: 60%;
+    margin-left: 20%;
+    animation: none;
+  }
 }
 
 .page-enter,
