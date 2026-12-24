@@ -13,6 +13,11 @@ import type {
 import { allSql, getNodeStateRow, jsonParse, listClustersDto, listNodeDtos } from './db.js';
 import { isProxyOnlineStatus } from './frp/adapter.js';
 import { pick, toNumber } from './frp/httpClient.js';
+import {
+  findManagedFrpcForClient,
+  matchClientProxies,
+  resolveFrpcAdminEndpoint,
+} from '../shared/frpcAdmin.js';
 
 interface NodeBundle {
   node: NodeDto;
@@ -60,21 +65,6 @@ function portsOfProxies(proxies: ProxyDto[]): number[] {
     if (set.size >= 16) break;
   }
   return Array.from(set);
-}
-
-function matchClientProxies(proxies: ProxyDto[], client: { clientID?: string; key?: string; user?: string }): ProxyDto[] {
-  const cid = client.clientID || '';
-  const key = client.key || '';
-  let matched = proxies.filter((p) => {
-    const pcid = p.clientId || '';
-    if (cid && pcid && pcid === cid) return true;
-    if (key && pcid && pcid === key) return true;
-    return false;
-  });
-  if (matched.length === 0 && client.user) {
-    matched = proxies.filter((p) => p.user && p.user === client.user);
-  }
-  return matched;
 }
 
 function uniqueStrings(items: string[], max = 6): string[] {
@@ -299,19 +289,20 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
     const matchedFrpcForClient = new Map<string, string>();
 
     for (const c of fb.clients) {
-      const matchedManaged =
-        frpcNodes.find(
-          (m) =>
-            (m.upstreamNodeId === f.id || m.clusterId === f.clusterId) &&
-            m.clientId &&
-            (m.clientId === c.clientID || m.clientId === c.key),
-        ) ||
-        frpcNodes.find(
-          (m) =>
-            (m.upstreamNodeId === f.id || m.clusterId === f.clusterId) &&
-            ((c.clientID && (c.clientID === m.name || c.clientID === m.id)) || (c.hostname && c.hostname === m.name)),
-        ) ||
-        null;
+      const rel = matchClientProxies(fb.proxies, c);
+      const admin = resolveFrpcAdminEndpoint({
+        client: c,
+        matchedProxies: rel,
+        frpsEndpoint: f.endpoint,
+        frpsServerAddr: f.serverAddr,
+        serverInfo: fb.serverInfo,
+        webServerPort: 7400,
+      });
+      const matchedManaged = findManagedFrpcForClient(frpcNodes, c, {
+        frpsId: f.id,
+        clusterId: f.clusterId,
+        candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+      });
 
       if (matchedManaged) {
         matchedFrpcForClient.set(c.key || c.clientID, matchedManaged.id);
@@ -357,7 +348,6 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
         linkFrpsToFrpc(f.id, frpcGraphId, worstStatus(f.status, clientStatus(c, f.status)), `${rel.length} 条隧道`);
       } else {
         const discId = `disc-${f.id}-${safeIdPart(c.clientID || c.key || c.hostname || c.user || 'client')}`;
-        const rel = matchClientProxies(fb.proxies, c);
         const rports = portsOfProxies(rel);
         const st = clientStatus(c, f.status);
         addNode({
@@ -369,7 +359,11 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
           sublabel: c.clientIP || c.hostname || '由 frps 客户端列表上报',
           status: st,
           managed: false,
-          badges: uniqueStrings([...(c.wireProtocol ? [String(c.wireProtocol).toUpperCase()] : []), '未直管']),
+          badges: uniqueStrings([
+            ...(c.wireProtocol ? [String(c.wireProtocol).toUpperCase()] : []),
+            '未直管',
+            ...(admin.viaFrps ? ['隧道可直连'] : []),
+          ]),
           ports: rports,
           metrics: {
             proxyOnline: rel.filter((p) => isProxyOnlineStatus(p.status)).length,
@@ -387,7 +381,10 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
             online: c.online,
             upstreamNodeId: f.id,
             upstreamName: f.name,
-            suggestedEndpoint: `http://${c.clientIP || c.hostname || '127.0.0.1'}:7400`,
+            suggestedEndpoint: admin.suggestedEndpoint,
+            viaFrps: admin.viaFrps,
+            adoptNote: admin.adoptNote,
+            adminCandidates: admin.adminCandidates,
           },
         });
         linkFrpsToFrpc(f.id, discId, st, `${rel.length} 条隧道`);
@@ -406,6 +403,14 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
       const discId = `disc-${f.id}-${safeIdPart(cid)}`;
       const rel = fb.proxies.filter((p) => p.clientId === cid);
       const st: NodeStatus = rel.some((p) => isProxyOnlineStatus(p.status)) ? 'online' : 'offline';
+      const admin = resolveFrpcAdminEndpoint({
+        client: { clientID: cid, key: cid, online: st !== 'offline' },
+        matchedProxies: rel,
+        frpsEndpoint: f.endpoint,
+        frpsServerAddr: f.serverAddr,
+        serverInfo: fb.serverInfo,
+        webServerPort: 7400,
+      });
       addNode({
         id: discId,
         kind: 'frpc',
@@ -415,7 +420,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
         sublabel: '由 frps 代理统计推导',
         status: st,
         managed: false,
-        badges: ['未直管'],
+        badges: uniqueStrings(['未直管', ...(admin.viaFrps ? ['隧道可直连'] : [])]),
         ports: portsOfProxies(rel),
         metrics: { proxyOnline: rel.filter((p) => isProxyOnlineStatus(p.status)).length, proxyTotal: rel.length },
         proxies: rel.slice(0, 50),
@@ -423,7 +428,10 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
           clientID: cid,
           upstreamNodeId: f.id,
           upstreamName: f.name,
-          suggestedEndpoint: '',
+          suggestedEndpoint: admin.suggestedEndpoint,
+          viaFrps: admin.viaFrps,
+          adoptNote: admin.adoptNote,
+          adminCandidates: admin.adminCandidates,
         },
       });
       linkFrpsToFrpc(f.id, discId, st, `${rel.length} 条隧道`);

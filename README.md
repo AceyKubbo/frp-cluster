@@ -28,7 +28,7 @@
 
 ### 2. 批量接入
 - **CSV / JSON 批量导入**：支持文件上传或直接粘贴，自动按名称创建不存在的集群，支持按 endpoint 或 `(集群, 名称)` upsert、并发预探测连通性、跳过不可达新节点；提供 CSV（带 Excel BOM）与 JSON 模板下载。
-- **从 frps 自动发现 frpc 并批量纳管**：输入地址模板（如 `http://{{clientIP}}:7400`，支持 `{{clientIP}}` / `{{hostname}}` / `{{clientID}}`），自动列出该 frps 上报的客户端、已纳管状态、隧道端口，勾选后填一组通用管理凭据即可批量接入。
+- **从 frps 自动发现 frpc 并批量纳管（隧道直连优先）**：默认**不再取客户端上报的动态公网 IP（`clientIP`）**拼管理地址，而是识别该客户端在 frps 上指向本地 webServer（默认 `:7400` 或自定义端口，或明确命名为 `frpc-admin`/`webserver`）的 `tcp`/`http`/`https` 隧道，生成 `http://<frps入口>:<remotePort>` 或 `http(s)://<域名>[:vhost端口]` 直连地址；支持覆盖 frps 对外入口地址、本地 webServer 端口。默认只勾选「在线 + 隧道在线 + 经 frps 直连」的客户端；普通 SSH/RDP/业务隧道不会被误认成管理端；找不到管理隧道的客户端地址留空、不默认勾选（可手动填内网/VPN 地址）。也可显式切换「自定义地址模板」（支持 `{{frpsHost}}`、`{{adminPort}}`、`{{clientIP}}`、`{{hostname}}`、`{{clientID}}`、`{{webServerPort}}`），含 `{{clientIP}}` 的行不默认勾选并给出公网风险提示。支持接入前「预检所选连通性」、默认开启「不可达新节点自动跳过」（`skipUnreachable`，自动清理探测失败的新节点），并自动透传 `upstreamNodeId` 关联上游 frps。
 
 ### 3. 批量运维编排（14 种动作）
 | 动作 | 适用对象 | 通道 | 风险 |
@@ -58,7 +58,7 @@
 
 ### 4. 网络拓扑图
 - 按集群泳道展示 **公网入口 → frps 服务端 → frpc 客户端 → 内网映射服务** 四层拓扑。
-- **未直管客户端自动补全**：即使只接入了 frps，也会通过 `/api/clients` 把该 frps 下连着的第三方 frpc 画到图上（标“未直管”），可在图上直接一键预填纳管。
+- **未直管客户端自动补全**：即使只接入了 frps，也会通过 `/api/clients` 把该 frps 下连着的第三方 frpc 画到图上（标“未直管”，可隧道直连的附“隧道可直连”徽标），可在图上直接一键预填纳管（同样只预填 frps 管理隧道地址，无隧道时不预填动态公网 IP）。
 - 实时状态配色、流量速率标签、链路流动动画、链路聚焦（上下游高亮、其余淡出）、仅看异常、隐藏服务节点、搜索定位、拖拽自定义布局、MiniMap 与 **PNG 导出**。
 - 点击节点打开侧边 Inspector 查看隧道端口与状态（含 STCP/加密共享说明、Visitor 摘要列表与直接新增 Visitor），可直接热加载、清理离线代理、快速新增映射或打开完整节点详情。
 
@@ -140,7 +140,7 @@ webServer.password = "your-strong-admin-password"
 path = "./store.json"
 ```
 
-> **安全提示**：不要将 7500 / 7400 直接暴露到公网。推荐使用内网地址、VPN、堡垒机或安全组 IP 白名单让面板后端访问。frpc 的 Store（含 `/api/store/proxies` 与 `/api/store/visitors`）仅在配置了 `store.path` 时开放（`store.json` 磁盘文件本身为扁平 JSON，而 Store HTTP API 收发嵌套 `ProxyDefinition`/`VisitorDefinition`，面板已自动处理转换）；文件内静态代理或 Visitor 也可直接在节点详情「代理隧道 / Visitor 访问端」选择「写入配置文件 TOML」管理，无需 Store。
+> **安全提示**：不要将 7500 / 7400 直接暴露到公网。推荐使用内网地址、VPN、堡垒机或安全组 IP 白名单让面板后端访问。若通过 frps 隧道纳管 frpc（例如 `[[proxies]]` 用 `type = "tcp"` 把本地 `127.0.0.1:7400` 映射到 frps 的某个 `remotePort`），面板连接的是 `http://<frps地址>:<remotePort>`——请为 `webServer` 配置强密码，并在 frps 安全组/防火墙中仅放行面板出口 IP 访问该映射端口，避免管理端口对全网开放。frpc 的 Store（含 `/api/store/proxies` 与 `/api/store/visitors`）仅在配置了 `store.path` 时开放（`store.json` 磁盘文件本身为扁平 JSON，而 Store HTTP API 收发嵌套 `ProxyDefinition`/`VisitorDefinition`，面板已自动处理转换）；文件内静态代理或 Visitor 也可直接在节点详情「代理隧道 / Visitor 访问端」选择「写入配置文件 TOML」管理，无需 Store。
 
 ### STCP / SUDP / XTCP 加密代理与 Visitor 配置说明
 

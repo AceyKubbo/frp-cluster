@@ -942,7 +942,7 @@ export function NodeDetailDrawer({
                 <div className="flex items-center gap-8">
                   {canOperate && (
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => setDiscoverOpen(true)}>
-                      <Link2 size={13} /> 按模板批量纳管客户端
+                      <Link2 size={13} /> 批量纳管客户端
                     </button>
                   )}
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => void loadDetail()} disabled={detailLoading}>
@@ -982,7 +982,13 @@ export function NodeDetailDrawer({
                                   <button
                                     type="button"
                                     className="btn btn-ghost btn-xs"
-                                    onClick={() =>
+                                    title={
+                                      c.adoptNote ||
+                                      (c.suggestedEndpoint ? '经 frps 隧道直连纳管' : '未发现管理隧道，请手动填写可达的内网/VPN 地址（不默认使用动态公网 IP）')
+                                    }
+                                    onClick={() => {
+                                      const ep = c.suggestedEndpoint || '';
+                                      const cand = (c.adminCandidates || []).find((x) => x.endpoint === ep);
                                       openNodeForm({
                                         initialValues: {
                                           kind: 'frpc',
@@ -992,14 +998,15 @@ export function NodeDetailDrawer({
                                           serverAddr: node.serverAddr || upstreamServerAddr,
                                           serverPort: Number(serverInfo?.bindPort || serverInfo?.bind_port || 7000),
                                           upstreamNodeId: node.id,
-                                          endpoint: `http://${c.clientIP || c.hostname || ''}:7400`,
-                                          tags: ['客户端发现'],
+                                          endpoint: ep,
+                                          ...(cand?.tlsSkipVerify !== undefined ? { tlsSkipVerify: cand.tlsSkipVerify } : {}),
+                                          tags: ep && c.viaFrps ? ['客户端发现', 'frps直连'] : ['客户端发现'],
                                         },
                                         onSaved: () => notifyChanged(),
-                                      })
-                                    }
+                                      });
+                                    }}
                                   >
-                                    纳管
+                                    {c.suggestedEndpoint && c.viaFrps ? '隧道纳管' : '纳管'}
                                   </button>
                                 )}
                               </div>

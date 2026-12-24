@@ -1,0 +1,529 @@
+import type {
+  AdminEndpointCandidate,
+  ClientInfoDto,
+  ProxyDto,
+} from './types.js';
+
+export const DEFAULT_FRPC_WEB_SERVER_PORT = 7400;
+
+const ONLINE_PROXY_STATUSES = new Set(['online', 'running', 'success', 'unknown']);
+
+const BLOCKED_HOSTS = new Set([
+  '169.254.169.254',
+  'metadata.google.internal',
+  'metadata',
+  '::ffff:169.254.169.254',
+  'fd00:ec2::254',
+]);
+
+/** 明确的非 Web 业务端口：避免把名字含 web/admin 的 SSH、RDP、数据库隧道误认成 frpc 管理端 */
+const NON_WEB_LOCAL_PORTS = new Set([
+  21, 22, 23, 25, 53, 110, 143, 465, 587, 993, 995,
+  3306, 3389, 5432, 5900, 6379, 9200, 27017,
+]);
+
+/** 仅当名称明确指向 frpc 自身 webServer 时才作为非标准本地端口的兜底识别 */
+const STRONG_FRPC_ADMIN_NAME_RE =
+  /(^|[-_.])(frpc[-_]?(admin|web|webadmin|webserver|dashboard|mgmt|manage|console)|(admin|dashboard|web)[-_]?frpc|web[-_]?server)([-_.]|$)/i;
+
+const FRPC_ADMIN_NAME_FOR_UNKNOWN_PORT_RE =
+  /(^|[-_.])frpc[-_]?(admin|web|webadmin|webserver|dashboard|mgmt)([-_.]|$)/i;
+
+function toPort(v: unknown): number {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 && n <= 65535 ? n : 0;
+}
+
+function portFromAddr(addr: unknown): number {
+  const s = String(addr || '').trim();
+  if (!s) return 0;
+  const idx = s.lastIndexOf(':');
+  if (idx < 0) return 0;
+  return toPort(s.slice(idx + 1));
+}
+
+function isWildcardHost(host: string): boolean {
+  const h = host.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  return !h || h === '0.0.0.0' || h === '::' || h === '::0' || h === '0:0:0:0:0:0:0:0';
+}
+
+export function isBlockedMetadataHost(host: string): boolean {
+  const h = String(host || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  return BLOCKED_HOSTS.has(h);
+}
+
+/** 将裸主机规范化为可放入 URL 的形式（IPv6 自动补 []） */
+export function formatHostForUrl(host: string): string {
+  const h = String(host || '').trim().replace(/^\[|\]$/g, '');
+  if (!h) return '';
+  return h.includes(':') ? `[${h}]` : h;
+}
+
+/** 清理用户输入或 endpoint 中的主机（兼容带 scheme、端口、路径或 IPv6 括号） */
+export function cleanHostInput(raw: string): string {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.includes('://')) {
+    try {
+      s = new URL(s).hostname;
+    } catch {
+      s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split('/')[0];
+    }
+  } else {
+    s = s.split('/')[0];
+  }
+  s = s.trim().replace(/^\[|\]$/g, '');
+  // 非 IPv6（冒号最多一个）时去掉尾部 :port
+  if (s.split(':').length === 2) {
+    s = s.replace(/:\d+$/, '');
+  }
+  return s;
+}
+
+export function resolveFrpsDialHost(opts: {
+  frpsEndpoint: string;
+  frpsServerAddr?: string;
+  frpsHostOverride?: string;
+}): string {
+  const override = cleanHostInput(opts.frpsHostOverride || '');
+  if (override && !isWildcardHost(override) && !isBlockedMetadataHost(override)) return override;
+
+  let fromEndpoint = '';
+  const ep = String(opts.frpsEndpoint || '').trim();
+  if (ep.startsWith('demo://')) {
+    fromEndpoint = ep.slice('demo://'.length).split('/')[0].split(':')[0];
+  } else {
+    fromEndpoint = cleanHostInput(ep);
+  }
+  if (fromEndpoint && !isWildcardHost(fromEndpoint) && !isBlockedMetadataHost(fromEndpoint)) return fromEndpoint;
+
+  const serverAddr = cleanHostInput(opts.frpsServerAddr || '');
+  if (serverAddr && !isWildcardHost(serverAddr) && !isBlockedMetadataHost(serverAddr)) return serverAddr;
+  return '127.0.0.1';
+}
+
+function extractLocalPort(p: ProxyDto): number {
+  const direct = toPort(p.localPort) || portFromAddr(p.localAddr);
+  if (direct) return direct;
+  const type = String(p.type || '').toLowerCase();
+  const cfg = (p.config && typeof p.config === 'object' ? p.config[type] : undefined) as Record<string, unknown> | undefined;
+  const raw = (p.raw && typeof p.raw === 'object' ? p.raw : {}) as Record<string, any>;
+  const rawConf = raw.conf && typeof raw.conf === 'object' ? raw.conf : raw;
+  return (
+    toPort(cfg?.localPort) ||
+    toPort(cfg?.local_port) ||
+    toPort(raw.local_port) ||
+    toPort(raw.localPort) ||
+    toPort(rawConf.local_port) ||
+    toPort(rawConf.localPort) ||
+    toPort(raw[type]?.localPort)
+  );
+}
+
+function extractRemotePort(p: ProxyDto): number {
+  const direct = toPort(p.remotePort) || portFromAddr(p.remoteAddr);
+  if (direct) return direct;
+  const type = String(p.type || '').toLowerCase();
+  const cfg = (p.config && typeof p.config === 'object' ? p.config[type] : undefined) as Record<string, unknown> | undefined;
+  const raw = (p.raw && typeof p.raw === 'object' ? p.raw : {}) as Record<string, any>;
+  const rawConf = raw.conf && typeof raw.conf === 'object' ? raw.conf : raw;
+  return (
+    toPort(cfg?.remotePort) ||
+    toPort(cfg?.remote_port) ||
+    toPort(raw.remote_port) ||
+    toPort(raw.remotePort) ||
+    toPort(rawConf.remote_port) ||
+    toPort(rawConf.remotePort) ||
+    toPort(raw[type]?.remotePort)
+  );
+}
+
+function cleanDomain(raw: unknown): string {
+  let d = String(raw || '').trim().toLowerCase();
+  if (!d) return '';
+  d = d.replace(/^https?:\/\//, '').split('/')[0].split('@').pop() || '';
+  if (d.startsWith('[')) {
+    const end = d.indexOf(']');
+    d = end > 0 ? d.slice(0, end + 1) : '';
+  } else if (d.split(':').length === 2) {
+    d = d.split(':')[0];
+  }
+  d = d.replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (!d || isBlockedMetadataHost(d)) return '';
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(d) || d.includes(':')) return d;
+  return /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(d) ? d : '';
+}
+
+function extractDomain(p: ProxyDto, serverInfo?: Record<string, unknown> | null): string {
+  for (const d of p.customDomains || []) {
+    const cleaned = cleanDomain(d);
+    if (cleaned) return cleaned;
+  }
+  if (p.subdomain) {
+    const subHost = cleanDomain(serverInfo?.subdomainHost ?? serverInfo?.subdomain_host);
+    const sub = cleanDomain(p.subdomain);
+    if (sub && subHost) {
+      const full = `${sub}.${subHost}`;
+      return isBlockedMetadataHost(full) ? '' : full;
+    }
+  }
+  return '';
+}
+
+function isProxyDisabled(p: ProxyDto): boolean {
+  const st = String(p.status || '').toLowerCase();
+  return p.enabled === false || st === 'disabled';
+}
+
+function isProxyOnline(p: ProxyDto): boolean {
+  if (isProxyDisabled(p)) return false;
+  const st = String(p.status || '').toLowerCase();
+  return ONLINE_PROXY_STATUSES.has(st);
+}
+
+export function isValidAdminEndpointUrl(endpoint: string): boolean {
+  const s = String(endpoint || '').trim();
+  if (!s) return false;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    if (!u.hostname || isBlockedMetadataHost(u.hostname)) return false;
+    // 模板里端口占位符为空时避免 http://host: 被 URL 静默吞掉冒号
+    if (/^https?:\/\/[^/]*:(?:\/|$)/i.test(s)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 从该客户端上报到 frps 的代理中，识别可用于直连 frpc webServer 的管理隧道。
+ * 只匹配 localPort == webServerPort（默认 7400）或明确命名为 frpc webServer 的管理隧道，
+ * 绝不会把普通 SSH/RDP/业务 Web 隧道当成管理端。
+ */
+export function buildFrpcAdminCandidates(opts: {
+  proxies: ProxyDto[];
+  frpsEndpoint: string;
+  frpsServerAddr?: string;
+  frpsHostOverride?: string;
+  serverInfo?: Record<string, unknown> | null;
+  webServerPort?: number;
+}): AdminEndpointCandidate[] {
+  const webPort = toPort(opts.webServerPort) || DEFAULT_FRPC_WEB_SERVER_PORT;
+  const serverInfo = opts.serverInfo || {};
+  const vhostHTTPPort = Number(serverInfo.vhostHTTPPort ?? serverInfo.vhost_http_port ?? 0) || 0;
+  const vhostHTTPSPort = Number(serverInfo.vhostHTTPSPort ?? serverInfo.vhost_https_port ?? 0) || 0;
+  const frpsHost = resolveFrpsDialHost({
+    frpsEndpoint: opts.frpsEndpoint,
+    frpsServerAddr: opts.frpsServerAddr,
+    frpsHostOverride: opts.frpsHostOverride,
+  });
+  const frpsHostUrl = formatHostForUrl(frpsHost);
+
+  const scored: Array<{ c: AdminEndpointCandidate; score: number; order: number }> = [];
+  let order = 0;
+
+  for (const p of opts.proxies || []) {
+    const type = String(p.type || '').toLowerCase();
+    if (type !== 'tcp' && type !== 'http' && type !== 'https') continue;
+    if (isProxyDisabled(p)) continue;
+    const proxyName = String(p.name || '');
+
+    const localPort = extractLocalPort(p);
+    const portMatched = localPort > 0 && localPort === webPort;
+    let matchedBy: 'localPort' | 'name' | null = null;
+
+    if (portMatched) {
+      matchedBy = 'localPort';
+    } else if (localPort === 0) {
+      // 部分 frps 版本未返回 local_port 时，仅对强特征 frpc 管理命名做保守匹配
+      if (FRPC_ADMIN_NAME_FOR_UNKNOWN_PORT_RE.test(proxyName)) matchedBy = 'name';
+    } else if (!NON_WEB_LOCAL_PORTS.has(localPort) && STRONG_FRPC_ADMIN_NAME_RE.test(proxyName)) {
+      matchedBy = 'name';
+    }
+    if (!matchedBy) continue;
+
+    const proxyOnline = isProxyOnline(p);
+    let endpoint = '';
+    let source: AdminEndpointCandidate['source'] = 'frps-tcp-proxy';
+    let remotePort: number | undefined;
+    let domain: string | undefined;
+    let tlsSkipVerify: boolean | undefined;
+
+    if (type === 'tcp') {
+      remotePort = extractRemotePort(p) || undefined;
+      if (!remotePort) continue;
+      endpoint = `http://${frpsHostUrl}:${remotePort}`;
+      source = 'frps-tcp-proxy';
+    } else {
+      domain = extractDomain(p, serverInfo);
+      if (!domain) continue;
+      const domainUrl = formatHostForUrl(domain);
+      if (type === 'http') {
+        const portSuffix = vhostHTTPPort > 0 && vhostHTTPPort !== 80 ? `:${vhostHTTPPort}` : '';
+        endpoint = `http://${domainUrl}${portSuffix}`;
+        source = 'frps-http-proxy';
+      } else {
+        const portSuffix = vhostHTTPSPort > 0 && vhostHTTPSPort !== 443 ? `:${vhostHTTPSPort}` : '';
+        endpoint = `https://${domainUrl}${portSuffix}`;
+        source = 'frps-https-proxy';
+        tlsSkipVerify = false;
+      }
+    }
+
+    if (!isValidAdminEndpointUrl(endpoint)) continue;
+
+    const localDesc = localPort > 0 ? `本地 :${localPort}` : (matchedBy === 'name' ? '按名称识别' : '');
+    const targetDesc =
+      type === 'tcp'
+        ? `frps :${remotePort} → ${localDesc || 'webServer'}`
+        : `${domain}${type === 'http' && vhostHTTPPort > 0 && vhostHTTPPort !== 80 ? ':' + vhostHTTPPort : ''} → ${localDesc || 'webServer'}`;
+    const label = `${type.toUpperCase()} 隧道 ${proxyName}（${targetDesc}）${proxyOnline ? '' : ' · 隧道离线'}`;
+
+    let score = 0;
+    if (proxyOnline) score += 100;
+    if (matchedBy === 'localPort') score += 40;
+    if (type === 'tcp') score += 20;
+
+    scored.push({
+      order: order++,
+      score,
+      c: {
+        endpoint,
+        source,
+        viaFrps: true,
+        proxyName,
+        proxyType: type,
+        ...(localPort > 0 ? { localPort } : {}),
+        ...(remotePort ? { remotePort } : {}),
+        ...(domain ? { customDomains: [domain] } : {}),
+        proxyOnline,
+        matchedBy,
+        label,
+        ...(tlsSkipVerify !== undefined ? { tlsSkipVerify } : {}),
+      },
+    });
+  }
+
+  scored.sort((a, b) => b.score - a.score || a.order - b.order);
+  const seen = new Set<string>();
+  const out: AdminEndpointCandidate[] = [];
+  for (const item of scored) {
+    if (seen.has(item.c.endpoint)) continue;
+    seen.add(item.c.endpoint);
+    out.push(item.c);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+/**
+ * 匹配某客户端在 frps 上报的代理。
+ * 仅在代理未显式归属其它 clientId 时才按 user 兜底，避免把 A 客户端的管理隧道算到同 user 的 B 客户端头上。
+ */
+export function matchClientProxies(
+  proxies: ProxyDto[],
+  client: { clientID?: string; key?: string; user?: string },
+): ProxyDto[] {
+  const cid = client.clientID || '';
+  const key = client.key || '';
+  const matched = (proxies || []).filter((p) => {
+    const pcid = p.clientId || '';
+    if (!pcid) return false;
+    if (cid && pcid === cid) return true;
+    if (key && pcid === key) return true;
+    return false;
+  });
+  if (matched.length > 0) return matched;
+  if (!client.user) return [];
+  return (proxies || []).filter((p) => p.user && p.user === client.user && !(p.clientId && p.clientId !== cid && p.clientId !== key));
+}
+
+export interface FrpcAdminResolution {
+  suggestedEndpoint: string;
+  endpointSource: 'frps-tcp-proxy' | 'frps-http-proxy' | 'frps-https-proxy' | 'template' | 'none';
+  viaFrps: boolean;
+  directlyAdoptable: boolean;
+  usesClientIP: boolean;
+  adoptNote: string;
+  adminCandidates: AdminEndpointCandidate[];
+  frpsHost: string;
+  webServerPort: number;
+}
+
+export function renderAdminAddressTemplate(
+  template: string,
+  ctx: {
+    client: { clientIP?: string; hostname?: string; clientID?: string; key?: string };
+    frpsHost: string;
+    webServerPort: number;
+    adminRemotePort?: number;
+  },
+): string {
+  const cid = ctx.client.clientID || '';
+  return template
+    .replace(/\{\{\s*clientIP\s*\}\}/g, ctx.client.clientIP || ctx.client.hostname || '')
+    .replace(/\{\{\s*hostname\s*\}\}/g, ctx.client.hostname || ctx.client.clientIP || '')
+    .replace(/\{\{\s*clientID\s*\}\}/g, cid ? encodeURIComponent(cid) : ctx.client.key || '')
+    .replace(/\{\{\s*frpsHost\s*\}\}/g, formatHostForUrl(ctx.frpsHost))
+    .replace(/\{\{\s*webServerPort\s*\}\}/g, String(ctx.webServerPort))
+    .replace(/\{\{\s*adminPort\s*\}\}/g, ctx.adminRemotePort ? String(ctx.adminRemotePort) : '');
+}
+
+/**
+ * 计算推荐管理地址：
+ * - 默认（不传 addressTemplate）：优先取经 frps 隧道直连的候选地址；没有则留空，绝不默认回退动态公网 clientIP。
+ * - 显式传 addressTemplate：按用户模板渲染（支持 {{frpsHost}} 等占位符），并如实标注 viaFrps / usesClientIP。
+ */
+export function resolveFrpcAdminEndpoint(opts: {
+  client: Partial<Pick<ClientInfoDto, 'clientIP' | 'hostname' | 'clientID' | 'key' | 'online'>>;
+  matchedProxies: ProxyDto[];
+  frpsEndpoint: string;
+  frpsServerAddr?: string;
+  frpsHostOverride?: string;
+  serverInfo?: Record<string, unknown> | null;
+  webServerPort?: number;
+  addressTemplate?: string;
+}): FrpcAdminResolution {
+  const webPort = toPort(opts.webServerPort) || DEFAULT_FRPC_WEB_SERVER_PORT;
+  const frpsHost = resolveFrpsDialHost({
+    frpsEndpoint: opts.frpsEndpoint,
+    frpsServerAddr: opts.frpsServerAddr,
+    frpsHostOverride: opts.frpsHostOverride,
+  });
+  const adminCandidates = buildFrpcAdminCandidates({
+    proxies: opts.matchedProxies,
+    frpsEndpoint: opts.frpsEndpoint,
+    frpsServerAddr: opts.frpsServerAddr,
+    frpsHostOverride: opts.frpsHostOverride,
+    serverInfo: opts.serverInfo,
+    webServerPort: webPort,
+  });
+  const best = adminCandidates[0];
+  const clientOnline = opts.client.online !== false;
+  const template = String(opts.addressTemplate || '').trim();
+
+  if (template) {
+    const usesClientIP = /\{\{\s*clientIP\s*\}\}/.test(template);
+    const usesHostname = /\{\{\s*hostname\s*\}\}/.test(template);
+    const rendered = renderAdminAddressTemplate(template, {
+      client: opts.client,
+      frpsHost,
+      webServerPort: webPort,
+      adminRemotePort: best?.remotePort,
+    });
+    const valid = isValidAdminEndpointUrl(rendered);
+    const suggestedEndpoint = valid ? rendered : '';
+    const viaFrps = Boolean(valid && !usesClientIP && !usesHostname);
+    const directlyAdoptable = Boolean(valid && clientOnline && viaFrps);
+    const adoptNote = !valid
+      ? '按当前模板生成的管理地址无效或不完整，请检查模板与端口占位符'
+      : usesClientIP
+        ? '当前模板使用了客户端上报 IP（clientIP 常为动态公网/NAT 出口，入站可能不可达），已按显式模板生成'
+        : viaFrps
+          ? '按自定义模板生成，指向 frps 入口地址（非客户端上报 IP）'
+          : '按自定义模板生成（请确认该地址在面板侧可达）';
+    return {
+      suggestedEndpoint,
+      endpointSource: valid ? 'template' : 'none',
+      viaFrps,
+      directlyAdoptable,
+      usesClientIP,
+      adoptNote,
+      adminCandidates,
+      frpsHost,
+      webServerPort: webPort,
+    };
+  }
+
+  if (best) {
+    const directlyAdoptable = Boolean(clientOnline && best.proxyOnline);
+    const adoptNote = directlyAdoptable
+      ? `经 frps 隧道直连（${best.proxyName}，非客户端公网 IP）`
+      : !clientOnline
+        ? `客户端当前离线；已找到管理隧道 ${best.proxyName}，暂不自动勾选接入`
+        : `管理隧道 ${best.proxyName} 当前未在线，暂不自动勾选接入`;
+    return {
+      suggestedEndpoint: best.endpoint,
+      endpointSource: best.source,
+      viaFrps: true,
+      directlyAdoptable,
+      usesClientIP: false,
+      adoptNote,
+      adminCandidates,
+      frpsHost,
+      webServerPort: webPort,
+    };
+  }
+
+  return {
+    suggestedEndpoint: '',
+    endpointSource: 'none',
+    viaFrps: false,
+    directlyAdoptable: false,
+    usesClientIP: false,
+    adoptNote: clientOnline
+      ? `未发现指向本地 webServer(:${webPort}) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址`
+      : `客户端离线且未发现指向 webServer(:${webPort}) 的 frps 管理隧道，默认不采用其动态公网 IP`,
+    adminCandidates,
+    frpsHost,
+    webServerPort: webPort,
+  };
+}
+
+interface ManagedNodeLike {
+  id: string;
+  kind?: string;
+  name: string;
+  endpoint: string;
+  clientId?: string;
+  clusterId: string;
+  upstreamNodeId?: string | null;
+}
+
+function normEndpoint(ep: string): string {
+  return String(ep || '').trim().replace(/\/+$/, '').toLowerCase();
+}
+
+/**
+ * 判断某个 frps 上报的客户端是否已被纳管：
+ * 1) clientId 精确匹配；2) 已纳管节点 endpoint 命中该客户端的任一管理隧道候选地址；3) 同集群/上游下名称匹配。
+ */
+export function findManagedFrpcForClient<T extends ManagedNodeLike>(
+  frpcNodes: T[],
+  client: Partial<Pick<ClientInfoDto, 'clientID' | 'key' | 'hostname'>>,
+  opts: { frpsId: string; clusterId: string; candidateEndpoints?: string[] },
+): T | null {
+  const list = (frpcNodes || []).filter((n) => !n.kind || n.kind === 'frpc');
+  const cid = client.clientID || '';
+  const key = client.key || '';
+
+  const byClientId = list.filter((m) => m.clientId && (m.clientId === cid || m.clientId === key));
+  if (byClientId.length > 0) {
+    return (
+      byClientId.find((m) => m.upstreamNodeId && m.upstreamNodeId === opts.frpsId) ||
+      byClientId.find((m) => m.clusterId === opts.clusterId) ||
+      byClientId[0]
+    );
+  }
+
+  const candSet = new Set((opts.candidateEndpoints || []).filter(Boolean).map(normEndpoint));
+  if (candSet.size > 0) {
+    const byEndpoint = list.filter((m) => candSet.has(normEndpoint(m.endpoint)));
+    if (byEndpoint.length > 0) {
+      return (
+        byEndpoint.find((m) => m.upstreamNodeId === opts.frpsId) ||
+        byEndpoint.find((m) => m.clusterId === opts.clusterId) ||
+        byEndpoint[0]
+      );
+    }
+  }
+
+  const inScope = list.filter(
+    (m) => m.upstreamNodeId === opts.frpsId || m.clusterId === opts.clusterId,
+  );
+  return (
+    inScope.find((m) => (cid && m.name === cid) || (client.hostname && m.name === client.hostname)) ||
+    null
+  );
+}

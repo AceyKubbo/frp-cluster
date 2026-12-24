@@ -595,8 +595,52 @@ function getExtraClientsForFrps(frpsId: string): Array<ExtraClientSpec & { first
 
 function buildExtraProxies(frpsId: string, extraClients: ReturnType<typeof getExtraClientsForFrps>, clearedOffline: boolean): ProxyDto[] {
   const list: ProxyDto[] = [];
+  let onlineSeq = 0;
   extraClients.forEach((c, ci) => {
     if (clearedOffline && !c.online) return;
+    const curOnlineSeq = c.online ? onlineSeq++ : -1;
+    // 为部分在线未纳管客户端模拟“把本地 webServer(7400) 通过隧道暴露到 frps”的常见做法
+    if (curOnlineSeq === 0) {
+      const adminPort = 51000 + (hashString('frpc-admin:' + frpsId + c.clientID) % 2000);
+      list.push({
+        name: 'frpc-admin',
+        type: 'tcp',
+        status: 'online',
+        localAddr: '127.0.0.1:7400',
+        remoteAddr: `:${adminPort}`,
+        localIP: '127.0.0.1',
+        localPort: 7400,
+        remotePort: adminPort,
+        curConns: 1,
+        todayTrafficIn: 320_000,
+        todayTrafficOut: 860_000,
+        clientId: c.clientID,
+        user: c.user,
+        lastStartTime: new Date(Date.now() - 3600_000 * 5).toISOString(),
+        source: 'server',
+        raw: { name: 'frpc-admin', type: 'tcp', local_ip: '127.0.0.1', local_port: 7400, remote_port: adminPort },
+      });
+    } else if (curOnlineSeq === 1) {
+      const domain = `frpc-web-${c.clientID.slice(-6).toLowerCase()}.ext.example.com`;
+      list.push({
+        name: 'frpc-webserver',
+        type: 'http',
+        status: 'online',
+        localAddr: '127.0.0.1:7400',
+        remoteAddr: domain,
+        localIP: '127.0.0.1',
+        localPort: 7400,
+        customDomains: [domain],
+        curConns: 0,
+        todayTrafficIn: 120_000,
+        todayTrafficOut: 260_000,
+        clientId: c.clientID,
+        user: c.user,
+        lastStartTime: new Date(Date.now() - 3600_000 * 3).toISOString(),
+        source: 'server',
+        raw: { name: 'frpc-webserver', type: 'http', local_ip: '127.0.0.1', local_port: 7400, custom_domains: [domain] },
+      });
+    }
     const cnt = 1 + (hashString(c.clientID) % 3);
     for (let i = 0; i < cnt; i++) {
       const isHttp = (ci + i) % 2 === 1;

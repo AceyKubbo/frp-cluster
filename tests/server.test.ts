@@ -154,6 +154,7 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
     proxies: [
       { name: 'tcp-ssh-a', type: 'tcp', status: 'online', cur_conns: 4, today_traffic_in: 1000, today_traffic_out: 2000, client_id: 'client-a', user: 'ops', conf: { remote_port: 20022, local_ip: '127.0.0.1' } },
       { name: 'web-http', type: 'http', status: 'online', cur_conns: 2, today_traffic_in: 500, today_traffic_out: 800, client_id: 'unmanaged-b', user: 'web', conf: { custom_domains: ['a.example.com'] } },
+      { name: 'b-frpc-admin', type: 'tcp', status: 'online', cur_conns: 1, today_traffic_in: 100, today_traffic_out: 200, client_id: 'unmanaged-b', user: 'web', conf: { remote_port: 17400, local_port: 7400, local_ip: '127.0.0.1' } },
       { name: 'dead-old-proxy', type: 'tcp', status: 'offline', cur_conns: 0, today_traffic_in: 0, today_traffic_out: 0, client_id: 'client-old', user: 'old', conf: { remote_port: 29999 } },
     ],
     clients: [
@@ -465,6 +466,31 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
     assert.ok(!unmanagedEntry?.managedNodeId, 'unmanaged-b 不应误标已纳管');
     assert.equal(unmanagedEntry?.suggestedEndpoint, 'http://10.1.1.102:7400');
 
+    // 默认（不传 addressTemplate）改为经 frps 隧道直连推荐，绝不默认取动态公网 clientIP
+    const discAuto = await call('POST', '/nodes/discover', { frpsNodeId: frpsId });
+    assert.equal(discAuto.status, 200);
+    const autoB = discAuto.data.clients.find((x: any) => x.client.clientID === 'unmanaged-b');
+    const autoOffline = discAuto.data.clients.find((x: any) => x.client.clientID === 'offline-c');
+    assert.equal(autoB.suggestedEndpoint, 'http://127.0.0.1:17400');
+    assert.equal(autoB.viaFrps, true);
+    assert.equal(autoB.directlyAdoptable, true);
+    assert.equal(autoB.usesClientIP, false);
+    assert.equal(autoOffline.suggestedEndpoint, '', '无管理隧道的客户端不得回退到其上报 IP 地址');
+    assert.equal(autoOffline.viaFrps, false);
+    assert.equal(autoOffline.directlyAdoptable, false);
+
+    const discOverride = await call('POST', '/nodes/discover', { frpsNodeId: frpsId, frpsHostOverride: 'frps-public.example.com' });
+    const overrideB = discOverride.data.clients.find((x: any) => x.client.clientID === 'unmanaged-b');
+    assert.equal(overrideB.suggestedEndpoint, 'http://frps-public.example.com:17400');
+
+    // frps 详情里的 clients 直接带 managedNodeId 与隧道管理地址建议
+    const frpsDetailEnriched = await call('GET', `/nodes/${frpsId}`);
+    const enrichedA = frpsDetailEnriched.data.clients.find((x: any) => x.clientID === 'client-a');
+    const enrichedB = frpsDetailEnriched.data.clients.find((x: any) => x.clientID === 'unmanaged-b');
+    assert.equal(enrichedA.managedNodeId, frpcId, '详情 clients 应识别已纳管 client-a');
+    assert.equal(enrichedB.managedNodeId, undefined);
+    assert.equal(enrichedB.suggestedEndpoint, 'http://127.0.0.1:17400');
+
     // Store CRUD 路由
     const stCreate = await call('POST', `/nodes/${frpcId}/store/proxies`, {
       proxy: { name: 'manual-store-1', type: 'tcp', tcp: { localIP: '127.0.0.1', localPort: 3306, remotePort: 23306 } },
@@ -518,6 +544,33 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
     const discoveredFrpcGraph = topo.data.nodes.find((n: any) => n.kind === 'frpc' && n.managed === false && n.metadata?.clientID === 'unmanaged-b');
     assert.ok(managedFrpcGraph, '拓扑应包含纳管 frpc');
     assert.ok(discoveredFrpcGraph, '拓扑应包含未纳管的 discovered frpc');
+    assert.equal(discoveredFrpcGraph.metadata.suggestedEndpoint, 'http://127.0.0.1:17400');
+    assert.equal(discoveredFrpcGraph.metadata.viaFrps, true);
+
+    // 批量导入透传 upstreamNodeId，且 skipUnreachable 自动清理探测失败的新节点（不留下不可达脏数据）
+    const impNoProbe = await call('POST', '/nodes/import', {
+      items: [{ kind: 'frpc', name: 'imp-unreachable-b', endpoint: 'http://127.0.0.1:17400', clusterId, clientId: 'unmanaged-b', upstreamNodeId: frpsId, username: frpcUser, password: frpcPass }],
+      autoProbe: false,
+      upsert: true,
+    });
+    assert.equal(impNoProbe.status, 200, impNoProbe.text);
+    assert.equal(impNoProbe.data.created, 1);
+    const impNodeId = impNoProbe.data.results[0].nodeId;
+    const impDetail = await call('GET', `/nodes/${impNodeId}`);
+    assert.equal(impDetail.data.node.upstreamNodeId, frpsId, 'mapAliases 应透传 upstreamNodeId');
+    await call('DELETE', `/nodes/${impNodeId}`);
+
+    const impSkip = await call('POST', '/nodes/import', {
+      items: [{ kind: 'frpc', name: 'imp-unreachable-b', endpoint: 'http://127.0.0.1:17400', clusterId, clientId: 'unmanaged-b', upstreamNodeId: frpsId, username: frpcUser, password: frpcPass }],
+      autoProbe: true,
+      skipUnreachable: true,
+      upsert: true,
+    });
+    assert.equal(impSkip.status, 200, impSkip.text);
+    assert.equal(impSkip.data.created, 0, '探测失败的新节点应被跳过清理，不计入成功新增');
+    assert.equal(impSkip.data.failed, 1);
+    const afterSkipNodes = await call('GET', '/nodes', undefined);
+    assert.ok(!afterSkipNodes.data.some((n: any) => n.endpoint === 'http://127.0.0.1:17400'), '不可达新节点不应残留在节点列表');
     assert.ok(topo.data.nodes.some((n: any) => n.kind === 'service'), '拓扑应包含内网服务节点');
     assert.ok(topo.data.edges.some((e: any) => e.source === `node-${frpsId}` && e.target === managedFrpcGraph.id));
 

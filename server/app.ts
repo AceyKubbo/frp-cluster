@@ -70,6 +70,12 @@ import { SseHub } from './events.js';
 import { MonitorService } from './monitor.js';
 import { BatchRunner, BATCH_ACTIONS, preflightBatch } from './batch.js';
 import { buildTopologyGraph } from './topology.js';
+import {
+  findManagedFrpcForClient,
+  matchClientProxies,
+  resolveFrpcAdminEndpoint,
+  resolveFrpsDialHost,
+} from '../shared/frpcAdmin.js';
 import { ensureAdminUser, resetDemoData, seedDemoData, seedDemoIfNeeded, clearDemoData } from './seed.js';
 import { assertSafeConfigPath, assertSafeServiceName } from './ssh.js';
 import {
@@ -448,6 +454,7 @@ function mapAliases(item: Record<string, any>, defaultCluster?: string): NodeUps
     serverAddr: item.serverAddr !== undefined ? String(item.serverAddr) : item['服务端地址'] !== undefined ? String(item['服务端地址']) : '',
     serverPort: item.serverPort !== undefined && item.serverPort !== '' ? Number(item.serverPort) : null,
     clientId: String(item.clientId ?? item.clientID ?? '').trim(),
+    upstreamNodeId: item.upstreamNodeId ? String(item.upstreamNodeId).trim() : null,
     tags: parseTags(tagsRaw),
     tlsSkipVerify: item.tlsSkipVerify === true || item.tlsSkipVerify === 'true' || item.tlsSkipVerify === '1',
     timeoutMs: item.timeoutMs ? Number(item.timeoutMs) : 6000,
@@ -987,36 +994,52 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       const raw = getNodeOr404(db, frpsNodeId);
       if (raw.kind !== 'frps') throw new HttpError(400, '只能从 frps 服务端节点发现客户端');
       const frpsDto = getNodeDto(db, frpsNodeId)!;
-      const template = String(body.addressTemplate || 'http://{{clientIP}}:7400').trim() || 'http://{{clientIP}}:7400';
+      // 默认不再使用 clientIP 模板：未显式传 addressTemplate 时按 frps 上的管理隧道自动推导直连地址
+      const addressTemplate = typeof body.addressTemplate === 'string' && body.addressTemplate.trim()
+        ? body.addressTemplate.trim()
+        : undefined;
+      const webServerPort = Math.min(65535, Math.max(1, Number(body.webServerPort) || 7400));
+      const frpsHostOverride = String(body.frpsHostOverride ?? body.frpsHost ?? '').trim();
 
       // 触发一次采集更新缓存（失败时 monitor 保留旧快照并回写错误状态）
       await monitor.refreshNode(frpsNodeId, { broadcast: false }).catch(() => undefined);
       const state = getNodeStateRow(db, frpsNodeId);
       const clients = jsonParse<ClientInfoDto[]>(state?.clients_json, []);
       const proxies = jsonParse<ProxyDto[]>(state?.proxies_json, []);
+      const serverInfo = state?.server_info_json
+        ? jsonParse<Record<string, unknown> | null>(state.server_info_json, null)
+        : null;
       const allNodes = listNodeDtos(db);
       const frpcNodes = allNodes.filter((n) => n.kind === 'frpc');
 
       const out: DiscoveredClient[] = clients.map((c) => {
-        const managed =
-          frpcNodes.find((m) => m.clientId && (m.clientId === c.clientID || m.clientId === c.key)) ||
-          frpcNodes.find((m) => m.clusterId === frpsDto.clusterId && ((c.clientID && m.name === c.clientID) || (c.hostname && m.name === c.hostname))) ||
-          null;
-        const cid = c.clientIP || c.hostname || '';
-        const hostname = c.hostname || c.clientIP || '';
-        const clientID = c.clientID || c.key || '';
-        const suggestedEndpoint = template
-          .replace(/\{\{\s*clientIP\s*\}\}/g, cid || hostname)
-          .replace(/\{\{\s*hostname\s*\}\}/g, hostname || cid)
-          .replace(/\{\{\s*clientID\s*\}\}/g, clientID);
-
-        let matchedProxies = proxies.filter((p) => (c.clientID && p.clientId === c.clientID) || (c.key && p.clientId === c.key));
-        if (matchedProxies.length === 0 && c.user) matchedProxies = proxies.filter((p) => p.user && p.user === c.user);
+        const matchedProxies = matchClientProxies(proxies, c);
+        const admin = resolveFrpcAdminEndpoint({
+          client: c,
+          matchedProxies,
+          frpsEndpoint: frpsDto.endpoint,
+          frpsServerAddr: frpsDto.serverAddr,
+          frpsHostOverride,
+          serverInfo,
+          webServerPort,
+          addressTemplate,
+        });
+        const managed = findManagedFrpcForClient(frpcNodes, c, {
+          frpsId: frpsNodeId,
+          clusterId: frpsDto.clusterId,
+          candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+        });
         const remotePorts = Array.from(new Set(matchedProxies.map((p) => toNumber(p.remotePort, 0)).filter((p) => p > 0))).slice(0, 20);
 
         return {
           client: { ...c, managedNodeId: managed?.id, managedNodeName: managed?.name },
-          suggestedEndpoint,
+          suggestedEndpoint: admin.suggestedEndpoint,
+          endpointSource: admin.endpointSource,
+          viaFrps: admin.viaFrps,
+          directlyAdoptable: admin.directlyAdoptable,
+          usesClientIP: admin.usesClientIP,
+          adoptNote: admin.adoptNote,
+          adminCandidates: admin.adminCandidates,
           proxyCount: matchedProxies.length,
           remotePorts,
           managedNodeId: managed?.id,
@@ -1024,7 +1047,15 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
         };
       });
 
-      res.json({ clients: out });
+      res.json({
+        clients: out,
+        frpsHost: resolveFrpsDialHost({
+          frpsEndpoint: frpsDto.endpoint,
+          frpsServerAddr: frpsDto.serverAddr,
+          frpsHostOverride,
+        }),
+        webServerPort,
+      });
     }),
   );
 
@@ -1055,12 +1086,43 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       const node = getNodeDto(db, req.params.id)!;
       const s = getNodeStateRow(db, req.params.id);
       const serverInfo = s?.server_info_json ? jsonParse<Record<string, unknown> | null>(s.server_info_json, null) : null;
+      const rawClients = jsonParse<ClientInfoDto[]>(s?.clients_json, []);
+      let enrichedClients = rawClients;
+      if (node.kind === 'frps') {
+        const proxies = jsonParse<ProxyDto[]>(s?.proxies_json, []);
+        const frpcNodes = listNodeDtos(db).filter((n) => n.kind === 'frpc');
+        enrichedClients = rawClients.map((c) => {
+          const matchedProxies = matchClientProxies(proxies, c);
+          const admin = resolveFrpcAdminEndpoint({
+            client: c,
+            matchedProxies,
+            frpsEndpoint: node.endpoint,
+            frpsServerAddr: node.serverAddr,
+            serverInfo,
+            webServerPort: 7400,
+          });
+          const managed = findManagedFrpcForClient(frpcNodes, c, {
+            frpsId: node.id,
+            clusterId: node.clusterId,
+            candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+          });
+          return {
+            ...c,
+            managedNodeId: managed?.id,
+            managedNodeName: managed?.name,
+            suggestedEndpoint: admin.suggestedEndpoint,
+            viaFrps: admin.viaFrps,
+            adoptNote: admin.adoptNote,
+            adminCandidates: admin.adminCandidates,
+          };
+        });
+      }
       const detail = {
         node,
         serverInfo,
         proxies: jsonParse<ProxyDto[]>(s?.proxies_json, []),
         visitors: jsonParse<VisitorDto[]>(s?.visitors_json || '[]', []),
-        clients: jsonParse<ClientInfoDto[]>(s?.clients_json, []),
+        clients: enrichedClients,
         storeProxies: jsonParse<Record<string, unknown>[]>(s?.store_proxies_json, []),
         capabilities: node.capabilities,
         configAvailable: Boolean(node.kind === 'frpc' || node.sshEnabled || node.isDemo),

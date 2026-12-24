@@ -181,6 +181,28 @@ export interface VisitorDto {
   config?: Record<string, unknown>;
 }
 
+export type AdminEndpointSource =
+  | 'frps-tcp-proxy'
+  | 'frps-http-proxy'
+  | 'frps-https-proxy'
+  | 'template'
+  | 'none';
+
+export interface AdminEndpointCandidate {
+  endpoint: string;
+  source: 'frps-tcp-proxy' | 'frps-http-proxy' | 'frps-https-proxy';
+  viaFrps: true;
+  proxyName: string;
+  proxyType: string;
+  localPort?: number;
+  remotePort?: number;
+  customDomains?: string[];
+  proxyOnline: boolean;
+  matchedBy: 'localPort' | 'name';
+  label: string;
+  tlsSkipVerify?: boolean;
+}
+
 export interface ClientInfoDto {
   key: string;
   clientID: string;
@@ -196,6 +218,14 @@ export interface ClientInfoDto {
   disconnectedAt?: number;
   managedNodeId?: string;
   managedNodeName?: string;
+  /** 推荐管理地址：优先经 frps 隧道直连；无可用隧道且未显式指定模板时为空字符串 */
+  suggestedEndpoint?: string;
+  /** 推荐地址是否经 frps 隧道入口直连 */
+  viaFrps?: boolean;
+  /** 自动纳管建议说明（为什么可直连 / 为什么不默认取 clientIP） */
+  adoptNote?: string;
+  /** 该客户端在 frps 上可用于直连 webServer 的候选隧道地址 */
+  adminCandidates?: AdminEndpointCandidate[];
 }
 
 export interface NodeDetailDto {
@@ -225,6 +255,15 @@ export interface MetricPoint {
 export interface DiscoveredClient {
   client: ClientInfoDto;
   suggestedEndpoint: string;
+  endpointSource: AdminEndpointSource;
+  /** 推荐地址是否经由 frps 隧道入口直连 */
+  viaFrps: boolean;
+  /** 是否建议默认自动勾选纳管（在线、隧道在线且地址经 frps 直连） */
+  directlyAdoptable: boolean;
+  /** 模板是否引用了客户端上报的 IP（可能是动态公网出口 IP） */
+  usesClientIP: boolean;
+  adoptNote: string;
+  adminCandidates: AdminEndpointCandidate[];
   proxyCount: number;
   remotePorts: number[];
   managedNodeId?: string;
@@ -281,7 +320,7 @@ export interface TopologyNode {
   };
   proxies?: ProxyDto[];
   visitors?: VisitorDto[];
-  metadata?: Record<string, string | number | boolean | null>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface TopologyEdge {

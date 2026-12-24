@@ -16,7 +16,7 @@ import {
   AlertTriangle,
   GitBranch,
 } from 'lucide-react';
-import type { NodeDetailDto, NodeDto, TopologyEdge, TopologyGraph, TopologyNode } from '../../../shared/types';
+import type { AdminEndpointCandidate, NodeDetailDto, NodeDto, TopologyEdge, TopologyGraph, TopologyNode } from '../../../shared/types';
 import { get, post } from '../../api/client';
 import { Badge, StatusBadge, StatusDot, ProgressBar, CopyButton, EmptyState, Spinner, ConfirmDialog } from '../ui';
 import { ProxyEditorModal, isSecretType } from '../nodes/ProxyEditorModal';
@@ -81,6 +81,7 @@ export function TopologyInspector({
   const [proxyModalOpen, setProxyModalOpen] = useState(false);
   const [visitorModalOpen, setVisitorModalOpen] = useState(false);
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
+  const [adoptChoice, setAdoptChoice] = useState<string | null>(null);
 
   const topoNode: TopologyNode | undefined = useMemo(() => {
     if (!selection || selection.type !== 'node' || !graph) return undefined;
@@ -118,6 +119,19 @@ export function TopologyInspector({
   useEffect(() => {
     void loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    setAdoptChoice(null);
+  }, [topoNode?.id]);
+
+  const adminCandidates: AdminEndpointCandidate[] = useMemo(() => {
+    const raw = topoNode?.metadata?.adminCandidates;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(
+      (x): x is AdminEndpointCandidate =>
+        Boolean(x) && typeof (x as AdminEndpointCandidate).endpoint === 'string' && Boolean((x as AdminEndpointCandidate).endpoint),
+    );
+  }, [topoNode?.metadata]);
 
   const handleProbe = async () => {
     if (!topoNode?.refId) return;
@@ -223,9 +237,13 @@ export function TopologyInspector({
     : (detail?.proxies ? detail.proxies.slice(0, 8) : (topoNode.proxies || []).slice(0, 8));
 
   const metaClientId = String(topoNode.metadata?.clientID ?? topoNode.metadata?.clientId ?? '');
-  const metaClientIP = String(topoNode.metadata?.clientIP ?? '');
   const suggestedEndpointRaw = topoNode.metadata?.suggestedEndpoint ? String(topoNode.metadata.suggestedEndpoint) : '';
-  const prefillEndpoint = suggestedEndpointRaw || (metaClientIP ? `http://${metaClientIP}:7400` : 'http://');
+  // 仅使用服务端推导的 frps 隧道管理地址（或无隧道时留空手动填写），不再回退动态公网 clientIP
+  const defaultAdoptEndpoint = adminCandidates[0]?.endpoint || suggestedEndpointRaw || '';
+  const adoptEndpoint = adoptChoice === null ? defaultAdoptEndpoint : adoptChoice;
+  const activeCandidate = adminCandidates.find((c) => c.endpoint === adoptEndpoint);
+  const viaFrpsAdopt = Boolean(adoptEndpoint && (activeCandidate || topoNode.metadata?.viaFrps));
+  const adoptNote = topoNode.metadata?.adoptNote ? String(topoNode.metadata.adoptNote) : '';
 
   const openAdoptModal = () => {
     let upstreamHost = '';
@@ -242,17 +260,20 @@ export function TopologyInspector({
       const m = upstreamFrps.sublabel.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/);
       upstreamHost = m ? m[1] : '';
     }
+    const initialTags = ['拓扑发现'];
+    if (viaFrpsAdopt) initialTags.push('frps直连');
     openNodeForm({
       initialValues: {
         kind: 'frpc',
         name: metaClientId || topoNode.label,
         clientId: metaClientId,
         clusterId: topoNode.clusterId,
-        endpoint: prefillEndpoint,
+        endpoint: adoptEndpoint,
+        ...(activeCandidate?.tlsSkipVerify !== undefined ? { tlsSkipVerify: activeCandidate.tlsSkipVerify } : {}),
         serverAddr: upstreamHost,
         serverPort: upstreamPort || 7000,
         upstreamNodeId: upstreamFrps?.refId || null,
-        tags: ['拓扑发现'],
+        tags: initialTags,
       },
       onSaved: () => {
         toast.success('客户端纳管完成，正在刷新拓扑');
@@ -342,16 +363,45 @@ export function TopologyInspector({
           )}
 
           {!topoNode.managed && topoNode.kind === 'frpc' && (
-            <div className="insp-adopt-card mt-14">
+            <div
+              className="insp-adopt-card mt-14"
+              style={viaFrpsAdopt ? { background: 'var(--teal-soft)', borderColor: 'var(--teal-border)' } : undefined}
+            >
               <div className="flex items-start gap-8">
-                <Info size={15} className="text-amber mt-2" />
+                <Info size={15} className={viaFrpsAdopt ? 'text-teal mt-2' : 'text-amber mt-2'} />
                 <p className="text-xs text-secondary" style={{ lineHeight: 1.6, margin: 0 }}>
-                  该客户端由 frps 的 <code className="mono">/api/clients</code> 自动上报发现，尚未直接连接其 frpc 管理端。
+                  {adoptEndpoint
+                    ? viaFrpsAdopt
+                      ? '已识别到经 frps 直连的管理隧道，无需使用客户端的动态公网 IP。'
+                      : '未使用 frps 管理隧道；请确认下方地址可从面板直连。'
+                    : adoptNote || '未发现指向 webServer(7400) 的 frps 管理隧道，默认不采用客户端动态公网 IP。'}
                 </p>
               </div>
+              {adminCandidates.length > 0 && (
+                <div className="mt-10">
+                  <div className="insp-section-label mb-4">选择经 frps 直连的管理隧道</div>
+                  <select
+                    className="select select-sm font-mono w-full"
+                    value={activeCandidate ? activeCandidate.endpoint : '__manual'}
+                    onChange={(e) => setAdoptChoice(e.target.value === '__manual' ? '' : e.target.value)}
+                  >
+                    {adminCandidates.map((cand) => (
+                      <option key={cand.endpoint} value={cand.endpoint}>
+                        {cand.endpoint}{cand.proxyOnline ? '' : '（隧道离线）'}
+                      </option>
+                    ))}
+                    <option value="__manual">手动填写其它地址…</option>
+                  </select>
+                  {activeCandidate && (
+                    <div className="text-xs text-muted mono mt-4" style={{ wordBreak: 'break-all' }}>
+                      {activeCandidate.proxyName} · {activeCandidate.endpoint}
+                    </div>
+                  )}
+                </div>
+              )}
               {canOperate && (
                 <button type="button" className="btn btn-primary btn-sm w-full mt-10" onClick={openAdoptModal}>
-                  <Cable size={14} /> 纳管此客户端
+                  <Cable size={14} /> {adoptEndpoint ? '纳管此客户端' : '手动填写地址纳管'}
                 </button>
               )}
             </div>
