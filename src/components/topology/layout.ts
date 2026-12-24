@@ -69,7 +69,7 @@ export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions)
     const lane: TopologyLane = laneMap.get(lid) || {
       id: lid,
       clusterId: children[0]?.clusterId || '',
-      title: children[0]?.label || '集群泳道',
+      title: children[0]?.label || '资源池泳道',
       subtitle: '',
       environment: '',
       color: '#35d6c1',
@@ -122,7 +122,7 @@ export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions)
     return { lane, children, offsets, contentW, contentH };
   });
 
-  // 多集群总览时采用双列泳道网格排布，避免纵向拉成一条过细的长条导致缩放极小
+  // 多分组总览时采用双列泳道网格排布，避免纵向拉成一条过细的长条导致缩放极小
   const cols = clusterFilter === 'all' && prepared.length >= 2 ? 2 : 1;
   const colW = Math.max(760, ...prepared.map((p) => p.contentW + 72));
   const colGap = 56;
@@ -187,8 +187,7 @@ export function computeTopologyLayout(graph: TopologyGraph, opts: LayoutOptions)
         label: p.lane.title,
         sublabel: p.lane.subtitle,
         laneTitle: p.lane.title,
-        laneSubtitle: `${p.lane.environment ? p.lane.environment.toUpperCase() + ' · ' : ''}${p.lane.subtitle || ''}`,
-        laneEnv: p.lane.environment,
+        laneSubtitle: p.lane.subtitle || '',
         laneColor: p.lane.color,
         laneUnhealthy: p.lane.unhealthyCount,
         kind: 'lane',

@@ -163,7 +163,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
 
   for (const frpc of frpcNodes) resolveUpstream(frpc);
 
-  // 每个集群的纳管 frpc 图节点映射，用于 frps 客户端匹配时避免重复创建
+  // 每个有节点的分组（含默认资源池）形成一条拓扑泳道
   const graphIdByFrpcId = new Map<string, string>();
 
   for (const cluster of clusters) {
@@ -178,14 +178,14 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
       id: laneId,
       clusterId: cluster.id,
       title: cluster.name,
-      subtitle: cluster.region || cluster.code || cluster.description || 'FRP 集群',
-      environment: cluster.environment,
+      subtitle: cluster.isDefault ? '未分组节点统一资源池' : (cluster.description || '自定义分组'),
+      environment: '',
       color: cluster.color,
       nodeCount: 0,
       unhealthyCount: 0,
     });
 
-    // 集群公网入口节点
+    // 泳道公网入口节点
     let entryStatus: NodeStatus = 'unknown';
     if (clusterFrps.length > 0) {
       entryStatus = clusterFrps.some((f) => f.status === 'online')
@@ -204,7 +204,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
       laneId,
       clusterId: cluster.id,
       label: '公网访问入口',
-      sublabel: cluster.region ? `${cluster.region} · 外部访问` : '外部业务访问',
+      sublabel: '外部业务访问',
       status: entryStatus,
       managed: true,
       badges: [`${clusterFrps.length} frps`],
@@ -263,7 +263,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
     }
   }
 
-  // 若某 frpc 的上游 frps 属于其他集群，则放入上游所在泳道，保证链路在同一泳道内呈现
+  // 若某 frpc 的上游 frps 属于其他分组，则放入上游所在泳道，保证真实 frps→frpc 链路在同一泳道内呈现
   const laneClusterByFrpsId = new Map<string, string>();
   for (const f of frpsNodes) laneClusterByFrpsId.set(f.id, f.clusterId);
 
@@ -444,15 +444,15 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
     const upstream = upstreamByFrpc.get(m.id) || null;
     const targetClusterId = upstream ? upstream.clusterId : m.clusterId;
     const laneId = `lane-${targetClusterId}`;
-    // 若该 lane 不在 lanes（例如上游集群是空集群以外的跨集群情形），补建 lane
+    // 若该 lane 不在 lanes（例如上游所在分组），补建 lane
     if (!lanes.some((l) => l.id === laneId)) {
       const owner = allClusters.find((c) => c.id === targetClusterId);
       lanes.push({
         id: laneId,
         clusterId: targetClusterId,
-        title: owner?.name || m.clusterName || '外部关联集群',
-        subtitle: owner?.region || '',
-        environment: owner?.environment || 'production',
+        title: owner?.name || m.clusterName || '关联分组',
+        subtitle: owner?.isDefault ? '未分组节点统一资源池' : (owner?.description || ''),
+        environment: '',
         color: owner?.color || m.clusterColor || '#35d6c1',
         nodeCount: 0,
         unhealthyCount: 0,

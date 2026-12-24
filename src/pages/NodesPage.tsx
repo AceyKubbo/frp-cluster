@@ -359,7 +359,7 @@ export function NodesPage() {
                 applyFilterToUrl({ clusterId: e.target.value });
               }}
             >
-              <option value="all">全部集群</option>
+              <option value="all">全部分组</option>
               {clusters.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
@@ -413,7 +413,7 @@ export function NodesPage() {
             description={
               nodes.length === 0
                 ? '接入分散在第三方环境的 frps 或 frpc，开启 webServer 即可被控制面直接纳管。'
-                : '尝试清空搜索关键词或放宽集群、类型、状态筛选条件。'
+                : '尝试清空搜索关键词或放宽分组、类型、状态筛选条件。'
             }
             action={
               nodes.length === 0 ? (
@@ -455,7 +455,7 @@ export function NodesPage() {
                     <th className="sortable-th" onClick={() => toggleSort('status')}>
                       <span>状态</span> {sortIcon('status')}
                     </th>
-                    <th>所属集群</th>
+                    <th>所属分组</th>
                     <th>连接 / 代理摘要</th>
                     <th className="sortable-th" onClick={() => toggleSort('rate')}>
                       <span>实时速率</span> {sortIcon('rate')}
@@ -494,7 +494,7 @@ export function NodesPage() {
                       <td>
                         <span className="flex items-center gap-6 text-sm">
                           <span className="cluster-dot-sm" style={{ background: n.clusterColor || '#35d6c1' }} />
-                          {n.clusterName || '-'}
+                          {n.clusterName || '默认资源池'}
                         </span>
                       </td>
                       <td>

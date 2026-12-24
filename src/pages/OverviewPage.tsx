@@ -38,7 +38,6 @@ import {
   formatTime,
   formatChartTime,
   timeAgo,
-  envLabel,
   jobStatusMeta,
   actionLabel,
 } from '../utils/format';
@@ -176,6 +175,7 @@ export function OverviewPage() {
   const proxyPct = kpis.totalProxies > 0 ? Math.round((kpis.onlineProxies / kpis.totalProxies) * 100) : 100;
   const clientPct = kpis.totalClients > 0 ? Math.round((kpis.onlineClients / kpis.totalClients) * 100) : 100;
   const chart = data?.chart || [];
+  const customGroupCount = (data?.clusters || []).filter((c) => !c.cluster.isDefault).length;
 
   // Donut calculations
   const donutR = 54;
@@ -196,7 +196,11 @@ export function OverviewPage() {
           <h1 className="page-title hero-title">全局隧道态势</h1>
           <p className="page-subtitle">
             最后同步 <span className="mono text-secondary">{formatClock(data?.generatedAt || new Date())}</span>
-            <span className="sep-dot">·</span>覆盖 <strong className="mono text-secondary">{data?.clusters.length || 0}</strong> 个集群
+            {customGroupCount > 0 && (
+              <>
+                <span className="sep-dot">·</span><strong className="mono text-secondary">{customGroupCount}</strong> 个自定义分组
+              </>
+            )}
             <span className="sep-dot">·</span><strong className="mono text-secondary">{kpis.totalNodes}</strong> 个接入端点
           </p>
         </div>
@@ -323,7 +327,7 @@ export function OverviewPage() {
           <div className="panel-card-head">
             <div>
               <div className="panel-card-title">流量吞吐趋势</div>
-              <div className="panel-card-sub">全集群聚合入向 / 出向带宽速率</div>
+              <div className="panel-card-sub">全部节点聚合入向 / 出向带宽速率</div>
             </div>
             <div className="chart-legend">
               <span className="legend-item"><span className="legend-dot" style={{ background: '#35d6c1' }} /> 入向速率</span>
@@ -450,14 +454,14 @@ export function OverviewPage() {
 
       <div className="section-head-row">
         <div>
-          <h2 className="section-title">集群健康度</h2>
-          <span className="section-sub">按逻辑集群划分的节点与隧道健康视图</span>
+          <h2 className="section-title">资源池与分组</h2>
+          <span className="section-sub">所有节点默认统一归入默认资源池；也可按可选分组查看节点与隧道健康度</span>
         </div>
-        <Badge variant="outline">{data?.clusters.length || 0} 个集群</Badge>
+        <Badge variant="outline">{data?.clusters.length || 1} 个分组</Badge>
       </div>
 
       {!data || data.clusters.length === 0 ? (
-        <div className="panel-card"><EmptyState compact title="暂无集群" action={<button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/nodes')}>前往接入节点</button>} /></div>
+        <div className="panel-card"><EmptyState compact title="暂无节点" action={<button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/nodes')}>前往接入节点</button>} /></div>
       ) : (
         <div className="cluster-health-grid">
           {data.clusters.map(({ cluster, rateIn, rateOut, proxyOnline, proxyTotal, healthScore }) => (
@@ -467,13 +471,11 @@ export function OverviewPage() {
                   <span className="cluster-color-bar" style={{ background: cluster.color || '#35d6c1' }} />
                   <div>
                     <div className="cluster-card-name">{cluster.name}</div>
-                    <div className="cluster-card-region mono">{cluster.region || cluster.code || 'DEFAULT'}</div>
+                    <div className="cluster-card-region">{cluster.isDefault ? '未指定分组的节点统一归入此处' : (cluster.description || '自定义分组')}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-10">
-                  <Badge variant={cluster.environment === 'production' ? 'blue' : cluster.environment === 'staging' ? 'amber' : 'teal'}>
-                    {envLabel(cluster.environment)}
-                  </Badge>
+                  <Badge variant={cluster.isDefault ? 'blue' : 'outline'}>{cluster.isDefault ? '默认池' : '分组'}</Badge>
                   <ScoreRing score={healthScore} />
                 </div>
               </div>

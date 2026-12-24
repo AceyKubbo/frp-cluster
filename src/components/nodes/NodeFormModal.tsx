@@ -76,7 +76,7 @@ export function NodeFormModal({
       .then((list) => {
         if (!mounted) return;
         setClusters(list);
-        setClusterId((prev) => prev || list[0]?.id || '');
+        setClusterId((prev) => prev || list.find((c) => c.isDefault)?.id || list[0]?.id || '');
       })
       .catch(() => {});
     get<NodeDto[]>('/nodes', { kind: 'frps' })
@@ -132,7 +132,6 @@ export function NodeFormModal({
 
   const validate = (): string => {
     if (!name.trim()) return '请填写节点名称';
-    if (!clusterId) return '请选择所属集群（或新建集群）';
     if (!endpoint.trim()) return '请填写管理端地址 endpoint';
     try {
       const u = new URL(endpoint.trim());
@@ -213,9 +212,9 @@ export function NodeFormModal({
       setClusterId(c.id);
       setNewClusterName('');
       setNewClusterOpen(false);
-      toast.success('集群已创建', c.name);
+      toast.success('分组已创建', c.name);
     } catch (err) {
-      toast.error('创建集群失败', errMsg(err));
+      toast.error('创建分组失败', errMsg(err));
     } finally {
       setCreatingCluster(false);
     }
@@ -313,21 +312,20 @@ export function NodeFormModal({
 
         <div className="grid-2">
           <Field
-            label="所属集群"
-            required
+            label="所属分组（可选）"
             hint={
               !newClusterOpen ? (
                 <button type="button" className="link-btn" onClick={() => setNewClusterOpen(true)}>
-                  + 新建集群
+                  + 新建分组
                 </button>
               ) : undefined
             }
           >
             <select className="select" value={clusterId} onChange={(e) => setClusterId(e.target.value)}>
-              {clusters.length === 0 && <option value="">加载集群中…</option>}
+              {clusters.length === 0 && <option value="">默认资源池</option>}
               {clusters.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}（{c.region || c.code || c.environment}）
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -343,7 +341,7 @@ export function NodeFormModal({
               className="input"
               value={newClusterName}
               onChange={(e) => setNewClusterName(e.target.value)}
-              placeholder="输入新集群名称，如：华南边缘集群"
+              placeholder="输入新分组名称（可选），如：门店接入"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();

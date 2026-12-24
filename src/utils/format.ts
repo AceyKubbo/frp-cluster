@@ -86,13 +86,6 @@ export function roleLabel(role?: string): string {
   return role || '-';
 }
 
-export function envLabel(env?: string): string {
-  if (env === 'production') return '生产';
-  if (env === 'staging') return '预发';
-  if (env === 'edge') return '边缘';
-  return env || '默认';
-}
-
 export function statusLabel(s?: string): string {
   switch (s) {
     case 'online':
@@ -181,7 +174,9 @@ export function actionLabel(action?: string): string {
     'batch.create': '创建批量任务',
     'batch.cancel': '取消批量任务',
     'batch.retry': '重试批量任务',
-    'cluster.create': '创建集群',
+    'cluster.create': '创建分组',
+    'cluster.update': '更新分组',
+    'cluster.delete': '删除分组',
     'alert.ack': '确认告警',
     'settings.update': '更新系统设置',
   };

@@ -22,19 +22,21 @@
 ## 总览 `/overview`
 - `GET /overview?hours=6` -> `OverviewDto`（chart 为聚合后的时间序列 MetricPoint[]）
 
-## 集群 `/clusters`
-- `GET /clusters` -> `ClusterDto[]`
-- `POST /clusters` body `{ name, code?, environment?, region?, description?, color?, tags? }` -> `ClusterDto`
-- `PATCH /clusters/:id` 同上可选字段 -> `ClusterDto`
-- `DELETE /clusters/:id` -> `{ ok: true }`（有节点时 409，除非 `?force=true` 不删除节点而是禁止；前端先提示清空）
+## 可选分组 `/clusters`（底层复用 clusters 表）
+- 分组是**非必填**的逻辑标签，不再是环境/地域分类：`code`、`environment`、`region` 仅为兼容旧库保留字段，新建分组默认为空，界面不展示（环境/地域标签请用节点 `tags`）。
+- 系统内置**默认资源池**（`id = 'default-pool'`，`name = '默认资源池'`，`isDefault: true`），固定排在 `GET /clusters` 第一位，**不可删除、不可重命名、不可重复创建同名分组**。
+- `GET /clusters` -> `ClusterDto[]`（始终包含内置默认资源池）
+- `POST /clusters` body `{ name, description?, color?, tags? }` -> `ClusterDto`（同名 409）
+- `PATCH /clusters/:id` body `{ name?, description?, color?, tags? }` -> `ClusterDto`（默认资源池仅允许改描述/颜色/标签）
+- `DELETE /clusters/:id` -> `{ ok: true }`：删除默认资源池返回 400；分组下有节点默认返回 409，传 `?moveToDefault=true`（或 `?force=true`）时先把组内节点迁回默认资源池再删除分组。
 
 ## 节点 `/nodes`
-- `GET /nodes` 查询参数 `kind,status,clusterId,tag,q` -> `NodeDto[]`
-- `POST /nodes` body `NodeUpsertInput` -> `NodeDto`（保存后立即异步探测一次；若 password 提供则 AES-GCM 加密保存）
+- `GET /nodes` 查询参数 `kind,status,clusterId(或 groupId，兼容分组 id 或名称),tag,q` -> `NodeDto[]`
+- `POST /nodes` body `NodeUpsertInput` -> `NodeDto`（`clusterId` **可选**，留空/不传归入默认资源池；也可传 `group`/`groupId` 指定已有分组名称或 ID。保存后立即异步探测一次；若 password 提供则 AES-GCM 加密保存）
 - `POST /nodes/test` body `Partial<NodeUpsertInput> & { nodeId?: string }` -> `{ ok: boolean, latencyMs: number|null, version?: string, capabilities: Partial<NodeCapabilities>, message: string, serverInfoPreview?: Record<string, unknown> }`（若传 nodeId 且未传 password，使用已保存密码）
 - `POST /nodes/deploy/plan` body `SshDeployInput` -> `SshDeployPlan`：仅校验参数并返回部署预览（生成的 TOML 配置、目标二进制/配置/服务名、默认 endpoint 与节点名、下载地址与警告），不连接 SSH、不写入任何内容。
 - `POST /nodes/deploy` body `SshDeployInput` -> `SshDeployResult`：通过 SSH 在 Linux（systemd）主机下载并校验 frp 发布包、安装二进制（旧文件自动备份）、写入配置与 systemd 单元并启动服务。`autoAdopt` 默认 true：成功后按 `(endpoint, kind)` 写入或更新面板节点（自动保存加密凭据并探测管理接口，`steps` 返回逐步结果）；`autoAdopt=false` 仅部署不纳管。失败时返回 HTTP 200 且 `ok: false`、失败步骤与输出摘要，不写入节点；参数非法返回 400。审计动作 `node.deploy`。
-- `POST /nodes/import` body `{ items: Array<Record<string, unknown>>, autoProbe?: boolean, skipUnreachable?: boolean, upsert?: boolean }` -> `ImportResult`。items 元素兼容中/英文键：`kind/type` (`frps`/`frpc`), `name`, `endpoint/url/adminUrl`, `username/user`, `password`, `cluster/clusterName/clusterId`（集群名不存在自动创建）, `serverAddr`, `serverPort`, `clientId/clientID`, `upstreamNodeId`, `tags`（字符串逗号分隔或数组）, `tlsSkipVerify`, `sshHost`, `sshPort`, `sshUser`, `sshPassword`, `sshPrivateKey`, `configPath`, `serviceName`。上限 200 条。`upsert` 默认 true，按 `(endpoint)` 或 `(name, clusterId)` 匹配更新。`autoProbe && skipUnreachable` 时，新建但探测失败的节点会被自动删除（`status: 'failed'`、不计入 `created`；已存在的更新节点保留不删）。
+- `POST /nodes/import` body `{ items: Array<Record<string, unknown>>, autoProbe?: boolean, skipUnreachable?: boolean, upsert?: boolean }` -> `ImportResult`。items 元素兼容中/英文键：`kind/type` (`frps`/`frpc`), `name`, `endpoint/url/adminUrl`, `username/user`, `password`, `group/groupName/cluster/clusterName/clusterId/分组/集群`（可选分组名；行内未填时用请求体 `defaultGroup/defaultCluster` 兜底，仍为空则归入默认资源池；指定的新分组名不存在时自动创建）, `serverAddr`, `serverPort`, `clientId/clientID`, `upstreamNodeId`, `tags`（字符串逗号分隔或数组）, `tlsSkipVerify`, `sshHost`, `sshPort`, `sshUser`, `sshPassword`, `sshPrivateKey`, `configPath`, `serviceName`。上限 200 条。`upsert` 默认 true，按 `(endpoint)` 或 `(name, clusterId)` 匹配更新。`autoProbe && skipUnreachable` 时，新建但探测失败的节点会被自动删除（`status: 'failed'`、不计入 `created`；已存在的更新节点保留不删）。
 - `GET /nodes/import/template?format=csv|json` -> 文本文件下载（Content-Disposition attachment）
 - `POST /nodes/discover` body `{ frpsNodeId: string, webServerPort?: number = 7400, frpsHostOverride?: string, addressTemplate?: string }` -> `{ clients: DiscoveredClient[], frpsHost: string, webServerPort: number }`。**默认（不传 `addressTemplate`）走 frps 隧道直连推导**：从该客户端在 frps 上的代理中筛选 `localPort == webServerPort`（或明确 `frpc-admin`/`webserver` 命名且非 22/3389 等已知非 Web 端口）的 `tcp`（`http://<frpsHost>:<remotePort>`）与 `http`/`https`（`customDomains` 或 `subdomainHost` + `vhostHTTPPort`/`vhostHTTPSPort`）隧道生成候选 `adminCandidates`，优先在线隧道、localPort 命中与 TCP 隧道作为 `suggestedEndpoint`；`frpsHost` 默认取 `frpsHostOverride` > frps 节点 `endpoint` 主机（跳过 `0.0.0.0` 等通配地址）> `serverAddr`。**找不到管理隧道时 `suggestedEndpoint=''`，绝不回退动态公网 `clientIP`**；`directlyAdoptable` 仅在客户端在线、隧道在线且经 frps 直连时为 true。显式传 `addressTemplate` 时按模板渲染，支持 `{{frpsHost}}`（已做 IPv6 括号处理）、`{{adminPort}}`（首个候选 TCP 隧道 remotePort）、`{{clientIP}}`、`{{hostname}}`、`{{clientID}}`、`{{webServerPort}}` 占位符，并返回 `endpointSource`（`frps-tcp-proxy`/`frps-http-proxy`/`frps-https-proxy`/`template`/`none`）、`viaFrps`、`directlyAdoptable`、`usesClientIP`、`adoptNote`、`adminCandidates`。已纳管识别依次按 `clientId`、隧道候选 endpoint、同上游/同集群名称匹配（`matchClientProxies` 不会把显式属于其它 `clientId` 的同 user 代理算进来）。
 - `GET /nodes/:id` -> `NodeDetailDto`（实时采集并更新缓存，失败也返回最近缓存+节点错误信息，HTTP 200）。当 `kind === 'frps'` 时，`clients[]` 额外补齐 `managedNodeId`、`managedNodeName`、`suggestedEndpoint`（隧道直连地址或空串）、`viaFrps`、`adoptNote`、`adminCandidates`。
@@ -110,10 +112,10 @@
 
 ## 拓扑 `/topology`
 - `GET /topology` -> `TopologyGraph`
-  - 每个集群一条 `TopologyLane`（lane.id = `lane-<clusterId>`）
-  - 每个集群一个 `kind:'entry'` 节点（id `entry-<clusterId>`，label `公网访问入口`）
-  - 每个 frps/frpc 纳管节点一个节点（id = `node-<nodeId>`，refId=nodeId）
-  - 对每个 frps 的 `/api/clients` 中在线或离线的客户端，若未匹配到纳管的 frpc 节点（按 `clientId`、隧道候选 endpoint、同上游/集群 `clientID`/`hostname` 匹配），补充 `managed:false` 的 `kind:'frpc'` 节点（id `disc-<frpsId>-<safeKey>`）；其 `metadata` 带 `suggestedEndpoint`（经 frps 管理隧道直连地址，无隧道为空串，不再回退 `clientIP`）、`viaFrps`、`adoptNote`、`adminCandidates`，可隧道直连时附 `隧道可直连` badge
+  - 每个**有节点的分组**（含默认资源池；空分组与无节点的默认池不生成空泳道）一条 `TopologyLane`（lane.id = `lane-<clusterId>`，`environment` 固定为空串，`subtitle` 为分组说明或默认池说明）
+  - 每条泳道一个 `kind:'entry'` 节点（id `entry-<clusterId>`，label `公网访问入口`）
+  - 每个 frps/frpc 纳管节点一个节点（id = `node-<nodeId>`，refId=nodeId）；跨分组的 frpc 优先放入其真实上游 frps 所在泳道，保证 frps→frpc 链路在同一泳道内呈现
+  - 对每个 frps 的 `/api/clients` 中在线或离线的客户端，若未匹配到纳管的 frpc 节点（按 `clientId`、隧道候选 endpoint、同上游/分组 `clientID`/`hostname` 匹配），补充 `managed:false` 的 `kind:'frpc'` 节点（id `disc-<frpsId>-<safeKey>`）；其 `metadata` 带 `suggestedEndpoint`（经 frps 管理隧道直连地址，无隧道为空串，不再回退 `clientIP`）、`viaFrps`、`adoptNote`、`adminCandidates`，可隧道直连时附 `隧道可直连` badge
   - frps 与 frpc 间连线 `source: frpsNode.id, target: frpcNode.id`，状态离线/在线正确反映
   - 每个 frpc（纳管或发现）对应一个聚合服务节点 `kind:'service'`（id `svc-<frpcGraphNodeId>`），label 如 `12 个内网映射`，sublabel 展示代表端口（如 `:22 :8080 :3306`），`proxies` 字段带该客户端相关 ProxyDto[]（最多 50 个）
   - entry -> 每个 frps 连线，展示入口流量或连接信息
@@ -139,7 +141,7 @@
 - `GET /settings` -> `SettingsDto`
 - `PUT /settings` body 部分 `SettingsDto` -> `SettingsDto`（仅 admin）
 - `POST /settings/demo/reset` -> `{ ok: true }`（重置演示数据，admin/operator）
-- `POST /settings/demo/clear` -> `{ ok: true, removed: number }`（移除 isDemo 节点与集群）
+- `POST /settings/demo/clear` -> `{ ok: true, removed: number }`（移除 isDemo 节点与空闲演示分组，不影响默认资源池）
 - `GET /users` -> `UserDto[]`（admin）
 - `POST /users` body `{ username, password, displayName, role }` -> `UserDto`（admin）
 - `PATCH /users/:id` body `{ displayName?, role?, password? }` -> `UserDto`（admin）

@@ -78,6 +78,7 @@ function buildExample(format: 'csv' | 'json'): string {
       username: 'admin',
       password: 'change-me',
       tags: '批量导入,华东',
+      group: '华东接入',
       sshEnabled: false,
     },
     {
@@ -104,7 +105,7 @@ function buildExample(format: 'csv' | 'json'): string {
     },
   ];
   if (format === 'json') return JSON.stringify(items, null, 2);
-  const headers = ['kind', 'name', 'endpoint', 'username', 'password', 'serverAddr', 'serverPort', 'clientId', 'tags'];
+  const headers = ['kind', 'name', 'endpoint', 'username', 'password', 'group', 'serverAddr', 'serverPort', 'clientId', 'tags'];
   const esc = (v: unknown) => {
     const s = v === undefined || v === null ? '' : String(v);
     return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
@@ -133,10 +134,7 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
 
   useEffect(() => {
     get<ClusterDto[]>('/clusters')
-      .then((list) => {
-        setClusters(list);
-        if (list.length) setDefaultCluster(list[0].name);
-      })
+      .then((list) => setClusters(list))
       .catch(() => {});
   }, []);
 
@@ -192,11 +190,11 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
       toast.warning('超出单次导入上限', `共解析出 ${parsed.items.length} 条，单次最多 200 条，请分批导入`);
       return;
     }
-    const targetCluster = defaultCluster === '__custom__' ? customCluster.trim() : defaultCluster;
+    const effectiveDefaultGroup = defaultCluster === '__custom__' ? customCluster.trim() : defaultCluster;
     const items = parsed.items.map((item) => {
       const copy: Record<string, unknown> = { ...item };
-      const hasCluster = Boolean(copy.cluster || copy.clusterName || copy.clusterId);
-      if (!hasCluster && targetCluster) copy.cluster = targetCluster;
+      const hasGroup = Boolean(copy.group || copy.groupName || copy['分组'] || copy.cluster || copy.clusterName || copy.clusterId || copy['集群']);
+      if (!hasGroup && effectiveDefaultGroup) copy.group = effectiveDefaultGroup;
       const kindRaw = String(copy.kind || copy.type || '').toLowerCase();
       copy.kind = kindRaw.includes('frpc') || kindRaw === 'client' ? 'frpc' : kindRaw.includes('frps') || kindRaw === 'server' ? 'frps' : copy.kind || 'frpc';
       return copy;
@@ -204,7 +202,7 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
 
     setSubmitting(true);
     try {
-      const res = await post<ImportResult>('/nodes/import', { items, autoProbe, skipUnreachable, upsert });
+      const res = await post<ImportResult>('/nodes/import', { items, defaultGroup: effectiveDefaultGroup || undefined, autoProbe, skipUnreachable, upsert });
       setResult(res);
       bumpNodesVersion();
       onDone?.();
@@ -220,7 +218,7 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
   return (
     <Modal
       title="批量导入第三方节点"
-      subtitle="支持 CSV 与 JSON 格式，单次最多 200 条；集群不存在时服务端会自动创建"
+      subtitle="支持 CSV 与 JSON 格式，单次最多 200 条；分组可选，不填归入默认资源池（指定的新分组不存在时自动创建）"
       onClose={onClose}
       width={920}
       footer={
@@ -346,7 +344,7 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
             rows={8}
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
-            placeholder={format === 'csv' ? 'kind,name,endpoint,username,password,cluster\nfrps,华东主节点,http://203.0.113.10:7500,admin,secret,华东集群' : '[\n  { "kind": "frps", "name": "...", "endpoint": "http://...", "cluster": "华东集群" }\n]'}
+            placeholder={format === 'csv' ? 'kind,name,endpoint,username,password,group\nfrps,华东主节点,http://203.0.113.10:7500,admin,secret,华东接入\nfrpc,门店客户端,http://10.1.1.11:7400,admin,secret,' : '[\n  { "kind": "frps", "name": "...", "endpoint": "http://...", "group": "华东接入" },\n  { "kind": "frpc", "name": "...", "endpoint": "http://..." }\n]'}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-8 mt-8">
@@ -366,7 +364,7 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
             <div className="table-wrap mt-10">
               <table className="table compact-table">
                 <thead>
-                  <tr><th>类型</th><th>名称</th><th>管理地址</th><th>集群</th><th>上游 serverAddr:Port</th></tr>
+                  <tr><th>类型</th><th>名称</th><th>管理地址</th><th>分组</th><th>上游 serverAddr:Port</th></tr>
                 </thead>
                 <tbody>
                   {parsed.items.slice(0, 6).map((it, i) => {
@@ -376,7 +374,7 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
                         <td><Badge variant={k.includes('frpc') ? 'amber' : 'blue'}>{k.includes('frpc') ? 'frpc' : 'frps'}</Badge></td>
                         <td>{String(it.name || <span className="text-danger">缺少 name</span>)}</td>
                         <td className="mono text-xs">{String(it.endpoint || it.url || it.adminUrl || <span className="text-danger">缺少 endpoint</span>)}</td>
-                        <td>{String(it.cluster || it.clusterName || defaultCluster || '默认集群')}</td>
+                        <td>{String(it.group || it['分组'] || it.cluster || it.clusterName || (defaultCluster === '__custom__' ? customCluster.trim() : defaultCluster) || '默认资源池')}</td>
                         <td className="mono text-xs">
                           {it.serverAddr ? `${it.serverAddr}:${it.serverPort || 7000}` : '-'}
                         </td>
@@ -391,17 +389,18 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
           <div className="divider my-16" />
 
           <div className="grid-2">
-            <Field label="默认所属集群（行内未指定集群时使用）">
+            <Field label="默认分组（可选，行内未指定分组时使用）">
               <select className="select" value={defaultCluster} onChange={(e) => setDefaultCluster(e.target.value)}>
-                {clusters.map((c) => (
+                <option value="">默认资源池（不分组）</option>
+                {clusters.filter((c) => !c.isDefault).map((c) => (
                   <option key={c.id} value={c.name}>{c.name}</option>
                 ))}
-                <option value="__custom__">+ 输入新集群名称…</option>
+                <option value="__custom__">+ 输入新分组名称…</option>
               </select>
             </Field>
             {defaultCluster === '__custom__' ? (
-              <Field label="新集群名称">
-                <input className="input" value={customCluster} onChange={(e) => setCustomCluster(e.target.value)} placeholder="输入将自动创建的集群名称" />
+              <Field label="新分组名称">
+                <input className="input" value={customCluster} onChange={(e) => setCustomCluster(e.target.value)} placeholder="输入将自动创建的分组名称" />
               </Field>
             ) : (
               <div className="field-hint" style={{ alignSelf: 'end', paddingBottom: 10 }}>
@@ -412,7 +411,7 @@ export function BatchImportModal({ onClose, onDone }: { onClose: () => void; onD
           <div className="grid-3 mt-8">
             <Toggle checked={autoProbe} onChange={setAutoProbe} label="自动测试连通性" description="导入后立即探测节点状态" />
             <Toggle checked={skipUnreachable} onChange={setSkipUnreachable} label="跳过连接失败的新节点" description="开启后不可达新节点不写入" />
-            <Toggle checked={upsert} onChange={setUpsert} label="同名或同地址覆盖更新" description="按 endpoint 或 name+cluster 匹配" />
+            <Toggle checked={upsert} onChange={setUpsert} label="同名或同地址覆盖更新" description="按 endpoint 或 name+分组 匹配" />
           </div>
         </>
       )}

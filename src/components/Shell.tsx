@@ -405,7 +405,7 @@ export function Shell() {
                             </div>
                             <div className="alert-pop-msg">{a.message}</div>
                             <div className="alert-pop-foot">
-                              <span className="text-xs text-muted">{a.nodeName || '集群级'}</span>
+                              <span className="text-xs text-muted">{a.nodeName || '全局'}</span>
                               <div className="flex items-center gap-8">
                                 {a.status === 'acked' && <Badge variant="outline">已确认</Badge>}
                                 {a.status === 'active' && hasRole('operator') && (
@@ -460,7 +460,7 @@ export function Shell() {
             <div className="demo-banner-text">
               <span className="demo-banner-badge mono">DEMO</span>
               <span className="demo-banner-desc">
-                演示沙箱正在运行 — 当前内置多集群模拟节点，可直接体验拓扑、批量编排与配置下发；接入真实第三方节点无需改造。
+                演示沙箱正在运行 — 当前内置多分组模拟节点，可直接体验拓扑、批量编排与配置下发；接入真实第三方节点无需改造。
               </span>
             </div>
             <div className="demo-banner-actions">

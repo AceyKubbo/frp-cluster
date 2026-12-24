@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import {
+  DEFAULT_CLUSTER_ID,
+  DEFAULT_CLUSTER_NAME,
+} from '../shared/types.js';
 import type {
   AlertDto,
   AuditLogDto,
@@ -287,6 +291,44 @@ export function initSchema(db: DatabaseSync): void {
   if (!cols.some((c) => c.name === 'visitors_json')) {
     db.exec("ALTER TABLE node_states ADD COLUMN visitors_json TEXT DEFAULT '[]'");
   }
+
+  // 确保内置「默认资源池」存在（未分组节点统一归入此处）
+  ensureDefaultCluster(db);
+}
+
+export function isDefaultClusterRow(row: { id: string; name?: string | null }): boolean {
+  return row.id === DEFAULT_CLUSTER_ID || row.name === DEFAULT_CLUSTER_NAME;
+}
+
+export function ensureDefaultCluster(db: DatabaseSync): string {
+  const existing = getSql<{ id: string }>(
+    db,
+    `SELECT id FROM clusters WHERE id = ? OR name = ?
+     ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END LIMIT 1`,
+    DEFAULT_CLUSTER_ID,
+    DEFAULT_CLUSTER_NAME,
+    DEFAULT_CLUSTER_ID,
+  );
+  if (existing) return existing.id;
+
+  runSql(
+    db,
+    `INSERT OR IGNORE INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at)
+     VALUES (?, ?, '', '', '', ?, '#35d6c1', '[]', 0, ?)`,
+    DEFAULT_CLUSTER_ID,
+    DEFAULT_CLUSTER_NAME,
+    '未指定分组的节点统一归入默认资源池',
+    nowIso(),
+  );
+  const row = getSql<{ id: string }>(
+    db,
+    `SELECT id FROM clusters WHERE id = ? OR name = ?
+     ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END LIMIT 1`,
+    DEFAULT_CLUSTER_ID,
+    DEFAULT_CLUSTER_NAME,
+    DEFAULT_CLUSTER_ID,
+  );
+  return row ? row.id : DEFAULT_CLUSTER_ID;
 }
 
 export function defaultCapabilities(kind: NodeKind, sshEnabled = false): NodeCapabilities {
@@ -576,6 +618,7 @@ export function rowToUserDto(row: any): UserDto {
 }
 
 export function listClustersDto(db: DatabaseSync): ClusterDto[] {
+  ensureDefaultCluster(db);
   return allSql<any>(
     db,
     `SELECT c.*,
@@ -583,7 +626,8 @@ export function listClustersDto(db: DatabaseSync): ClusterDto[] {
       (SELECT COUNT(*) FROM nodes n JOIN node_states s ON s.node_id = n.id WHERE n.cluster_id = c.id AND s.status = 'online') AS online_count,
       (SELECT COUNT(*) FROM nodes n WHERE n.cluster_id = c.id AND n.kind = 'frps') AS frps_count,
       (SELECT COUNT(*) FROM nodes n WHERE n.cluster_id = c.id AND n.kind = 'frpc') AS frpc_count
-    FROM clusters c ORDER BY c.created_at ASC, c.rowid ASC`,
+    FROM clusters c
+    ORDER BY CASE WHEN c.id = '${DEFAULT_CLUSTER_ID}' OR c.name = '${DEFAULT_CLUSTER_NAME}' THEN 0 ELSE 1 END, c.created_at ASC, c.rowid ASC`,
   ).map(rowToClusterDto);
 }
 
@@ -602,16 +646,18 @@ export function getClusterDto(db: DatabaseSync, id: string): ClusterDto | null {
 }
 
 export function rowToClusterDto(row: any): ClusterDto {
+  const isDefault = isDefaultClusterRow(row);
   return {
     id: row.id,
-    name: row.name,
+    name: isDefault ? DEFAULT_CLUSTER_NAME : row.name,
     code: row.code || '',
-    environment: row.environment || 'production',
-    region: row.region || '',
-    description: row.description || '',
+    environment: isDefault ? '' : (row.environment || ''),
+    region: isDefault ? '' : (row.region || ''),
+    description: row.description || (isDefault ? '未指定分组的节点统一归入默认资源池' : ''),
     color: row.color || '#35d6c1',
     tags: jsonParse<string[]>(row.tags_json, []),
     isDemo: Boolean(row.is_demo),
+    isDefault,
     nodeCount: Number(row.node_count || 0),
     onlineCount: Number(row.online_count || 0),
     frpsCount: Number(row.frps_count || 0),

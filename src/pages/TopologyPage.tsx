@@ -122,7 +122,7 @@ function TopologyInner() {
     };
   }, [loadData]);
 
-  // 首次打开未指定 ?cluster= 时默认聚焦第一个集群，保证节点足够大、可读；用户可点“全部集群”切换总览
+  // 首次打开未指定 ?cluster= 时默认聚焦第一条泳道（默认资源池或第一个分组），保证节点可读；用户可点“全部分组”切换总览
   const autoPickedClusterRef = useRef(false);
   useEffect(() => {
     if (!graph || autoPickedClusterRef.current) return;
@@ -393,7 +393,7 @@ function TopologyInner() {
 
           <div className="cluster-pills-strip">
             <button type="button" className={`cluster-pill${clusterFilter === 'all' ? ' active' : ''}`} onClick={() => handleClusterChange('all')}>
-              全部集群
+              全部分组
             </button>
             {graph?.lanes.map((l) => {
               const active = clusterFilter === l.clusterId || clusterFilter === l.id;

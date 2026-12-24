@@ -47,17 +47,16 @@ export function ensureAdminUser(
 interface ClusterSeed {
   id: string;
   name: string;
-  code: string;
-  environment: string;
-  region: string;
+  description: string;
   color: string;
   tags: string[];
 }
 
+// 演示数据预置 3 个可选分组，演示「分组筛选 / 泳道」能力；用户也可完全不建分组
 const DEMO_CLUSTERS: ClusterSeed[] = [
-  { id: 'demo-cl-east', name: '华东核心生产', code: 'CN-EAST', environment: 'production', region: '上海 · 杭州', color: '#35d6c1', tags: ['核心', '生产', '骨干'] },
-  { id: 'demo-cl-south', name: '华南边缘接入', code: 'CN-SOUTH', environment: 'edge', region: '深圳 · 广州', color: '#6aa8ff', tags: ['边缘', '门店'] },
-  { id: 'demo-cl-global', name: '海外加速骨干', code: 'GLOBAL', environment: 'production', region: '新加坡 · 东京', color: '#ffb454', tags: ['跨境', '加速'] },
+  { id: 'demo-cl-east', name: '华东核心分组', description: '演示分组：华东核心骨干节点', color: '#35d6c1', tags: ['核心', '骨干'] },
+  { id: 'demo-cl-south', name: '华南门店分组', description: '演示分组：门店与边缘接入节点', color: '#6aa8ff', tags: ['边缘', '门店'] },
+  { id: 'demo-cl-global', name: '海外加速分组', description: '演示分组：跨境加速节点', color: '#ffb454', tags: ['跨境', '加速'] },
 ];
 
 interface FrpsSeed {
@@ -115,13 +114,10 @@ function resolveClusterIdForSeed(db: DatabaseSync, spec: ClusterSeed, createdAt:
   runSql(
     db,
     `INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+     VALUES (?, ?, '', '', '', ?, ?, ?, 1, ?)`,
     id,
     spec.name,
-    spec.code,
-    spec.environment,
-    spec.region,
-    `${spec.name} 演示环境（FrpCluster 内置沙箱数据）`,
+    spec.description,
     spec.color,
     JSON.stringify(spec.tags),
     createdAt,
@@ -403,7 +399,7 @@ export function clearDemoData(
   db.exec('BEGIN');
   try {
     runSql(db, "DELETE FROM nodes WHERE is_demo = 1 OR endpoint LIKE 'demo://%'");
-    // 删除不再有任何节点的演示集群（或名字匹配演示集群且无普通节点的空集群）
+    // 删除不再有任何节点的演示分组（内置默认资源池 is_demo=0，不会被误删）
     const demoClusters = allSql<{ id: string }>(db, 'SELECT id FROM clusters WHERE is_demo = 1');
     for (const c of demoClusters) {
       const remaining = Number(getSql<any>(db, 'SELECT COUNT(*) AS c FROM nodes WHERE cluster_id = ?', c.id)?.c || 0);

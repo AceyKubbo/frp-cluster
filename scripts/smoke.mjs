@@ -88,11 +88,11 @@ async function main() {
   const clusters = await request('/api/v1/clusters');
   const nodes = await request('/api/v1/nodes');
   const topology = await request('/api/v1/topology');
-  assert(clusters.status === 200 && Array.isArray(clusters.data), '获取集群失败');
+  assert(clusters.status === 200 && Array.isArray(clusters.data), '获取分组失败');
   assert(nodes.status === 200 && Array.isArray(nodes.data), '获取节点失败');
   assert(topology.status === 200 && Array.isArray(topology.data?.lanes), '获取拓扑失败');
   assert(!JSON.stringify(nodes.data).includes('password_enc'), '节点 DTO 泄漏敏感字段');
-  pass('集群、节点与拓扑接口', `${clusters.data.length} 集群 / ${nodes.data.length} 节点 / ${topology.data.nodes.length} 图节点`);
+  pass('分组、节点与拓扑接口', `${clusters.data.length} 分组 / ${nodes.data.length} 节点 / ${topology.data.nodes.length} 图节点`);
 
   const actions = await request('/api/v1/batch/actions');
   assert(actions.status === 200 && actions.data.length === 15, `批量动作应为 15 种，实际 ${actions.data?.length}`);

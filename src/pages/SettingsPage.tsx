@@ -176,7 +176,7 @@ export function SettingsPage() {
         toast.success('演示数据已重置', '模拟沙箱状态已恢复初始场景');
       } else {
         const res = await post<{ ok: boolean; removed: number }>('/settings/demo/clear');
-        toast.success('演示节点已移除', `共清理 ${res.removed} 个演示节点及其所属演示集群`);
+        toast.success('演示节点已移除', `共清理 ${res.removed} 个演示节点及其所属演示分组`);
       }
       setDemoConfirm(null);
       loadNodes();
@@ -340,7 +340,7 @@ export function SettingsPage() {
           </div>
           <div className="card-body">
           <p className="text-sm text-secondary" style={{ lineHeight: 1.7 }}>
-            控制面内置多集群模拟拓扑与可写 Store / 配置模拟器，无需任何真实机器即可完整体验拓扑发现、批量编排、配置备份回滚与告警恢复流程。
+            控制面内置多分组模拟拓扑与可写 Store / 配置模拟器，无需任何真实机器即可完整体验拓扑发现、批量编排、配置备份回滚与告警恢复流程。
           </p>
 
           <div className="demo-stat-row mt-12">
@@ -369,7 +369,7 @@ export function SettingsPage() {
 
           <div className="divider my-14" />
           <div className="flex items-center justify-between flex-wrap gap-10">
-            <span className="text-xs text-muted">准备接入真实第三方集群？先清除演示数据让拓扑更清爽。</span>
+            <span className="text-xs text-muted">准备接入真实第三方节点？先清除演示数据让拓扑更清爽。</span>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/nodes')}>批量接入真实节点 →</button>
           </div>
           </div>
@@ -576,8 +576,8 @@ export function SettingsPage() {
           title={demoConfirm === 'reset' ? '重置演示数据？' : '移除全部演示节点？'}
           description={
             demoConfirm === 'reset'
-              ? '将重建演示集群与模拟隧道状态（对真实节点无任何影响），重置后相关视图自动刷新。'
-              : '将从数据库中删除全部 isDemo 演示节点及所属演示集群。如需恢复可稍后使用「重置演示数据」或重新启用种子。'
+              ? '将重建演示分组与模拟隧道状态（对真实节点无任何影响），重置后相关视图自动刷新。'
+              : '将从数据库中删除全部 isDemo 演示节点及不再使用的演示分组。如需恢复可稍后使用「重置演示数据」或重新启用种子。'
           }
           confirmText={demoConfirm === 'reset' ? '确认重置' : '确认清除演示数据'}
           danger={demoConfirm === 'clear'}

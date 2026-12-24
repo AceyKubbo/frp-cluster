@@ -494,7 +494,7 @@ export function NodeDetailDrawer({
         node ? (
           <div className="flex items-center gap-12 flex-wrap mt-4">
             <CopyText text={node.endpoint} />
-            <span className="text-muted">集群：<span className="text-secondary">{node.clusterName}</span></span>
+            <span className="text-muted">分组：<span className="text-secondary">{node.clusterName || '默认资源池'}</span></span>
             {node.version && <span className="mono">FRP {node.version}</span>}
             {node.latencyMs !== null && <span className="mono">延迟 {node.latencyMs} ms</span>}
             <span>最近在线 {timeAgo(node.lastSeenAt)}</span>

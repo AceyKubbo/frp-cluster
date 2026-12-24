@@ -28,7 +28,7 @@
 - **SSH 一键部署 frps / frpc 并自动纳管**：在「节点资源池 → SSH 部署」中填写 SSH 连接、目标版本、端口与 webServer 凭据，可先预览 TOML 与下载地址，再一键在远端 Linux（systemd）主机完成发布包下载校验、二进制安装、配置写入（旧文件自动备份）、systemd 单元注册与服务启动；部署成功后自动探测管理接口并按 endpoint 写入/更新面板节点（加密保存 SSH 与 API 凭据；frpc 可选择上游 frps 自动填充 `serverAddr`/`serverPort`，也可关闭自动纳管仅执行部署）。支持自定义版本、CPU 架构与下载地址模板。
 
 ### 2. 批量接入
-- **CSV / JSON 批量导入**：支持文件上传或直接粘贴，自动按名称创建不存在的集群，支持按 endpoint 或 `(集群, 名称)` upsert、并发预探测连通性、跳过不可达新节点；提供 CSV（带 Excel BOM）与 JSON 模板下载。
+- **CSV / JSON 批量导入**：支持文件上传或直接粘贴；分组（`group`）可选，留空归入默认资源池，也可自动按名称创建不存在的分组；支持按 endpoint 或 `(分组, 名称)` upsert、并发预探测连通性、跳过不可达新节点；提供 CSV（带 Excel BOM）与 JSON 模板下载。
 - **从 frps 自动发现 frpc 并批量纳管（隧道直连优先）**：默认**不再取客户端上报的动态公网 IP（`clientIP`）**拼管理地址，而是识别该客户端在 frps 上指向本地 webServer（默认 `:7400` 或自定义端口，或明确命名为 `frpc-admin`/`webserver`）的 `tcp`/`http`/`https` 隧道，生成 `http://<frps入口>:<remotePort>` 或 `http(s)://<域名>[:vhost端口]` 直连地址；支持覆盖 frps 对外入口地址、本地 webServer 端口。默认只勾选「在线 + 隧道在线 + 经 frps 直连」的客户端；普通 SSH/RDP/业务隧道不会被误认成管理端；找不到管理隧道的客户端地址留空、不默认勾选（可手动填内网/VPN 地址）。也可显式切换「自定义地址模板」（支持 `{{frpsHost}}`、`{{adminPort}}`、`{{clientIP}}`、`{{hostname}}`、`{{clientID}}`、`{{webServerPort}}`），含 `{{clientIP}}` 的行不默认勾选并给出公网风险提示。支持接入前「预检所选连通性」、默认开启「不可达新节点自动跳过」（`skipUnreachable`，自动清理探测失败的新节点），并自动透传 `upstreamNodeId` 关联上游 frps。
 
 ### 3. 批量运维编排（15 种动作）
@@ -60,7 +60,7 @@
 - **备份与回滚**：每次写配置前落 SQLite 备份，节点详情可一键回滚；远端 SSH 写入同时生成 `.bak-<时间戳>` 文件。
 
 ### 4. 网络拓扑图
-- 按集群泳道展示 **公网入口 → frps 服务端 → frpc 客户端 → 内网映射服务** 四层拓扑。
+- 按可选分组（含默认资源池）泳道展示 **公网入口 → frps 服务端 → frpc 客户端 → 内网映射服务** 四层拓扑；跨分组 frpc 自动跟随真实上游 frps 所在泳道连线。
 - **未直管客户端自动补全**：即使只接入了 frps，也会通过 `/api/clients` 把该 frps 下连着的第三方 frpc 画到图上（标“未直管”，可隧道直连的附“隧道可直连”徽标），可在图上直接一键预填纳管（同样只预填 frps 管理隧道地址，无隧道时不预填动态公网 IP）。
 - 实时状态配色、流量速率标签、链路流动动画、链路聚焦（上下游高亮、其余淡出）、仅看异常、隐藏服务节点、搜索定位、拖拽自定义布局、MiniMap 与 **PNG 导出**。
 - 点击节点打开侧边 Inspector 查看隧道端口与状态（含 STCP/加密共享说明、Visitor 摘要列表与直接新增 Visitor），可直接热加载、清理离线代理、快速新增映射或打开完整节点详情。
@@ -189,12 +189,12 @@ XTCP 的 Visitor 还可选填 `protocol = "quic"`（或 `"kcp"`）、`keepTunnel
 CSV 表头（同时兼容部分中文别名）：
 
 ```csv
-kind,name,endpoint,username,password,cluster,serverAddr,serverPort,clientId,tags,tlsSkipVerify,sshHost,sshPort,sshUser,sshPassword,configPath,serviceName
-frps,hk-frps-01,http://203.0.113.10:7500,admin,pass123,香港集群,,,,"海外,骨干",false,,,,,,
-frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,香港集群,hk-frps.example.com,7000,edge-01,"门店,Windows",false,,,,,,
+kind,name,endpoint,username,password,group,serverAddr,serverPort,clientId,tags,tlsSkipVerify,sshHost,sshPort,sshUser,sshPassword,configPath,serviceName
+frps,hk-frps-01,http://203.0.113.10:7500,admin,pass123,海外加速,,,,"海外,骨干",false,,,,,,
+frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,,hk-frps.example.com,7000,edge-01,"门店,Windows",false,,,,,,
 ```
 
-也可直接导入仅含 `kind,name,endpoint,username,password,cluster` 的精简 CSV；frpc 建议补充 `serverAddr` / `serverPort` / `clientId` 以获得更准确的拓扑连线。
+`group` 列可整列省略或留空（上例第二行留空即归入「默认资源池」），也兼容旧表头 `cluster` 或中文 `分组` / `集群`。也可直接导入仅含 `kind,name,endpoint,username,password` 的精简 CSV；frpc 建议补充 `serverAddr` / `serverPort` / `clientId` 以获得更准确的拓扑连线。
 
 ---
 
@@ -214,9 +214,17 @@ frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,香港集群,hk-frps.example
 
 ---
 
+## 资源池与可选分组
+
+所有节点默认归入同一个内置「**默认资源池**」：接入节点时**无需选择分组**，拓扑、总览与列表直接围绕整体资源池和真实的 `frps → frpc` 连接关系组织。只有在需要按业务或用途筛选时，才可选创建「分组」：
+
+- 分组只是非必填的逻辑标签，**不再区分生产/预发/边缘或地域**（环境、地域等信息可用节点 `tags` 表达）。
+- 单个接入、批量导入时留空分组即归入默认资源池；指定的新分组名在批量导入时会自动创建。
+- 默认资源池不可删除、不可重命名；解散自定义分组时可用 `DELETE /api/v1/clusters/:id?moveToDefault=true` 将组内节点自动迁回默认资源池。
+
 ## 演示沙箱说明
 
-默认首次启动写入 3 个集群（华东核心生产、华南边缘接入、海外加速骨干）、4 个 frps、18 个纳管 frpc，并在 frps 客户端上报中附带若干“未直管”客户端：
+默认首次启动写入 3 个可选分组（华东核心分组、华南门店分组、海外加速分组，仅用于演示分组筛选与泳道效果）、4 个 frps、18 个纳管 frpc，并在 frps 客户端上报中附带若干“未直管”客户端：
 
 - 所有演示节点 endpoint 形如 `demo://...` 并带 `演示沙箱` 标识，**绝不发出外部网络请求**。
 - 演示节点有持续变化的上下行流量与连接数、历史 6 小时指标曲线、离线/降级样本、Store 动态增删改、TOML 读写备份、批量任务执行，均可在沙箱中真实操作并看到状态变化。

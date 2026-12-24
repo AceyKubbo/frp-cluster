@@ -3,6 +3,7 @@ import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { DEFAULT_CLUSTER_NAME } from '../shared/types.js';
 import type {
   BatchCreateInput,
   ClientInfoDto,
@@ -26,6 +27,7 @@ import { loadConfig, type AppConfig } from './config.js';
 import {
   allSql,
   defaultCapabilities,
+  ensureDefaultCluster,
   getClusterDto,
   getJobDto,
   getNodeDto,
@@ -33,6 +35,7 @@ import {
   getNodeStateRow,
   getSettings,
   getSql,
+  isDefaultClusterRow,
   jsonParse,
   listClustersDto,
   listNodeDtos,
@@ -243,47 +246,62 @@ function getNodeOr404(db: DatabaseSync, id: string) {
   return raw;
 }
 
+function createGroupByName(db: DatabaseSync, rawName: string): string {
+  const name = rawName.trim().slice(0, 80);
+  const count = Number(getSql<any>(db, 'SELECT COUNT(*) AS c FROM clusters')?.c || 0);
+  const color = PALETTE[count % PALETTE.length];
+  const id = uuid();
+  try {
+    runSql(
+      db,
+      `INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at)
+       VALUES (?, ?, '', '', '', '', ?, '[]', 0, ?)`,
+      id,
+      name,
+      color,
+      nowIso(),
+    );
+    return id;
+  } catch (err) {
+    if (/UNIQUE/i.test(errorMessage(err))) {
+      const existing = getSql<{ id: string }>(db, 'SELECT id FROM clusters WHERE name = ?', name);
+      if (existing) return existing.id;
+    }
+    throw err;
+  }
+}
+
 function resolveClusterForNode(
   db: DatabaseSync,
   body: Record<string, any>,
   opts: { allowCreateByName?: boolean; fallbackClusterId?: string } = {},
 ): string {
-  const explicitId = String(body.clusterId || '').trim();
-  const nameOrId = String(body.cluster || body.clusterName || '').trim() || explicitId || String(opts.fallbackClusterId || '').trim();
+  const defaultId = ensureDefaultCluster(db);
+  const explicitId = String(body.groupId ?? '').trim() || String(body.clusterId || '').trim();
+  const groupText = String(
+    body.group ?? body.groupName ?? body['分组'] ?? body.cluster ?? body.clusterName ?? body['集群'] ?? '',
+  ).trim();
 
+  // 显式分组 ID（也兼容误把分组名放进 clusterId 的调用）
   if (explicitId) {
-    const byId = getSql<any>(db, 'SELECT id FROM clusters WHERE id = ?', explicitId);
-    if (byId) return byId.id;
-    const byName = getSql<any>(db, 'SELECT id FROM clusters WHERE name = ?', explicitId);
-    if (byName) return byName.id;
-    if (!opts.allowCreateByName) throw new HttpError(400, `所属集群不存在：${explicitId}`);
-  }
-  if (!nameOrId) {
-    if (opts.fallbackClusterId) {
-      const fb = getSql<any>(db, 'SELECT id FROM clusters WHERE id = ?', opts.fallbackClusterId);
-      if (fb) return fb.id;
-    }
-    if (!opts.allowCreateByName) throw new HttpError(400, '请选择所属集群 clusterId');
+    const found = getSql<{ id: string }>(db, 'SELECT id FROM clusters WHERE id = ? OR name = ?', explicitId, explicitId);
+    if (found) return found.id;
+    if (!opts.allowCreateByName) throw new HttpError(400, `所属分组不存在：${explicitId}`);
+    return createGroupByName(db, explicitId);
   }
 
-  const lookup = nameOrId || `集群-${String(Date.now()).slice(-6)}`;
-  const existing = getSql<any>(db, 'SELECT id FROM clusters WHERE name = ? OR id = ?', lookup, lookup);
+  // 分组名称或兜底分组
+  const lookup = groupText || String(opts.fallbackClusterId || '').trim();
+  if (!lookup) return defaultId;
+
+  const existing = getSql<{ id: string }>(db, 'SELECT id FROM clusters WHERE id = ? OR name = ?', lookup, lookup);
   if (existing) return existing.id;
-  if (!opts.allowCreateByName) throw new HttpError(400, `所属集群不存在：${lookup}`);
-
-  const id = uuid();
-  const color = PALETTE[Number(getSql<any>(db, 'SELECT COUNT(*) AS c FROM clusters')?.c || 0) % PALETTE.length];
-  runSql(
-    db,
-    `INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at)
-     VALUES (?, ?, ?, 'production', '', '', ?, '[]', 0, ?)`,
-    id,
-    lookup.slice(0, 80),
-    `CL-${String(Date.now()).slice(-5)}`,
-    color,
-    nowIso(),
-  );
-  return id;
+  if (!opts.allowCreateByName) {
+    // 仅兜底参数缺失时回退默认资源池；用户明确填了不存在的分组名则报错提示
+    if (!groupText) return defaultId;
+    throw new HttpError(400, `所属分组不存在：${lookup}`);
+  }
+  return createGroupByName(db, lookup);
 }
 
 function buildConnInputForTest(db: DatabaseSync, body: Record<string, any>): NodeConnInput {
@@ -438,8 +456,12 @@ function updateNodeRecord(
   const name = input.name !== undefined ? String(input.name).trim() : String(raw.name);
   if (!name) throw new HttpError(400, '节点名称不能为空');
   const endpoint = input.endpoint !== undefined ? safeEndpointOr400(String(input.endpoint)) : raw.endpoint;
-  const clusterId = input.clusterId !== undefined || input.cluster !== undefined
-    ? resolveClusterForNode(db, input, { fallbackClusterId: raw.cluster_id })
+  const hasGroupInput =
+    input.clusterId !== undefined || input.groupId !== undefined || input.group !== undefined ||
+    input.groupName !== undefined || input.cluster !== undefined || input.clusterName !== undefined ||
+    input['分组'] !== undefined || input['集群'] !== undefined;
+  const clusterId = hasGroupInput
+    ? resolveClusterForNode(db, input)
     : raw.cluster_id;
 
   let upstreamNodeId: string | null = input.upstreamNodeId !== undefined ? (input.upstreamNodeId ? String(input.upstreamNodeId) : null) : (raw.upstream_node_id || null);
@@ -510,16 +532,17 @@ function mapAliases(item: Record<string, any>, defaultCluster?: string): NodeUps
   const rawKind = String(item.kind ?? item.type ?? item['节点类型'] ?? item['类型'] ?? '').toLowerCase().trim();
   const kind: NodeKind = rawKind === 'frpc' || rawKind === '客户端' ? 'frpc' : rawKind === 'frps' || rawKind === '服务端' ? 'frps' : (rawKind as NodeKind);
   const tagsRaw = item.tags ?? item['标签'];
-  const clusterVal = item.clusterId || item.cluster || item.clusterName || item['集群'] || defaultCluster || '';
-  const clusterStr = String(clusterVal || '').trim();
+  const groupVal = item.group ?? item.groupName ?? item['分组'] ?? item.cluster ?? item.clusterName ?? item['集群'] ?? item.clusterId ?? defaultCluster ?? '';
+  const groupStr = String(groupVal || '').trim();
   return {
     kind,
     name: String(item.name ?? item['名称'] ?? '').trim(),
     endpoint: String(item.endpoint ?? item.url ?? item.adminUrl ?? item['管理地址'] ?? '').trim(),
     username: item.username !== undefined ? String(item.username) : item.user !== undefined ? String(item.user) : item['用户名'] !== undefined ? String(item['用户名']) : '',
     password: item.password !== undefined ? String(item.password) : item['密码'] !== undefined ? String(item['密码']) : '',
-    cluster: clusterStr,
-    clusterId: getClusterCandidateIdSafe(clusterStr),
+    group: groupStr,
+    cluster: groupStr,
+    clusterId: '',
     serverAddr: item.serverAddr !== undefined ? String(item.serverAddr) : item['服务端地址'] !== undefined ? String(item['服务端地址']) : '',
     serverPort: item.serverPort !== undefined && item.serverPort !== '' ? Number(item.serverPort) : null,
     clientId: String(item.clientId ?? item.clientID ?? '').trim(),
@@ -536,11 +559,6 @@ function mapAliases(item: Record<string, any>, defaultCluster?: string): NodeUps
     configPath: String(item.configPath || '').trim(),
     serviceName: String(item.serviceName || '').trim(),
   } as NodeUpsertInput & Record<string, any>;
-}
-
-// 若传入的 cluster 是 UUID 形式则作为 clusterId，否则交给名称解析/自动创建
-function getClusterCandidateIdSafe(clusterStr: string): string {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(clusterStr) ? clusterStr : '';
 }
 
 function panelConfigBoolField(raw: Record<string, any>, key: string): boolean | undefined {
@@ -974,7 +992,10 @@ function buildOverview(db: DatabaseSync, hoursRaw: string): OverviewDto {
       return out;
     });
 
-  const clusterHealth = clusters.map((c) => {
+  // 总览只展示实际有节点的分组（或默认资源池）；没有任何分组时仅展示整体默认资源池卡片
+  const nonEmptyClusters = clusters.filter((c) => c.nodeCount > 0);
+  const overviewGroups = nonEmptyClusters.length > 0 ? nonEmptyClusters : clusters.filter((c) => c.isDefault).slice(0, 1);
+  const clusterHealth = overviewGroups.map((c) => {
     const members = nodes.filter((n) => n.clusterId === c.id);
     const fSrv = members.filter((m) => m.kind === 'frps');
     const fCli = members.filter((m) => m.kind === 'frpc');
@@ -1132,7 +1153,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
     res.json(buildOverview(db, qstr(req.query.hours)));
   });
 
-  // ---------- 集群 ----------
+  // ---------- 可选分组（沿用 /clusters 路由；内置「默认资源池」） ----------
   api.get('/clusters', (_req, res) => {
     res.json(listClustersDto(db));
   });
@@ -1142,20 +1163,19 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
     asyncHandler((req, res) => {
       const body = bodyObj(req);
       const name = String(body.name || '').trim();
-      if (!name) throw new HttpError(400, '集群名称不能为空');
-      if (getSql(db, 'SELECT id FROM clusters WHERE name = ?', name)) throw new HttpError(409, '同名集群已存在');
+      if (!name) throw new HttpError(400, '分组名称不能为空');
+      if (getSql(db, 'SELECT id FROM clusters WHERE name = ?', name)) {
+        throw new HttpError(409, name === DEFAULT_CLUSTER_NAME ? '默认资源池已内置，无需重复创建' : '同名分组已存在');
+      }
       const id = uuid();
       const count = Number(getSql<any>(db, 'SELECT COUNT(*) AS c FROM clusters')?.c || 0);
       const color = /^#[0-9a-fA-F]{6}$/.test(String(body.color || '')) ? String(body.color) : PALETTE[count % PALETTE.length];
       runSql(
         db,
         `INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+         VALUES (?, ?, '', '', '', ?, ?, ?, 0, ?)`,
         id,
         name.slice(0, 80),
-        String(body.code || `CL-${String(count + 1).padStart(2, '0')}`).slice(0, 30),
-        String(body.environment || 'production'),
-        String(body.region || ''),
         String(body.description || ''),
         color,
         JSON.stringify(parseTags(body.tags)),
@@ -1170,25 +1190,25 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
     '/clusters/:id',
     asyncHandler((req, res) => {
       const existing = getSql<any>(db, 'SELECT * FROM clusters WHERE id = ?', req.params.id);
-      if (!existing) throw new HttpError(404, '集群不存在');
+      if (!existing) throw new HttpError(404, '分组不存在');
       const body = bodyObj(req);
+      const isDefault = isDefaultClusterRow(existing);
       const name = body.name !== undefined ? String(body.name).trim() : existing.name;
-      if (!name) throw new HttpError(400, '集群名称不能为空');
+      if (!name) throw new HttpError(400, '分组名称不能为空');
+      if (isDefault && name !== DEFAULT_CLUSTER_NAME) throw new HttpError(400, '默认资源池名称不可修改');
+      if (!isDefault && name === DEFAULT_CLUSTER_NAME) throw new HttpError(409, '默认资源池为系统内置分组，请使用其他名称');
       try {
         runSql(
           db,
-          `UPDATE clusters SET name = ?, code = ?, environment = ?, region = ?, description = ?, color = ?, tags_json = ? WHERE id = ?`,
-          name,
-          body.code !== undefined ? String(body.code) : existing.code,
-          body.environment !== undefined ? String(body.environment) : existing.environment,
-          body.region !== undefined ? String(body.region) : existing.region,
+          `UPDATE clusters SET name = ?, description = ?, color = ?, tags_json = ? WHERE id = ?`,
+          name.slice(0, 80),
           body.description !== undefined ? String(body.description) : existing.description,
           body.color !== undefined && /^#[0-9a-fA-F]{6}$/.test(String(body.color)) ? String(body.color) : existing.color,
           body.tags !== undefined ? JSON.stringify(parseTags(body.tags)) : existing.tags_json,
           existing.id,
         );
       } catch (err) {
-        if (/UNIQUE/i.test(errorMessage(err))) throw new HttpError(409, '同名集群已存在');
+        if (/UNIQUE/i.test(errorMessage(err))) throw new HttpError(409, '同名分组已存在');
         throw err;
       }
       writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'cluster.update', resourceType: 'cluster', resourceId: existing.id, targetName: name, ip: clientIp(req) });
@@ -1200,11 +1220,21 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
     '/clusters/:id',
     asyncHandler((req, res) => {
       const existing = getSql<any>(db, 'SELECT * FROM clusters WHERE id = ?', req.params.id);
-      if (!existing) throw new HttpError(404, '集群不存在');
+      if (!existing) throw new HttpError(404, '分组不存在');
+      if (isDefaultClusterRow(existing)) throw new HttpError(400, '默认资源池为内置资源池，不可删除');
       const nodeCount = Number(getSql<any>(db, 'SELECT COUNT(*) AS c FROM nodes WHERE cluster_id = ?', existing.id)?.c || 0);
-      if (nodeCount > 0) throw new HttpError(409, `集群下仍有 ${nodeCount} 个节点，请先移除或迁移节点后再删除集群`);
+      const moveToDefault = qstr(req.query.moveToDefault).toLowerCase() === 'true' || qstr(req.query.force).toLowerCase() === 'true';
+      if (nodeCount > 0 && !moveToDefault) {
+        throw new HttpError(409, `分组内仍有 ${nodeCount} 个节点，请先迁移节点；如需解散分组并将节点归入默认资源池，请使用 moveToDefault=true`);
+      }
+      if (nodeCount > 0) {
+        const defId = ensureDefaultCluster(db);
+        runSql(db, 'UPDATE nodes SET cluster_id = ?, updated_at = ? WHERE cluster_id = ?', defId, nowIso(), existing.id);
+      }
       runSql(db, 'DELETE FROM clusters WHERE id = ?', existing.id);
       writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'cluster.delete', resourceType: 'cluster', resourceId: existing.id, targetName: existing.name, ip: clientIp(req) });
+      hub.broadcast('nodes');
+      hub.broadcast('overview');
       res.json({ ok: true });
     }),
   );
@@ -1213,7 +1243,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
   api.get('/nodes', (req, res) => {
     const kind = qstr(req.query.kind);
     const status = qstr(req.query.status);
-    const clusterId = qstr(req.query.clusterId);
+    const clusterId = qstr(req.query.clusterId) || qstr(req.query.groupId);
     const tag = qstr(req.query.tag);
     const q = qstr(req.query.q).toLowerCase();
     const list = listNodeDtos(db).filter((n) => {
@@ -1253,18 +1283,18 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
     const format = qstr(req.query.format).toLowerCase() || 'csv';
     if (format === 'json') {
       const sample = [
-        { kind: 'frps', name: 'hk-frps-01', endpoint: 'http://203.0.113.10:7500', username: 'admin', password: 'your-dashboard-password', cluster: '香港集群', tags: ['海外', '骨干'] },
-        { kind: 'frpc', name: 'shop-sh-01', endpoint: 'http://10.1.1.11:7400', username: 'admin', password: 'your-admin-password', cluster: '上海门店', serverAddr: 'hk-frps.example.com', serverPort: 7000, clientId: 'shop-sh-01', tags: ['门店'] },
+        { kind: 'frps', name: 'hk-frps-01', endpoint: 'http://203.0.113.10:7500', username: 'admin', password: 'your-dashboard-password', group: '海外加速', tags: ['海外', '骨干'] },
+        { kind: 'frpc', name: 'shop-sh-01', endpoint: 'http://10.1.1.11:7400', username: 'admin', password: 'your-admin-password', serverAddr: 'hk-frps.example.com', serverPort: 7000, clientId: 'shop-sh-01', tags: ['门店'] },
       ];
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="frpcluster-nodes-template.json"');
       res.send(JSON.stringify(sample, null, 2));
       return;
     }
-    const header = 'kind,name,endpoint,username,password,cluster,serverAddr,serverPort,clientId,tags,tlsSkipVerify,sshHost,sshPort,sshUser,sshPassword,configPath,serviceName';
+    const header = 'kind,name,endpoint,username,password,group,serverAddr,serverPort,clientId,tags,tlsSkipVerify,sshHost,sshPort,sshUser,sshPassword,configPath,serviceName';
     const rows = [
-      'frps,hk-frps-01,http://203.0.113.10:7500,admin,pass123,香港集群,,,,"海外,骨干",false,,,,,',
-      'frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,香港集群,hk-frps.example.com,7000,edge-01,"门店,业务",false,,,,,',
+      'frps,hk-frps-01,http://203.0.113.10:7500,admin,pass123,海外加速,,,,"海外,骨干",false,,,,,',
+      'frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,,hk-frps.example.com,7000,edge-01,"门店,业务",false,,,,,',
     ];
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="frpcluster-nodes-template.csv"');
@@ -1282,7 +1312,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       const autoProbe = Boolean(body.autoProbe);
       const skipUnreachable = Boolean(body.skipUnreachable);
       const upsert = body.upsert !== false;
-      const defaultCluster = String(body.defaultCluster || body.cluster || '').trim();
+      const defaultCluster = String(body.defaultGroup || body.defaultCluster || body.defaultGroupId || body.group || body.cluster || '').trim();
 
       const results: ImportResultItem[] = new Array(rawItems.length);
       const probeQueue: Array<{ index: number; nodeId: string; wasNew: boolean; name: string }> = [];
@@ -1295,14 +1325,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
           if (!mapped.name) throw new HttpError(400, '缺少节点名称 name');
           if (!mapped.endpoint) throw new HttpError(400, '缺少管理地址 endpoint');
           const endpoint = safeEndpointOr400(mapped.endpoint);
-          const clusterId = resolveClusterForNode(
-            db,
-            { clusterId: item.clusterId || '', cluster: mapped.cluster, clusterName: item.clusterName },
-            { allowCreateByName: true, fallbackClusterId: qstr(item.clusterId) || defaultCluster },
-          );
-          // 修正 mapAliases 对非 UUID 名称的处理：cluster 名已放入 cluster 字段供解析
-          const fallbackClusterId = String(item.clusterId || '').trim() || qstr(item.clusterId) || defaultCluster;
-          void fallbackClusterId;
+          const clusterId = resolveClusterForNode(db, mapped, { allowCreateByName: true });
 
           let existing: any | undefined;
           if (upsert) {
@@ -2160,7 +2183,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       const result = resetDemoData(db, cfg);
       saveSettings(db, { demoEnabled: true });
       setSetting(db, 'demo_cleared', false);
-      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'demo.reset', resourceType: 'settings', detail: `重置演示沙箱：${result.nodes} 节点 / ${result.clusters} 集群`, ip: clientIp(req) });
+      writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'demo.reset', resourceType: 'settings', detail: `重置演示沙箱：${result.nodes} 节点 / ${result.clusters} 分组`, ip: clientIp(req) });
       hub.broadcast('nodes');
       hub.broadcast('alerts');
       hub.broadcast('overview');

@@ -37,16 +37,28 @@ export interface NodeSummary {
   rateOut: number;
 }
 
+export const DEFAULT_CLUSTER_ID = 'default-pool';
+export const DEFAULT_CLUSTER_NAME = '默认资源池';
+
+/**
+ * 可选分组（沿用底层 clusters 表以兼容旧数据）。
+ * 不再是强制的环境/地域分类：所有节点默认归入「默认资源池」，分组仅作可选的逻辑标签。
+ */
 export interface ClusterDto {
   id: string;
   name: string;
+  /** @deprecated 兼容字段，分组不再使用编码分类 */
   code: string;
+  /** @deprecated 兼容字段，分组不再区分生产/预发/边缘等环境 */
   environment: 'production' | 'staging' | 'edge' | string;
+  /** @deprecated 兼容字段，地域请使用节点标签 tags 表达 */
   region: string;
   description: string;
   color: string;
   tags: string[];
   isDemo: boolean;
+  /** 是否为内置默认资源池（不可删除、不可重命名） */
+  isDefault?: boolean;
   nodeCount: number;
   onlineCount: number;
   frpsCount: number;
@@ -107,7 +119,11 @@ export interface SshFieldsInput {
 }
 
 export interface NodeUpsertInput extends SshFieldsInput {
-  clusterId: string;
+  /** 可选分组 ID；留空或不传时归入「默认资源池」 */
+  clusterId?: string;
+  /** 可选分组名称或 ID（导入/批量场景兼容） */
+  group?: string;
+  groupId?: string;
   kind: NodeKind;
   name: string;
   endpoint: string;
@@ -292,7 +308,8 @@ export interface TopologyLane {
   clusterId: string;
   title: string;
   subtitle: string;
-  environment: string;
+  /** 兼容字段：分组泳道不再携带环境属性，固定为空串 */
+  environment?: string;
   color: string;
   nodeCount: number;
   unhealthyCount: number;

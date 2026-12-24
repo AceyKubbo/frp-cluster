@@ -764,7 +764,7 @@ export function BatchLaunchPanel({
 
           <div className="target-filter-box">
             <div className="target-filter-row">
-              <span className="filter-label">集群</span>
+              <span className="filter-label">分组</span>
               <div className="filter-chips">
                 {clusters.map((c) => (
                   <button
@@ -1371,7 +1371,7 @@ export function BatchLaunchPanel({
           </div>
 
           <Field label="任务名称（可选，默认使用动作名称）" className="mt-12">
-            <input className="input" value={jobName} onChange={(e) => setJobName(e.target.value)} placeholder={`如：华东集群 ${meta.label} - 周巡检`} />
+            <input className="input" value={jobName} onChange={(e) => setJobName(e.target.value)} placeholder={`如：华东分组 ${meta.label} - 周巡检`} />
           </Field>
 
           {preflightError && <div className="inline-alert inline-alert-error mt-12">{preflightError}</div>}
