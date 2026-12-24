@@ -272,6 +272,7 @@ fn format_url_host(host: &str) -> String {
 }
 
 fn random_web_server_password() -> String {
+    use base64::Engine as _;
     use rand::RngCore;
     let mut bytes = [0u8; 12];
     rand::rngs::OsRng.fill_bytes(&mut bytes);
@@ -1226,7 +1227,7 @@ fn build_node_insert_update_input(
     input.insert("endpoint".into(), json!(params.endpoint));
     input.insert("username".into(), json!(params.web_server_user));
     input.insert(PW_KEY.to_string(), json!(params.web_server_password));
-    input.insert("tlsSkipVerify".into(), json!(params.tlsSkipVerify));
+    input.insert("tlsSkipVerify".into(), json!(params.tls_skip_verify));
     input.insert("timeoutMs".into(), json!(params.timeout_ms));
     input.insert("serverAddr".into(), json!(params.server_addr));
     input.insert("serverPort".into(), json!(if params.kind == "frps" { params.bind_port } else { params.server_port }));
@@ -1469,15 +1470,15 @@ fn update_deploy_node_record(
             json!(pw_enc),
             json!(if input.get("tlsSkipVerify").map(js_truthy).unwrap_or(false) { 1 } else { 0 }),
             json!(timeout_ms),
-            json!(if input.contains_key("serverAddr") { str_or_empty(input.get("serverAddr")).trim() } else { str_or_empty(raw.get("server_addr")) }),
+            json!(if input.contains_key("serverAddr") { str_or_empty(input.get("serverAddr")).trim().to_string() } else { str_or_empty(raw.get("server_addr")) }),
             server_port.map(|p| json!(p)).unwrap_or(Value::Null),
-            json!(if input.contains_key("clientId") { str_or_empty(input.get("clientId")).trim() } else { str_or_empty(raw.get("client_id")) }),
+            json!(if input.contains_key("clientId") { str_or_empty(input.get("clientId")).trim().to_string() } else { str_or_empty(raw.get("client_id")) }),
             upstream_node_id.map(|u| json!(u)).unwrap_or(Value::Null),
             json!(tags_json),
             json!(if ssh_enabled { 1 } else { 0 }),
-            json!(if input.contains_key("sshHost") { str_or_empty(input.get("sshHost")).trim() } else { str_or_empty(raw.get("ssh_host")) }),
+            json!(if input.contains_key("sshHost") { str_or_empty(input.get("sshHost")).trim().to_string() } else { str_or_empty(raw.get("ssh_host")) }),
             json!(ssh_port),
-            json!(if input.contains_key("sshUser") { str_or_empty(input.get("sshUser")).trim() } else { str_or_empty(raw.get("ssh_user")) }),
+            json!(if input.contains_key("sshUser") { str_or_empty(input.get("sshUser")).trim().to_string() } else { str_or_empty(raw.get("ssh_user")) }),
             json!(ssh_auth_type),
             json!(ssh_pw_enc),
             json!(ssh_key_enc),
@@ -1512,8 +1513,7 @@ async fn deploy_plan_route(core: Arc<RuntimeCore>, _ctx: RequestContext, req: Ap
             let enriched = enrich_ssh_deploy_body(conn, &raw)?;
             resolve_ssh_deploy_params(&enriched)
         })
-        .await
-        .and_then(|r| r);
+        .await;
     match resolved {
         Ok(params) => {
             let plan = build_deploy_plan(&params).map_err(|e| CoreError::bad_request(e.message))?;
@@ -1537,8 +1537,7 @@ async fn deploy_route(core: Arc<RuntimeCore>, ctx: RequestContext, req: ApiReque
             let enriched = enrich_ssh_deploy_body(conn, &raw_val)?;
             resolve_ssh_deploy_params(&enriched)
         })
-        .await
-        .and_then(|r| r);
+        .await;
     let params = match resolved {
         Ok(p) => p,
         Err(e) => return Err(CoreError::bad_request(e.message)),
@@ -1667,8 +1666,7 @@ async fn deploy_route(core: Arc<RuntimeCore>, ctx: RequestContext, req: ApiReque
                     Ok((id, "created".to_string()))
                 }
             })
-            .await
-            .and_then(|r| r);
+            .await;
 
         match adopt_res {
             Ok((id, mode)) => {

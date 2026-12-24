@@ -9,25 +9,8 @@
     "bun": ">=1.2.0"
   },
   "scripts": {
-    "dev:legacy": "bun scripts/dev.ts",
     "dev": "tauri dev",
-    "tauri": "tauri",
-    "dev:frontend": "vite --host 127.0.0.1",
-    "dev:api": "NODE_ENV=development bun --watch server/index.ts",
-    "build": "vite build",
-    "build:client": "vite build",
-    "start": "NODE_ENV=production bun server/index.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run",
-    "test:e2e": "bun scripts/run-desktop-e2e.mjs",
-    "smoke": "bun scripts/smoke.mjs",
-    "verify": "bun run typecheck && bun run test && bun run build",
-    "start:legacy": "bun server/index.ts",
-    "test:legacy": "bun test tests",
-    "typecheck:server": "tsc --noEmit -p tsconfig.server.json",
-    "test:rust": "cargo test --workspace",
-    "build:desktop": "tauri build --bundles nsis",
-    "test:e2e:release": "bun scripts/run-desktop-e2e.mjs --release"
+    "build": "tauri build"
   },
   "dependencies": {
     "@dagrejs/dagre": "^1.1.8",

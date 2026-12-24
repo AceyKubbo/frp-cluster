@@ -12,6 +12,7 @@ import { AuditPage } from './pages/AuditPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { BootstrapPage } from './pages/BootstrapPage';
 import { getBootstrapStatus, invokeErrorMessage, type BootstrapStatus } from './api/bootstrap';
+import { isTauriRuntime } from './api/client';
 
 function BrandBootScreen() {
   return (
@@ -53,9 +54,13 @@ function AuthenticatedApp() {
 function DesktopGate() {
   const [boot, setBoot] = useState<BootstrapStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => !isTauriRuntime());
 
   const load = useCallback(async () => {
+    if (!isTauriRuntime()) {
+      setReady(true);
+      return;
+    }
     setLoadError(null);
     try {
       const status = await getBootstrapStatus();

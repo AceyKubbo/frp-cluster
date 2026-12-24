@@ -22,6 +22,11 @@ if (!window.matchMedia) {
   });
 }
 
+// Default unit tests simulate the Tauri WebView runtime; browser fallback tests can temporarily delete it.
+if (!(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__) {
+  (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+}
+
 if (!globalThis.ResizeObserver) {
   globalThis.ResizeObserver = class {
     observe() {}

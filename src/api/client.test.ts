@@ -75,6 +75,29 @@ describe('api client over Tauri IPC', () => {
     const { api, ApiError } = await loadClient();
     await expect(api('/nodes')).rejects.toBeInstanceOf(ApiError);
   });
+
+  it('falls back to HTTP fetch when not running inside Tauri WebView', async () => {
+    const w = window as unknown as Record<string, unknown>;
+    const saved = w.__TAURI_INTERNALS__;
+    delete w.__TAURI_INTERNALS__;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ user: { id: 'u1', username: 'admin', role: 'admin' } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      }),
+    );
+    try {
+      const { api } = await loadClient();
+      const res = await api<{ user: { username: string } }>('/auth/me');
+      expect(res.user.username).toBe('admin');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(String(fetchSpy.mock.calls[0][0])).toBe('/api/v1/auth/me');
+      expect(mocks.invoke).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+      w.__TAURI_INTERNALS__ = saved;
+    }
+  });
 });
 
 describe('native event subscription', () => {

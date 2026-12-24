@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { apiResponse } from '../api/client';
+import { apiResponse, isTauriRuntime } from '../api/client';
 
 interface SaveExportResult {
   saved: boolean;
@@ -22,7 +22,22 @@ function atobToBytes(b64: string): Uint8Array {
   return out;
 }
 
+function browserDownloadBlob(filename: string, blob: Blob): boolean {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
+}
+
 async function saveBytesNative(filename: string, bytes: Uint8Array, mime: string): Promise<boolean> {
+  if (!isTauriRuntime()) {
+    return browserDownloadBlob(filename, new Blob([bytes as unknown as BlobPart], { type: mime }));
+  }
   const res = await invoke<SaveExportResult>('save_export_file', {
     input: {
       filename,
@@ -38,14 +53,18 @@ export async function downloadBlob(
   content: BlobPart,
   mime = 'text/plain;charset=utf-8',
 ): Promise<boolean> {
+  if (typeof content === 'string' && /^data:[^,]*;base64,/i.test(content)) {
+    const base64Part = content.slice(content.indexOf(',') + 1);
+    return saveBytesNative(filename, atobToBytes(base64Part), mime || 'application/octet-stream');
+  }
   if (typeof content === 'string') {
-    if (/^data:[^,]*;base64,/i.test(content)) {
-      const base64Part = content.slice(content.indexOf(',') + 1);
-      return saveBytesNative(filename, atobToBytes(base64Part), mime || 'application/octet-stream');
+    if (!isTauriRuntime()) {
+      return browserDownloadBlob(filename, new Blob([content], { type: mime }));
     }
     return saveBytesNative(filename, new TextEncoder().encode(content), mime);
   }
   if (content instanceof Blob) {
+    if (!isTauriRuntime()) return browserDownloadBlob(filename, content);
     const buf = await content.arrayBuffer();
     return saveBytesNative(filename, new Uint8Array(buf), mime || content.type || 'application/octet-stream');
   }
@@ -78,6 +97,29 @@ export async function downloadApiFile(
   query?: Record<string, string | number | boolean | null | undefined>,
   fallbackFilename = 'export.txt',
 ): Promise<{ saved: boolean; filename: string }> {
+  if (!isTauriRuntime()) {
+    const qs = new URLSearchParams();
+    Object.entries(query || {}).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await fetch(`/api/v1${path.startsWith('/') ? path : `/${path}`}${suffix}`, { credentials: 'include' });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        const data = (await res.json()) as { error?: unknown };
+        if (data && typeof data.error === 'string' && data.error) msg = data.error;
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    const filename = parseDownloadFilename(res.headers.get('Content-Disposition') || '') || fallbackFilename;
+    browserDownloadBlob(filename, blob);
+    return { saved: true, filename };
+  }
+
   const res = await apiResponse<unknown>(path, { method: 'GET', query });
   const cd = res.headers['content-disposition'] || res.headers['Content-Disposition'] || '';
   const filename = parseDownloadFilename(cd) || fallbackFilename;

@@ -1,0 +1,2660 @@
+{
+  "hashVectors": [
+    {
+      "input": "",
+      "output": 2166136261
+    },
+    {
+      "input": "a",
+      "output": 3826002220
+    },
+    {
+      "input": "hello",
+      "output": 1335831723
+    },
+    {
+      "input": "demo",
+      "output": 2935829814
+    },
+    {
+      "input": "sh-web-01",
+      "output": 2449373891
+    },
+    {
+      "input": "sh-core-frps-01",
+      "output": 554618276
+    },
+    {
+      "input": "华东核心分组",
+      "output": 1406358992
+    },
+    {
+      "input": "华南门店分组 🚀",
+      "output": 3977705430
+    },
+    {
+      "input": "🚀🔥✨",
+      "output": 2353752914
+    },
+    {
+      "input": "上海门店（静安寺店）",
+      "output": 3000475931
+    },
+    {
+      "input": "中文 与 spaces 123",
+      "output": 2506485942
+    },
+    {
+      "input": "user:sh-web-01",
+      "output": 400345504
+    },
+    {
+      "input": "user:中文节点",
+      "output": 564092437
+    },
+    {
+      "input": "target-sh-web-01",
+      "output": 3409185661
+    },
+    {
+      "input": "demo-catalog:sh-web-01",
+      "output": 3629524914
+    },
+    {
+      "input": "demo-state:sh-prod-web-01",
+      "output": 4109921908
+    },
+    {
+      "input": "demo-frps-sh-core-01:lat",
+      "output": 2314401755
+    },
+    {
+      "input": "AbC-123_-",
+      "output": 2882892706
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "output": 379660229
+    },
+    {
+      "input": "长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长",
+      "output": 2183166877
+    },
+    {
+      "input": "🇨🇳🇺🇸🏳️‍🌈",
+      "output": 1815466543
+    },
+    {
+      "input": "line1\nline2\ttab",
+      "output": 1934893794
+    },
+    {
+      "input": "null\u0000byte",
+      "output": 1921921222
+    },
+    {
+      "input": "hello world!@#$%^&*()",
+      "output": 3601368849
+    },
+    {
+      "input": "frpc",
+      "output": 2273707856
+    },
+    {
+      "input": "frps",
+      "output": 2005265952
+    },
+    {
+      "input": "extra-clients:demo-frps-hz-core-02",
+      "output": 3255087399
+    },
+    {
+      "input": "frpc-admin:demo-frps-sh-core-01cid-store-pos07-k8x2",
+      "output": 3295015089
+    },
+    {
+      "input": "endpoint://测试/[::1]:7000",
+      "output": 2127496565
+    },
+    {
+      "input": "ßéàüñçø",
+      "output": 3322309711
+    }
+  ],
+  "mulberryVectors": [
+    {
+      "seed": 0,
+      "outputs": [
+        0.26642920868471265,
+        0.0003297457005828619,
+        0.2232720274478197,
+        0.1462021479383111,
+        0.46732782293111086,
+        0.5450490827206522,
+        0.6152513844426721,
+        0.6489853798411787,
+        0.45600721263326705,
+        0.581218967679888
+      ]
+    },
+    {
+      "seed": 1,
+      "outputs": [
+        0.6270739405881613,
+        0.002735721180215478,
+        0.5274470399599522,
+        0.9810509674716741,
+        0.9683778982143849,
+        0.281103502959013,
+        0.6128388606011868,
+        0.7207431411370635,
+        0.425796952098608,
+        0.9948229456786066
+      ]
+    },
+    {
+      "seed": 42,
+      "outputs": [
+        0.6011037519201636,
+        0.44829055899754167,
+        0.8524657934904099,
+        0.6697340414393693,
+        0.17481389874592423,
+        0.5265925421845168,
+        0.2732279943302274,
+        0.6247446539346129,
+        0.8654746483080089,
+        0.4723170551005751
+      ]
+    },
+    {
+      "seed": 305419896,
+      "outputs": [
+        0.10615200875326991,
+        0.941276284167543,
+        0.9398706152569503,
+        0.2338848018553108,
+        0.9045877147000283,
+        0.778330324916169,
+        0.2794336583465338,
+        0.3410122946370393,
+        0.1999083326663822,
+        0.35710932151414454
+      ]
+    },
+    {
+      "seed": 4294967295,
+      "outputs": [
+        0.8964226141106337,
+        0.189478256739676,
+        0.7156526781618595,
+        0.9440599093213677,
+        0.8452364315744489,
+        0.5391399988438934,
+        0.6804977387655526,
+        0.4755720964167267,
+        0.13585773925296962,
+        0.9884445976931602
+      ]
+    },
+    {
+      "seed": 987654321,
+      "outputs": [
+        0.9514403040520847,
+        0.13489632960408926,
+        0.01530607370659709,
+        0.9139348547905684,
+        0.6291038701310754,
+        0.37711437582038343,
+        0.4361245871987194,
+        0.3972730883397162,
+        0.26088262838311493,
+        0.5640322368126363
+      ]
+    }
+  ],
+  "slugVectors": [
+    {
+      "input": "",
+      "slug": "",
+      "clientId": "cli-811c9dc5",
+      "clientUser": "u268"
+    },
+    {
+      "input": "   ",
+      "slug": "",
+      "clientId": "cli-87384657",
+      "clientUser": "u476"
+    },
+    {
+      "input": "sh-web-01",
+      "slug": "sh-web-01",
+      "clientId": "cli-sh-web-01",
+      "clientUser": "u404"
+    },
+    {
+      "input": "Sh_Web 01",
+      "slug": "sh_web-01",
+      "clientId": "cli-sh_web-01",
+      "clientUser": "u509"
+    },
+    {
+      "input": "华东-门店-01",
+      "slug": "01",
+      "clientId": "cli-01",
+      "clientUser": "u172"
+    },
+    {
+      "input": "上海门店（静安寺店）",
+      "slug": "",
+      "clientId": "cli-b2d7a11b",
+      "clientUser": "u474"
+    },
+    {
+      "input": "门店 01 🚀 加速",
+      "slug": "01",
+      "clientId": "cli-01",
+      "clientUser": "u198"
+    },
+    {
+      "input": "🚀🔥✨",
+      "slug": "",
+      "clientId": "cli-8c4b6b52",
+      "clientUser": "u553"
+    },
+    {
+      "input": "---abc---",
+      "slug": "abc",
+      "clientId": "cli-abc",
+      "clientUser": "u476"
+    },
+    {
+      "input": "___",
+      "slug": "___",
+      "clientId": "cli-___",
+      "clientUser": "u563"
+    },
+    {
+      "input": "-_-",
+      "slug": "_",
+      "clientId": "cli-_",
+      "clientUser": "u111"
+    },
+    {
+      "input": "a--b__C",
+      "slug": "a--b__c",
+      "clientId": "cli-a--b__c",
+      "clientUser": "u376"
+    },
+    {
+      "input": "中文",
+      "slug": "",
+      "clientId": "cli-5132b5ad",
+      "clientUser": "u732"
+    },
+    {
+      "input": "!!!中文!!!",
+      "slug": "",
+      "clientId": "cli-ba44a8f",
+      "clientUser": "u950"
+    },
+    {
+      "input": "HTTP Proxy #1",
+      "slug": "http-proxy-1",
+      "clientId": "cli-http-proxy-1",
+      "clientUser": "u660"
+    },
+    {
+      "input": "node (1) [prod] / east",
+      "slug": "node-1-prod-east",
+      "clientId": "cli-node-1-prod-east",
+      "clientUser": "u449"
+    },
+    {
+      "input": "0.61.1-upgrade",
+      "slug": "0-61-1-upgrade",
+      "clientId": "cli-0-61-1-upgrade",
+      "clientUser": "u447"
+    },
+    {
+      "input": "ßÜÉ中文123",
+      "slug": "123",
+      "clientId": "cli-123",
+      "clientUser": "u982"
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "slug": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "clientId": "cli-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "clientUser": "u524"
+    },
+    {
+      "input": " café  ",
+      "slug": "caf",
+      "clientId": "cli-caf",
+      "clientUser": "u313"
+    }
+  ],
+  "catalogVectors": [
+    {
+      "seedName": "sh-web-01",
+      "opts": {
+        "storeEnabled": true,
+        "degraded": false
+      },
+      "catalog": {
+        "proxies": [
+          {
+            "name": "sh-web-01-redis",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:6379",
+            "remoteAddr": ":24891",
+            "localIP": "127.0.0.1",
+            "localPort": 6379,
+            "curConns": 24,
+            "todayTrafficIn": 293661598,
+            "todayTrafficOut": 472667813,
+            "source": "store",
+            "raw": {
+              "name": "sh-web-01-redis",
+              "type": "tcp",
+              "tcp": {
+                "localIP": "127.0.0.1",
+                "localPort": 6379,
+                "remotePort": 24891
+              }
+            },
+            "remotePort": 24891
+          },
+          {
+            "name": "sh-web-01-udp-dns",
+            "type": "udp",
+            "status": "running",
+            "localAddr": "127.0.0.1:53",
+            "remoteAddr": ":26204",
+            "localIP": "127.0.0.1",
+            "localPort": 53,
+            "curConns": 25,
+            "todayTrafficIn": 331102147,
+            "todayTrafficOut": 438008984,
+            "source": "file",
+            "raw": {
+              "name": "sh-web-01-udp-dns",
+              "type": "udp",
+              "localIP": "127.0.0.1",
+              "localPort": 53,
+              "remotePort": 26204
+            },
+            "remotePort": 26204,
+            "config": {
+              "name": "sh-web-01-udp-dns",
+              "type": "udp",
+              "localIP": "127.0.0.1",
+              "localPort": 53,
+              "remotePort": 26204
+            }
+          },
+          {
+            "name": "sh-web-01-grafana",
+            "type": "https",
+            "status": "running",
+            "localAddr": "127.0.0.1:3001",
+            "remoteAddr": "grafana-bci-2.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 3001,
+            "curConns": 22,
+            "todayTrafficIn": 940730020,
+            "todayTrafficOut": 256494099,
+            "source": "store",
+            "raw": {
+              "name": "sh-web-01-grafana",
+              "type": "https",
+              "https": {
+                "localIP": "127.0.0.1",
+                "localPort": 3001,
+                "customDomains": [
+                  "grafana-bci-2.demo.frpcluster.local"
+                ]
+              }
+            },
+            "customDomains": [
+              "grafana-bci-2.demo.frpcluster.local"
+            ]
+          },
+          {
+            "name": "sh-web-01-sudp-dns",
+            "type": "sudp",
+            "status": "running",
+            "localAddr": "127.0.0.1:53",
+            "remoteAddr": "",
+            "localIP": "127.0.0.1",
+            "localPort": 53,
+            "curConns": 26,
+            "todayTrafficIn": 278472986,
+            "todayTrafficOut": 1468444248,
+            "source": "file",
+            "raw": {
+              "name": "sh-web-01-sudp-dns",
+              "type": "sudp",
+              "localIP": "127.0.0.1",
+              "localPort": 53,
+              "secretKey": "sk-0c397da8",
+              "allowUsers": [
+                "u154"
+              ]
+            },
+            "secretKey": "sk-0c397da8",
+            "allowUsers": [
+              "u154"
+            ],
+            "config": {
+              "name": "sh-web-01-sudp-dns",
+              "type": "sudp",
+              "localIP": "127.0.0.1",
+              "localPort": 53,
+              "secretKey": "sk-0c397da8",
+              "allowUsers": [
+                "u154"
+              ]
+            }
+          },
+          {
+            "name": "sh-web-01-postgres",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:5432",
+            "remoteAddr": ":30143",
+            "localIP": "127.0.0.1",
+            "localPort": 5432,
+            "curConns": 6,
+            "todayTrafficIn": 285293942,
+            "todayTrafficOut": 997389775,
+            "source": "store",
+            "raw": {
+              "name": "sh-web-01-postgres",
+              "type": "tcp",
+              "tcp": {
+                "localIP": "127.0.0.1",
+                "localPort": 5432,
+                "remotePort": 30143
+              }
+            },
+            "remotePort": 30143
+          },
+          {
+            "name": "sh-web-01-metrics",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:9090",
+            "remoteAddr": "metrics-bci-5.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 9090,
+            "curConns": 30,
+            "todayTrafficIn": 936073691,
+            "todayTrafficOut": 283125050,
+            "source": "file",
+            "raw": {
+              "name": "sh-web-01-metrics",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 9090,
+              "customDomains": [
+                "metrics-bci-5.demo.frpcluster.local"
+              ]
+            },
+            "customDomains": [
+              "metrics-bci-5.demo.frpcluster.local"
+            ],
+            "config": {
+              "name": "sh-web-01-metrics",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 9090,
+              "customDomains": [
+                "metrics-bci-5.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "sh-web-01-api",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:3000",
+            "remoteAddr": "api-bci-6.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 3000,
+            "curConns": 42,
+            "todayTrafficIn": 450705906,
+            "todayTrafficOut": 523184172,
+            "source": "store",
+            "raw": {
+              "name": "sh-web-01-api",
+              "type": "http",
+              "http": {
+                "localIP": "127.0.0.1",
+                "localPort": 3000,
+                "customDomains": [
+                  "api-bci-6.demo.frpcluster.local"
+                ]
+              }
+            },
+            "customDomains": [
+              "api-bci-6.demo.frpcluster.local"
+            ]
+          }
+        ],
+        "storeProxies": [
+          {
+            "name": "sh-web-01-redis",
+            "type": "tcp",
+            "tcp": {
+              "localIP": "127.0.0.1",
+              "localPort": 6379,
+              "remotePort": 24891
+            }
+          },
+          {
+            "name": "sh-web-01-grafana",
+            "type": "https",
+            "https": {
+              "localIP": "127.0.0.1",
+              "localPort": 3001,
+              "customDomains": [
+                "grafana-bci-2.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "sh-web-01-postgres",
+            "type": "tcp",
+            "tcp": {
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 30143
+            }
+          },
+          {
+            "name": "sh-web-01-api",
+            "type": "http",
+            "http": {
+              "localIP": "127.0.0.1",
+              "localPort": 3000,
+              "customDomains": [
+                "api-bci-6.demo.frpcluster.local"
+              ]
+            }
+          }
+        ],
+        "fileVisitors": [],
+        "storeVisitors": []
+      }
+    },
+    {
+      "seedName": "hz-pay-gw-02",
+      "opts": {
+        "storeEnabled": false,
+        "degraded": true
+      },
+      "catalog": {
+        "proxies": [
+          {
+            "name": "hz-pay-gw-02-api",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:3000",
+            "remoteAddr": "api-prp-0.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 3000,
+            "curConns": 28,
+            "todayTrafficIn": 364813248,
+            "todayTrafficOut": 289256818,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-api",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 3000,
+              "customDomains": [
+                "api-prp-0.demo.frpcluster.local"
+              ]
+            },
+            "customDomains": [
+              "api-prp-0.demo.frpcluster.local"
+            ],
+            "config": {
+              "name": "hz-pay-gw-02-api",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 3000,
+              "customDomains": [
+                "api-prp-0.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-rdp",
+            "type": "tcp",
+            "status": "start error",
+            "localAddr": "127.0.0.1:3389",
+            "remoteAddr": ":24015",
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "curConns": 0,
+            "todayTrafficIn": 0,
+            "todayTrafficOut": 0,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-rdp",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "remotePort": 24015
+            },
+            "remotePort": 24015,
+            "err": "start proxy error: listen tcp :24015: bind: address already in use (demo)",
+            "config": {
+              "name": "hz-pay-gw-02-rdp",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "remotePort": 24015
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-stcp-rdp",
+            "type": "stcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:3389",
+            "remoteAddr": "",
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "curConns": 22,
+            "todayTrafficIn": 579336414,
+            "todayTrafficOut": 1326798295,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-stcp-rdp",
+              "type": "stcp",
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "secretKey": "sk-617ec372",
+              "allowUsers": [
+                "u125"
+              ]
+            },
+            "secretKey": "sk-617ec372",
+            "allowUsers": [
+              "u125"
+            ],
+            "config": {
+              "name": "hz-pay-gw-02-stcp-rdp",
+              "type": "stcp",
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "secretKey": "sk-617ec372",
+              "allowUsers": [
+                "u125"
+              ]
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-postgres",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:5432",
+            "remoteAddr": ":26641",
+            "localIP": "127.0.0.1",
+            "localPort": 5432,
+            "curConns": 20,
+            "todayTrafficIn": 319365132,
+            "todayTrafficOut": 356915224,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-postgres",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 26641
+            },
+            "remotePort": 26641,
+            "config": {
+              "name": "hz-pay-gw-02-postgres",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 26641
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-ssh",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:22",
+            "remoteAddr": ":27954",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "curConns": 20,
+            "todayTrafficIn": 298382093,
+            "todayTrafficOut": 1327820386,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-ssh",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "remotePort": 27954
+            },
+            "remotePort": 27954,
+            "config": {
+              "name": "hz-pay-gw-02-ssh",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "remotePort": 27954
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-web",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:8080",
+            "remoteAddr": "web-prp-5.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 8080,
+            "curConns": 38,
+            "todayTrafficIn": 734537365,
+            "todayTrafficOut": 822557358,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-web",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 8080,
+              "customDomains": [
+                "web-prp-5.demo.frpcluster.local"
+              ]
+            },
+            "customDomains": [
+              "web-prp-5.demo.frpcluster.local"
+            ],
+            "config": {
+              "name": "hz-pay-gw-02-web",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 8080,
+              "customDomains": [
+                "web-prp-5.demo.frpcluster.local"
+              ]
+            }
+          }
+        ],
+        "storeProxies": [],
+        "fileVisitors": [
+          {
+            "name": "hz-pay-gw-02-visit-xtcp-1",
+            "type": "xtcp",
+            "serverName": "hz-pay-gw-02-remote-xtcp",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 33725,
+            "secretKey": "sk-de3b0de8",
+            "protocol": "quic",
+            "keepTunnelOpen": true
+          }
+        ],
+        "storeVisitors": []
+      }
+    },
+    {
+      "seedName": "jp-game-relay-03",
+      "opts": {
+        "storeEnabled": true,
+        "degraded": true
+      },
+      "catalog": {
+        "proxies": [
+          {
+            "name": "jp-game-relay-03-https",
+            "type": "https",
+            "status": "running",
+            "localAddr": "127.0.0.1:8443",
+            "remoteAddr": "https-4gt-0.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 8443,
+            "curConns": 31,
+            "todayTrafficIn": 796191590,
+            "todayTrafficOut": 1243882940,
+            "source": "store",
+            "raw": {
+              "name": "jp-game-relay-03-https",
+              "type": "https",
+              "https": {
+                "localIP": "127.0.0.1",
+                "localPort": 8443,
+                "customDomains": [
+                  "https-4gt-0.demo.frpcluster.local"
+                ]
+              }
+            },
+            "customDomains": [
+              "https-4gt-0.demo.frpcluster.local"
+            ]
+          },
+          {
+            "name": "jp-game-relay-03-postgres",
+            "type": "tcp",
+            "status": "start error",
+            "localAddr": "127.0.0.1:5432",
+            "remoteAddr": ":26695",
+            "localIP": "127.0.0.1",
+            "localPort": 5432,
+            "curConns": 0,
+            "todayTrafficIn": 0,
+            "todayTrafficOut": 0,
+            "source": "file",
+            "raw": {
+              "name": "jp-game-relay-03-postgres",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 26695
+            },
+            "remotePort": 26695,
+            "err": "start proxy error: listen tcp :26695: bind: address already in use (demo)",
+            "config": {
+              "name": "jp-game-relay-03-postgres",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 26695
+            }
+          },
+          {
+            "name": "jp-game-relay-03-grafana",
+            "type": "https",
+            "status": "running",
+            "localAddr": "127.0.0.1:3001",
+            "remoteAddr": "grafana-4gt-2.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 3001,
+            "curConns": 24,
+            "todayTrafficIn": 955433588,
+            "todayTrafficOut": 1459201776,
+            "source": "store",
+            "raw": {
+              "name": "jp-game-relay-03-grafana",
+              "type": "https",
+              "https": {
+                "localIP": "127.0.0.1",
+                "localPort": 3001,
+                "customDomains": [
+                  "grafana-4gt-2.demo.frpcluster.local"
+                ]
+              }
+            },
+            "customDomains": [
+              "grafana-4gt-2.demo.frpcluster.local"
+            ]
+          },
+          {
+            "name": "jp-game-relay-03-metrics",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:9090",
+            "remoteAddr": "metrics-4gt-3.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 9090,
+            "curConns": 9,
+            "todayTrafficIn": 842235958,
+            "todayTrafficOut": 1331637504,
+            "source": "file",
+            "raw": {
+              "name": "jp-game-relay-03-metrics",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 9090,
+              "customDomains": [
+                "metrics-4gt-3.demo.frpcluster.local"
+              ]
+            },
+            "customDomains": [
+              "metrics-4gt-3.demo.frpcluster.local"
+            ],
+            "config": {
+              "name": "jp-game-relay-03-metrics",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 9090,
+              "customDomains": [
+                "metrics-4gt-3.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "jp-game-relay-03-redis",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:6379",
+            "remoteAddr": ":30634",
+            "localIP": "127.0.0.1",
+            "localPort": 6379,
+            "curConns": 31,
+            "todayTrafficIn": 533250650,
+            "todayTrafficOut": 301907405,
+            "source": "store",
+            "raw": {
+              "name": "jp-game-relay-03-redis",
+              "type": "tcp",
+              "tcp": {
+                "localIP": "127.0.0.1",
+                "localPort": 6379,
+                "remotePort": 30634
+              }
+            },
+            "remotePort": 30634
+          },
+          {
+            "name": "jp-game-relay-03-ssh",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:22",
+            "remoteAddr": ":31947",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "curConns": 33,
+            "todayTrafficIn": 674618267,
+            "todayTrafficOut": 290876727,
+            "source": "file",
+            "raw": {
+              "name": "jp-game-relay-03-ssh",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "remotePort": 31947
+            },
+            "remotePort": 31947,
+            "config": {
+              "name": "jp-game-relay-03-ssh",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "remotePort": 31947
+            }
+          },
+          {
+            "name": "jp-game-relay-03-rdp",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:3389",
+            "remoteAddr": ":33260",
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "curConns": 7,
+            "todayTrafficIn": 229360595,
+            "todayTrafficOut": 432991623,
+            "source": "store",
+            "raw": {
+              "name": "jp-game-relay-03-rdp",
+              "type": "tcp",
+              "tcp": {
+                "localIP": "127.0.0.1",
+                "localPort": 3389,
+                "remotePort": 33260
+              }
+            },
+            "remotePort": 33260
+          },
+          {
+            "name": "jp-game-relay-03-xtcp-ssh",
+            "type": "xtcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:22",
+            "remoteAddr": "",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "curConns": 22,
+            "todayTrafficIn": 399657749,
+            "todayTrafficOut": 1147911091,
+            "source": "file",
+            "raw": {
+              "name": "jp-game-relay-03-xtcp-ssh",
+              "type": "xtcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "secretKey": "sk-9435eef9",
+              "allowUsers": [
+                "u165"
+              ]
+            },
+            "secretKey": "sk-9435eef9",
+            "allowUsers": [
+              "u165"
+            ],
+            "config": {
+              "name": "jp-game-relay-03-xtcp-ssh",
+              "type": "xtcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "secretKey": "sk-9435eef9",
+              "allowUsers": [
+                "u165"
+              ]
+            }
+          }
+        ],
+        "storeProxies": [
+          {
+            "name": "jp-game-relay-03-https",
+            "type": "https",
+            "https": {
+              "localIP": "127.0.0.1",
+              "localPort": 8443,
+              "customDomains": [
+                "https-4gt-0.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "jp-game-relay-03-grafana",
+            "type": "https",
+            "https": {
+              "localIP": "127.0.0.1",
+              "localPort": 3001,
+              "customDomains": [
+                "grafana-4gt-2.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "jp-game-relay-03-redis",
+            "type": "tcp",
+            "tcp": {
+              "localIP": "127.0.0.1",
+              "localPort": 6379,
+              "remotePort": 30634
+            }
+          },
+          {
+            "name": "jp-game-relay-03-rdp",
+            "type": "tcp",
+            "tcp": {
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "remotePort": 33260
+            }
+          }
+        ],
+        "fileVisitors": [
+          {
+            "name": "jp-game-relay-03-visit-sudp-1",
+            "type": "sudp",
+            "serverName": "jp-game-relay-03-remote-sudp",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 31405,
+            "secretKey": "sk-c1f8ebb4"
+          }
+        ],
+        "storeVisitors": [
+          {
+            "name": "jp-game-relay-03-visit-stcp-2",
+            "type": "stcp",
+            "stcp": {
+              "serverName": "jp-game-relay-03-remote-stcp",
+              "bindAddr": "127.0.0.1",
+              "bindPort": 31542,
+              "secretKey": "sk-c1f8ebb4"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "tomlVectors": [
+    {
+      "name": "frps-default",
+      "kind": "frps",
+      "opts": {
+        "bindPort": 7000,
+        "vhostHTTPPort": 8080,
+        "vhostHTTPSPort": 8443
+      },
+      "toml": "bindAddr = \"0.0.0.0\"\nbindPort = 7_000\nvhostHTTPPort = 8_080\nvhostHTTPSPort = 8_443\nmaxPoolCount = 50\n\n[auth]\nmethod = \"token\"\ntoken = \"frpmesh-demo-token-2026\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_500\nuser = \"admin\"\npassword = \"demo-web-7500\"\n\n[log]\nto = \"./frps.log\"\nlevel = \"info\"\nmaxDays = 7\n",
+      "parsed": {
+        "bindAddr": "0.0.0.0",
+        "bindPort": 7000,
+        "vhostHTTPPort": 8080,
+        "vhostHTTPSPort": 8443,
+        "maxPoolCount": 50,
+        "auth": {
+          "method": "token",
+          "token": "frpmesh-demo-token-2026"
+        },
+        "webServer": {
+          "addr": "0.0.0.0",
+          "port": 7500,
+          "user": "admin",
+          "password": "demo-web-7500"
+        },
+        "log": {
+          "to": "./frps.log",
+          "level": "info",
+          "maxDays": 7
+        }
+      }
+    },
+    {
+      "name": "frpc-0",
+      "kind": "frpc",
+      "opts": {
+        "serverAddr": "101.42.18.21",
+        "serverPort": 7000,
+        "bindPort": 7000,
+        "vhostHTTPPort": 8080,
+        "vhostHTTPSPort": 8443,
+        "storeEnabled": true,
+        "proxies": [
+          {
+            "name": "sh-web-01-redis",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:6379",
+            "remoteAddr": ":24891",
+            "localIP": "127.0.0.1",
+            "localPort": 6379,
+            "curConns": 24,
+            "todayTrafficIn": 293661598,
+            "todayTrafficOut": 472667813,
+            "source": "store",
+            "raw": {
+              "name": "sh-web-01-redis",
+              "type": "tcp",
+              "tcp": {
+                "localIP": "127.0.0.1",
+                "localPort": 6379,
+                "remotePort": 24891
+              }
+            },
+            "remotePort": 24891
+          },
+          {
+            "name": "sh-web-01-udp-dns",
+            "type": "udp",
+            "status": "running",
+            "localAddr": "127.0.0.1:53",
+            "remoteAddr": ":26204",
+            "localIP": "127.0.0.1",
+            "localPort": 53,
+            "curConns": 25,
+            "todayTrafficIn": 331102147,
+            "todayTrafficOut": 438008984,
+            "source": "file",
+            "raw": {
+              "name": "sh-web-01-udp-dns",
+              "type": "udp",
+              "localIP": "127.0.0.1",
+              "localPort": 53,
+              "remotePort": 26204
+            },
+            "remotePort": 26204,
+            "config": {
+              "name": "sh-web-01-udp-dns",
+              "type": "udp",
+              "localIP": "127.0.0.1",
+              "localPort": 53,
+              "remotePort": 26204
+            }
+          },
+          {
+            "name": "sh-web-01-grafana",
+            "type": "https",
+            "status": "running",
+            "localAddr": "127.0.0.1:3001",
+            "remoteAddr": "grafana-bci-2.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 3001,
+            "curConns": 22,
+            "todayTrafficIn": 940730020,
+            "todayTrafficOut": 256494099,
+            "source": "store",
+            "raw": {
+              "name": "sh-web-01-grafana",
+              "type": "https",
+              "https": {
+                "localIP": "127.0.0.1",
+                "localPort": 3001,
+                "customDomains": [
+                  "grafana-bci-2.demo.frpcluster.local"
+                ]
+              }
+            },
+            "customDomains": [
+              "grafana-bci-2.demo.frpcluster.local"
+            ]
+          },
+          {
+            "name": "sh-web-01-sudp-dns",
+            "type": "sudp",
+            "status": "running",
+            "localAddr": "127.0.0.1:53",
+            "remoteAddr": "",
+            "localIP": "127.0.0.1",
+            "localPort": 53,
+            "curConns": 26,
+            "todayTrafficIn": 278472986,
+            "todayTrafficOut": 1468444248,
+            "source": "file",
+            "raw": {
+              "name": "sh-web-01-sudp-dns",
+              "type": "sudp",
+              "localIP": "127.0.0.1",
+              "localPort": 53,
+              "secretKey": "sk-0c397da8",
+              "allowUsers": [
+                "u154"
+              ]
+            },
+            "secretKey": "sk-0c397da8",
+            "allowUsers": [
+              "u154"
+            ],
+            "config": {
+              "name": "sh-web-01-sudp-dns",
+              "type": "sudp",
+              "localIP": "127.0.0.1",
+              "localPort": 53,
+              "secretKey": "sk-0c397da8",
+              "allowUsers": [
+                "u154"
+              ]
+            }
+          },
+          {
+            "name": "sh-web-01-postgres",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:5432",
+            "remoteAddr": ":30143",
+            "localIP": "127.0.0.1",
+            "localPort": 5432,
+            "curConns": 6,
+            "todayTrafficIn": 285293942,
+            "todayTrafficOut": 997389775,
+            "source": "store",
+            "raw": {
+              "name": "sh-web-01-postgres",
+              "type": "tcp",
+              "tcp": {
+                "localIP": "127.0.0.1",
+                "localPort": 5432,
+                "remotePort": 30143
+              }
+            },
+            "remotePort": 30143
+          },
+          {
+            "name": "sh-web-01-metrics",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:9090",
+            "remoteAddr": "metrics-bci-5.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 9090,
+            "curConns": 30,
+            "todayTrafficIn": 936073691,
+            "todayTrafficOut": 283125050,
+            "source": "file",
+            "raw": {
+              "name": "sh-web-01-metrics",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 9090,
+              "customDomains": [
+                "metrics-bci-5.demo.frpcluster.local"
+              ]
+            },
+            "customDomains": [
+              "metrics-bci-5.demo.frpcluster.local"
+            ],
+            "config": {
+              "name": "sh-web-01-metrics",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 9090,
+              "customDomains": [
+                "metrics-bci-5.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "sh-web-01-api",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:3000",
+            "remoteAddr": "api-bci-6.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 3000,
+            "curConns": 42,
+            "todayTrafficIn": 450705906,
+            "todayTrafficOut": 523184172,
+            "source": "store",
+            "raw": {
+              "name": "sh-web-01-api",
+              "type": "http",
+              "http": {
+                "localIP": "127.0.0.1",
+                "localPort": 3000,
+                "customDomains": [
+                  "api-bci-6.demo.frpcluster.local"
+                ]
+              }
+            },
+            "customDomains": [
+              "api-bci-6.demo.frpcluster.local"
+            ]
+          }
+        ],
+        "visitors": []
+      },
+      "toml": "serverAddr = \"101.42.18.21\"\nserverPort = 7_000\n\n[auth]\nmethod = \"token\"\ntoken = \"frpmesh-demo-token-2026\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"demo-frpc-7400\"\n\n[store]\npath = \"./frpc-store.json\"\n\n[[proxies]]\nname = \"sh-web-01-udp-dns\"\ntype = \"udp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 53\nremotePort = 26_204\n\n[[proxies]]\nname = \"sh-web-01-sudp-dns\"\ntype = \"sudp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 53\nsecretKey = \"sk-0c397da8\"\nallowUsers = [ \"u154\" ]\n\n[[proxies]]\nname = \"sh-web-01-metrics\"\ntype = \"http\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 9_090\ncustomDomains = [ \"metrics-bci-5.demo.frpcluster.local\" ]\n",
+      "parsed": {
+        "serverAddr": "101.42.18.21",
+        "serverPort": 7000,
+        "auth": {
+          "method": "token",
+          "token": "frpmesh-demo-token-2026"
+        },
+        "webServer": {
+          "addr": "0.0.0.0",
+          "port": 7400,
+          "user": "admin",
+          "password": "demo-frpc-7400"
+        },
+        "store": {
+          "path": "./frpc-store.json"
+        },
+        "proxies": [
+          {
+            "name": "sh-web-01-udp-dns",
+            "type": "udp",
+            "localIP": "127.0.0.1",
+            "localPort": 53,
+            "remotePort": 26204
+          },
+          {
+            "name": "sh-web-01-sudp-dns",
+            "type": "sudp",
+            "localIP": "127.0.0.1",
+            "localPort": 53,
+            "secretKey": "sk-0c397da8",
+            "allowUsers": [
+              "u154"
+            ]
+          },
+          {
+            "name": "sh-web-01-metrics",
+            "type": "http",
+            "localIP": "127.0.0.1",
+            "localPort": 9090,
+            "customDomains": [
+              "metrics-bci-5.demo.frpcluster.local"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "frpc-1",
+      "kind": "frpc",
+      "opts": {
+        "serverAddr": "101.42.18.21",
+        "serverPort": 7000,
+        "bindPort": 7000,
+        "vhostHTTPPort": 8080,
+        "vhostHTTPSPort": 8443,
+        "storeEnabled": false,
+        "proxies": [
+          {
+            "name": "hz-pay-gw-02-api",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:3000",
+            "remoteAddr": "api-prp-0.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 3000,
+            "curConns": 28,
+            "todayTrafficIn": 364813248,
+            "todayTrafficOut": 289256818,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-api",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 3000,
+              "customDomains": [
+                "api-prp-0.demo.frpcluster.local"
+              ]
+            },
+            "customDomains": [
+              "api-prp-0.demo.frpcluster.local"
+            ],
+            "config": {
+              "name": "hz-pay-gw-02-api",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 3000,
+              "customDomains": [
+                "api-prp-0.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-rdp",
+            "type": "tcp",
+            "status": "start error",
+            "localAddr": "127.0.0.1:3389",
+            "remoteAddr": ":24015",
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "curConns": 0,
+            "todayTrafficIn": 0,
+            "todayTrafficOut": 0,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-rdp",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "remotePort": 24015
+            },
+            "remotePort": 24015,
+            "err": "start proxy error: listen tcp :24015: bind: address already in use (demo)",
+            "config": {
+              "name": "hz-pay-gw-02-rdp",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "remotePort": 24015
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-stcp-rdp",
+            "type": "stcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:3389",
+            "remoteAddr": "",
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "curConns": 22,
+            "todayTrafficIn": 579336414,
+            "todayTrafficOut": 1326798295,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-stcp-rdp",
+              "type": "stcp",
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "secretKey": "sk-617ec372",
+              "allowUsers": [
+                "u125"
+              ]
+            },
+            "secretKey": "sk-617ec372",
+            "allowUsers": [
+              "u125"
+            ],
+            "config": {
+              "name": "hz-pay-gw-02-stcp-rdp",
+              "type": "stcp",
+              "localIP": "127.0.0.1",
+              "localPort": 3389,
+              "secretKey": "sk-617ec372",
+              "allowUsers": [
+                "u125"
+              ]
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-postgres",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:5432",
+            "remoteAddr": ":26641",
+            "localIP": "127.0.0.1",
+            "localPort": 5432,
+            "curConns": 20,
+            "todayTrafficIn": 319365132,
+            "todayTrafficOut": 356915224,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-postgres",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 26641
+            },
+            "remotePort": 26641,
+            "config": {
+              "name": "hz-pay-gw-02-postgres",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 26641
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-ssh",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:22",
+            "remoteAddr": ":27954",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "curConns": 20,
+            "todayTrafficIn": 298382093,
+            "todayTrafficOut": 1327820386,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-ssh",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "remotePort": 27954
+            },
+            "remotePort": 27954,
+            "config": {
+              "name": "hz-pay-gw-02-ssh",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "remotePort": 27954
+            }
+          },
+          {
+            "name": "hz-pay-gw-02-web",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:8080",
+            "remoteAddr": "web-prp-5.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 8080,
+            "curConns": 38,
+            "todayTrafficIn": 734537365,
+            "todayTrafficOut": 822557358,
+            "source": "file",
+            "raw": {
+              "name": "hz-pay-gw-02-web",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 8080,
+              "customDomains": [
+                "web-prp-5.demo.frpcluster.local"
+              ]
+            },
+            "customDomains": [
+              "web-prp-5.demo.frpcluster.local"
+            ],
+            "config": {
+              "name": "hz-pay-gw-02-web",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 8080,
+              "customDomains": [
+                "web-prp-5.demo.frpcluster.local"
+              ]
+            }
+          }
+        ],
+        "visitors": [
+          {
+            "name": "hz-pay-gw-02-visit-xtcp-1",
+            "type": "xtcp",
+            "serverName": "hz-pay-gw-02-remote-xtcp",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 33725,
+            "secretKey": "sk-de3b0de8",
+            "protocol": "quic",
+            "keepTunnelOpen": true
+          }
+        ]
+      },
+      "toml": "serverAddr = \"101.42.18.21\"\nserverPort = 7_000\n\n[auth]\nmethod = \"token\"\ntoken = \"frpmesh-demo-token-2026\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"demo-frpc-7400\"\n\n[[proxies]]\nname = \"hz-pay-gw-02-api\"\ntype = \"http\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 3_000\ncustomDomains = [ \"api-prp-0.demo.frpcluster.local\" ]\n\n[[proxies]]\nname = \"hz-pay-gw-02-rdp\"\ntype = \"tcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 3_389\nremotePort = 24_015\n\n[[proxies]]\nname = \"hz-pay-gw-02-stcp-rdp\"\ntype = \"stcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 3_389\nsecretKey = \"sk-617ec372\"\nallowUsers = [ \"u125\" ]\n\n[[proxies]]\nname = \"hz-pay-gw-02-postgres\"\ntype = \"tcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 5_432\nremotePort = 26_641\n\n[[proxies]]\nname = \"hz-pay-gw-02-ssh\"\ntype = \"tcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 22\nremotePort = 27_954\n\n[[proxies]]\nname = \"hz-pay-gw-02-web\"\ntype = \"http\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 8_080\ncustomDomains = [ \"web-prp-5.demo.frpcluster.local\" ]\n\n[[visitors]]\nname = \"hz-pay-gw-02-visit-xtcp-1\"\ntype = \"xtcp\"\nserverName = \"hz-pay-gw-02-remote-xtcp\"\nbindAddr = \"127.0.0.1\"\nbindPort = 33_725\nsecretKey = \"sk-de3b0de8\"\nprotocol = \"quic\"\nkeepTunnelOpen = true\n",
+      "parsed": {
+        "serverAddr": "101.42.18.21",
+        "serverPort": 7000,
+        "auth": {
+          "method": "token",
+          "token": "frpmesh-demo-token-2026"
+        },
+        "webServer": {
+          "addr": "0.0.0.0",
+          "port": 7400,
+          "user": "admin",
+          "password": "demo-frpc-7400"
+        },
+        "proxies": [
+          {
+            "name": "hz-pay-gw-02-api",
+            "type": "http",
+            "localIP": "127.0.0.1",
+            "localPort": 3000,
+            "customDomains": [
+              "api-prp-0.demo.frpcluster.local"
+            ]
+          },
+          {
+            "name": "hz-pay-gw-02-rdp",
+            "type": "tcp",
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "remotePort": 24015
+          },
+          {
+            "name": "hz-pay-gw-02-stcp-rdp",
+            "type": "stcp",
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "secretKey": "sk-617ec372",
+            "allowUsers": [
+              "u125"
+            ]
+          },
+          {
+            "name": "hz-pay-gw-02-postgres",
+            "type": "tcp",
+            "localIP": "127.0.0.1",
+            "localPort": 5432,
+            "remotePort": 26641
+          },
+          {
+            "name": "hz-pay-gw-02-ssh",
+            "type": "tcp",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "remotePort": 27954
+          },
+          {
+            "name": "hz-pay-gw-02-web",
+            "type": "http",
+            "localIP": "127.0.0.1",
+            "localPort": 8080,
+            "customDomains": [
+              "web-prp-5.demo.frpcluster.local"
+            ]
+          }
+        ],
+        "visitors": [
+          {
+            "name": "hz-pay-gw-02-visit-xtcp-1",
+            "type": "xtcp",
+            "serverName": "hz-pay-gw-02-remote-xtcp",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 33725,
+            "secretKey": "sk-de3b0de8",
+            "protocol": "quic",
+            "keepTunnelOpen": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "frpc-2",
+      "kind": "frpc",
+      "opts": {
+        "serverAddr": "101.42.18.21",
+        "serverPort": 7000,
+        "bindPort": 7000,
+        "vhostHTTPPort": 8080,
+        "vhostHTTPSPort": 8443,
+        "storeEnabled": true,
+        "proxies": [
+          {
+            "name": "jp-game-relay-03-https",
+            "type": "https",
+            "status": "running",
+            "localAddr": "127.0.0.1:8443",
+            "remoteAddr": "https-4gt-0.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 8443,
+            "curConns": 31,
+            "todayTrafficIn": 796191590,
+            "todayTrafficOut": 1243882940,
+            "source": "store",
+            "raw": {
+              "name": "jp-game-relay-03-https",
+              "type": "https",
+              "https": {
+                "localIP": "127.0.0.1",
+                "localPort": 8443,
+                "customDomains": [
+                  "https-4gt-0.demo.frpcluster.local"
+                ]
+              }
+            },
+            "customDomains": [
+              "https-4gt-0.demo.frpcluster.local"
+            ]
+          },
+          {
+            "name": "jp-game-relay-03-postgres",
+            "type": "tcp",
+            "status": "start error",
+            "localAddr": "127.0.0.1:5432",
+            "remoteAddr": ":26695",
+            "localIP": "127.0.0.1",
+            "localPort": 5432,
+            "curConns": 0,
+            "todayTrafficIn": 0,
+            "todayTrafficOut": 0,
+            "source": "file",
+            "raw": {
+              "name": "jp-game-relay-03-postgres",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 26695
+            },
+            "remotePort": 26695,
+            "err": "start proxy error: listen tcp :26695: bind: address already in use (demo)",
+            "config": {
+              "name": "jp-game-relay-03-postgres",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 5432,
+              "remotePort": 26695
+            }
+          },
+          {
+            "name": "jp-game-relay-03-grafana",
+            "type": "https",
+            "status": "running",
+            "localAddr": "127.0.0.1:3001",
+            "remoteAddr": "grafana-4gt-2.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 3001,
+            "curConns": 24,
+            "todayTrafficIn": 955433588,
+            "todayTrafficOut": 1459201776,
+            "source": "store",
+            "raw": {
+              "name": "jp-game-relay-03-grafana",
+              "type": "https",
+              "https": {
+                "localIP": "127.0.0.1",
+                "localPort": 3001,
+                "customDomains": [
+                  "grafana-4gt-2.demo.frpcluster.local"
+                ]
+              }
+            },
+            "customDomains": [
+              "grafana-4gt-2.demo.frpcluster.local"
+            ]
+          },
+          {
+            "name": "jp-game-relay-03-metrics",
+            "type": "http",
+            "status": "running",
+            "localAddr": "127.0.0.1:9090",
+            "remoteAddr": "metrics-4gt-3.demo.frpcluster.local",
+            "localIP": "127.0.0.1",
+            "localPort": 9090,
+            "curConns": 9,
+            "todayTrafficIn": 842235958,
+            "todayTrafficOut": 1331637504,
+            "source": "file",
+            "raw": {
+              "name": "jp-game-relay-03-metrics",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 9090,
+              "customDomains": [
+                "metrics-4gt-3.demo.frpcluster.local"
+              ]
+            },
+            "customDomains": [
+              "metrics-4gt-3.demo.frpcluster.local"
+            ],
+            "config": {
+              "name": "jp-game-relay-03-metrics",
+              "type": "http",
+              "localIP": "127.0.0.1",
+              "localPort": 9090,
+              "customDomains": [
+                "metrics-4gt-3.demo.frpcluster.local"
+              ]
+            }
+          },
+          {
+            "name": "jp-game-relay-03-redis",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:6379",
+            "remoteAddr": ":30634",
+            "localIP": "127.0.0.1",
+            "localPort": 6379,
+            "curConns": 31,
+            "todayTrafficIn": 533250650,
+            "todayTrafficOut": 301907405,
+            "source": "store",
+            "raw": {
+              "name": "jp-game-relay-03-redis",
+              "type": "tcp",
+              "tcp": {
+                "localIP": "127.0.0.1",
+                "localPort": 6379,
+                "remotePort": 30634
+              }
+            },
+            "remotePort": 30634
+          },
+          {
+            "name": "jp-game-relay-03-ssh",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:22",
+            "remoteAddr": ":31947",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "curConns": 33,
+            "todayTrafficIn": 674618267,
+            "todayTrafficOut": 290876727,
+            "source": "file",
+            "raw": {
+              "name": "jp-game-relay-03-ssh",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "remotePort": 31947
+            },
+            "remotePort": 31947,
+            "config": {
+              "name": "jp-game-relay-03-ssh",
+              "type": "tcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "remotePort": 31947
+            }
+          },
+          {
+            "name": "jp-game-relay-03-rdp",
+            "type": "tcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:3389",
+            "remoteAddr": ":33260",
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "curConns": 7,
+            "todayTrafficIn": 229360595,
+            "todayTrafficOut": 432991623,
+            "source": "store",
+            "raw": {
+              "name": "jp-game-relay-03-rdp",
+              "type": "tcp",
+              "tcp": {
+                "localIP": "127.0.0.1",
+                "localPort": 3389,
+                "remotePort": 33260
+              }
+            },
+            "remotePort": 33260
+          },
+          {
+            "name": "jp-game-relay-03-xtcp-ssh",
+            "type": "xtcp",
+            "status": "running",
+            "localAddr": "127.0.0.1:22",
+            "remoteAddr": "",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "curConns": 22,
+            "todayTrafficIn": 399657749,
+            "todayTrafficOut": 1147911091,
+            "source": "file",
+            "raw": {
+              "name": "jp-game-relay-03-xtcp-ssh",
+              "type": "xtcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "secretKey": "sk-9435eef9",
+              "allowUsers": [
+                "u165"
+              ]
+            },
+            "secretKey": "sk-9435eef9",
+            "allowUsers": [
+              "u165"
+            ],
+            "config": {
+              "name": "jp-game-relay-03-xtcp-ssh",
+              "type": "xtcp",
+              "localIP": "127.0.0.1",
+              "localPort": 22,
+              "secretKey": "sk-9435eef9",
+              "allowUsers": [
+                "u165"
+              ]
+            }
+          }
+        ],
+        "visitors": [
+          {
+            "name": "jp-game-relay-03-visit-sudp-1",
+            "type": "sudp",
+            "serverName": "jp-game-relay-03-remote-sudp",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 31405,
+            "secretKey": "sk-c1f8ebb4"
+          }
+        ]
+      },
+      "toml": "serverAddr = \"101.42.18.21\"\nserverPort = 7_000\n\n[auth]\nmethod = \"token\"\ntoken = \"frpmesh-demo-token-2026\"\n\n[webServer]\naddr = \"0.0.0.0\"\nport = 7_400\nuser = \"admin\"\npassword = \"demo-frpc-7400\"\n\n[store]\npath = \"./frpc-store.json\"\n\n[[proxies]]\nname = \"jp-game-relay-03-postgres\"\ntype = \"tcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 5_432\nremotePort = 26_695\n\n[[proxies]]\nname = \"jp-game-relay-03-metrics\"\ntype = \"http\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 9_090\ncustomDomains = [ \"metrics-4gt-3.demo.frpcluster.local\" ]\n\n[[proxies]]\nname = \"jp-game-relay-03-ssh\"\ntype = \"tcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 22\nremotePort = 31_947\n\n[[proxies]]\nname = \"jp-game-relay-03-xtcp-ssh\"\ntype = \"xtcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 22\nsecretKey = \"sk-9435eef9\"\nallowUsers = [ \"u165\" ]\n\n[[visitors]]\nname = \"jp-game-relay-03-visit-sudp-1\"\ntype = \"sudp\"\nserverName = \"jp-game-relay-03-remote-sudp\"\nbindAddr = \"127.0.0.1\"\nbindPort = 31_405\nsecretKey = \"sk-c1f8ebb4\"\n",
+      "parsed": {
+        "serverAddr": "101.42.18.21",
+        "serverPort": 7000,
+        "auth": {
+          "method": "token",
+          "token": "frpmesh-demo-token-2026"
+        },
+        "webServer": {
+          "addr": "0.0.0.0",
+          "port": 7400,
+          "user": "admin",
+          "password": "demo-frpc-7400"
+        },
+        "store": {
+          "path": "./frpc-store.json"
+        },
+        "proxies": [
+          {
+            "name": "jp-game-relay-03-postgres",
+            "type": "tcp",
+            "localIP": "127.0.0.1",
+            "localPort": 5432,
+            "remotePort": 26695
+          },
+          {
+            "name": "jp-game-relay-03-metrics",
+            "type": "http",
+            "localIP": "127.0.0.1",
+            "localPort": 9090,
+            "customDomains": [
+              "metrics-4gt-3.demo.frpcluster.local"
+            ]
+          },
+          {
+            "name": "jp-game-relay-03-ssh",
+            "type": "tcp",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "remotePort": 31947
+          },
+          {
+            "name": "jp-game-relay-03-xtcp-ssh",
+            "type": "xtcp",
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "secretKey": "sk-9435eef9",
+            "allowUsers": [
+              "u165"
+            ]
+          }
+        ],
+        "visitors": [
+          {
+            "name": "jp-game-relay-03-visit-sudp-1",
+            "type": "sudp",
+            "serverName": "jp-game-relay-03-remote-sudp",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 31405,
+            "secretKey": "sk-c1f8ebb4"
+          }
+        ]
+      }
+    }
+  ],
+  "seed": {
+    "seedIfNeededResult": {
+      "nodes": 22,
+      "clusters": 3
+    },
+    "forceReseedResult": {
+      "nodes": 22,
+      "clusters": 3
+    },
+    "countAfterSecondSeed": 22,
+    "demoNodeCount": 22,
+    "demoClusterCount": 3,
+    "totalNodes": 22,
+    "totalClusters": 4,
+    "defaultPool": {
+      "id": "default-pool",
+      "name": "默认资源池",
+      "is_demo": 0
+    },
+    "clusters": [
+      {
+        "id": "demo-cl-east",
+        "name": "华东核心分组",
+        "color": "#35d6c1",
+        "tags_json": "[\"核心\",\"骨干\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-cl-global",
+        "name": "海外加速分组",
+        "color": "#ffb454",
+        "tags_json": "[\"跨境\",\"加速\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-cl-south",
+        "name": "华南门店分组",
+        "color": "#6aa8ff",
+        "tags_json": "[\"边缘\",\"门店\"]",
+        "is_demo": 1
+      }
+    ],
+    "nodes": [
+      {
+        "id": "demo-frpc-gz-store-04",
+        "cluster_id": "demo-cl-south",
+        "name": "gz-store-04",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-gz-store-04",
+        "username": "admin",
+        "server_addr": "119.28.66.15",
+        "server_port": 7000,
+        "client_id": "cli-gz-store-04",
+        "upstream_node_id": "demo-frps-sz-edge-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"门店\",\"广州\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-gz-store-06",
+        "cluster_id": "demo-cl-south",
+        "name": "gz-store-06",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-gz-store-06",
+        "username": "admin",
+        "server_addr": "119.28.66.15",
+        "server_port": 7000,
+        "client_id": "cli-gz-store-06",
+        "upstream_node_id": "demo-frps-sz-edge-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"门店\",\"广州\",\"离线\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-gz-warehouse-05",
+        "cluster_id": "demo-cl-south",
+        "name": "gz-warehouse-05",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-gz-warehouse-05",
+        "username": "admin",
+        "server_addr": "119.28.66.15",
+        "server_port": 7000,
+        "client_id": "cli-gz-warehouse-05",
+        "upstream_node_id": "demo-frps-sz-edge-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"仓储\",\"IoT\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-hz-api-gw-01",
+        "cluster_id": "demo-cl-east",
+        "name": "hz-api-gw-01",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-hz-api-gw-01",
+        "username": "admin",
+        "server_addr": "101.42.18.21",
+        "server_port": 7000,
+        "client_id": "cli-hz-api-gw-01",
+        "upstream_node_id": "demo-frps-sh-core-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"业务-B\",\"API\",\"网关\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-hz-erp-client",
+        "cluster_id": "demo-cl-east",
+        "name": "hz-erp-client-07",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-hz-erp-client",
+        "username": "admin",
+        "server_addr": "101.42.18.22",
+        "server_port": 7000,
+        "client_id": "cli-hz-erp-client",
+        "upstream_node_id": "demo-frps-hz-core-02",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"生产\",\"ERP\",\"业务-B\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-hz-log-agent",
+        "cluster_id": "demo-cl-east",
+        "name": "hz-log-agent-08",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-hz-log-agent",
+        "username": "admin",
+        "server_addr": "101.42.18.22",
+        "server_port": 7000,
+        "client_id": "cli-hz-log-agent",
+        "upstream_node_id": "demo-frps-hz-core-02",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"日志\",\"监控\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-hz-pay-gw-02",
+        "cluster_id": "demo-cl-east",
+        "name": "hz-pay-gw-02",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-hz-pay-gw-02",
+        "username": "admin",
+        "server_addr": "101.42.18.22",
+        "server_port": 7000,
+        "client_id": "cli-hz-pay-gw-02",
+        "upstream_node_id": "demo-frps-hz-core-02",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"生产\",\"支付\",\"告警\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-jp-game-relay-03",
+        "cluster_id": "demo-cl-global",
+        "name": "jp-game-relay-03",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-jp-game-relay-03",
+        "username": "admin",
+        "server_addr": "8.219.77.30",
+        "server_port": 7000,
+        "client_id": "cli-jp-game-relay-03",
+        "upstream_node_id": "demo-frps-sg-global-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"跨境\",\"游戏\",\"东京\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sg-api-bridge-04",
+        "cluster_id": "demo-cl-global",
+        "name": "sg-api-bridge-04",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sg-api-bridge-04",
+        "username": "admin",
+        "server_addr": "8.219.77.30",
+        "server_port": 7000,
+        "client_id": "cli-sg-api-bridge-04",
+        "upstream_node_id": "demo-frps-sg-global-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"海外\",\"API\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sg-cdn-edge-01",
+        "cluster_id": "demo-cl-global",
+        "name": "sg-cdn-edge-01",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sg-cdn-edge-01",
+        "username": "admin",
+        "server_addr": "8.219.77.30",
+        "server_port": 7000,
+        "client_id": "cli-sg-cdn-edge-01",
+        "upstream_node_id": "demo-frps-sg-global-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"跨境\",\"加速\",\"新加坡\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sg-cross-02",
+        "cluster_id": "demo-cl-global",
+        "name": "sg-cross-02",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sg-cross-02",
+        "username": "admin",
+        "server_addr": "8.219.77.30",
+        "server_port": 7000,
+        "client_id": "cli-sg-cross-02",
+        "upstream_node_id": "demo-frps-sg-global-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"跨境\",\"网关\",\"业务-A\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sh-db-bastion",
+        "cluster_id": "demo-cl-east",
+        "name": "sh-bastion-03",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sh-db-bastion",
+        "username": "admin",
+        "server_addr": "101.42.18.21",
+        "server_port": 7000,
+        "client_id": "cli-sh-db-bastion",
+        "upstream_node_id": "demo-frps-sh-core-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"数据库\",\"运维\",\"SSH\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sh-order-svc",
+        "cluster_id": "demo-cl-east",
+        "name": "sh-order-svc-02",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sh-order-svc",
+        "username": "admin",
+        "server_addr": "101.42.18.21",
+        "server_port": 7000,
+        "client_id": "cli-sh-order-svc",
+        "upstream_node_id": "demo-frps-sh-core-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"生产\",\"业务-A\",\"订单\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sh-pay-relay",
+        "cluster_id": "demo-cl-east",
+        "name": "sh-pay-relay-05",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sh-pay-relay",
+        "username": "admin",
+        "server_addr": "101.42.18.21",
+        "server_port": 7000,
+        "client_id": "cli-sh-pay-relay",
+        "upstream_node_id": "demo-frps-sh-core-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"生产\",\"支付\",\"核心\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sh-web-01",
+        "cluster_id": "demo-cl-east",
+        "name": "sh-prod-web-01",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sh-web-01",
+        "username": "admin",
+        "server_addr": "101.42.18.21",
+        "server_port": 7000,
+        "client_id": "cli-sh-web-01",
+        "upstream_node_id": "demo-frps-sh-core-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"生产\",\"业务-A\",\"Web\",\"SSH\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sz-cam-nvr-03",
+        "cluster_id": "demo-cl-south",
+        "name": "sz-cam-nvr-03",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sz-cam-nvr-03",
+        "username": "admin",
+        "server_addr": "119.28.66.15",
+        "server_port": 7000,
+        "client_id": "cli-sz-cam-nvr-03",
+        "upstream_node_id": "demo-frps-sz-edge-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"门店\",\"监控\",\"视频\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sz-store-01",
+        "cluster_id": "demo-cl-south",
+        "name": "sz-store-01",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sz-store-01",
+        "username": "admin",
+        "server_addr": "119.28.66.15",
+        "server_port": 7000,
+        "client_id": "cli-sz-store-01",
+        "upstream_node_id": "demo-frps-sz-edge-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"门店\",\"POS\",\"业务-A\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frpc-sz-store-02",
+        "cluster_id": "demo-cl-south",
+        "name": "sz-store-02",
+        "kind": "frpc",
+        "endpoint": "demo://frpc-sz-store-02",
+        "username": "admin",
+        "server_addr": "119.28.66.15",
+        "server_port": 7000,
+        "client_id": "cli-sz-store-02",
+        "upstream_node_id": "demo-frps-sz-edge-01",
+        "ssh_enabled": 0,
+        "ssh_host": "",
+        "ssh_user": "",
+        "config_path": "",
+        "service_name": "",
+        "tags_json": "[\"门店\",\"POS\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frps-hz-core-02",
+        "cluster_id": "demo-cl-east",
+        "name": "hz-core-frps-02",
+        "kind": "frps",
+        "endpoint": "demo://frps-hz-core-02",
+        "username": "admin",
+        "server_addr": "101.42.18.22",
+        "server_port": 7000,
+        "client_id": "",
+        "upstream_node_id": null,
+        "ssh_enabled": 1,
+        "ssh_host": "demo-ssh",
+        "ssh_user": "ops",
+        "config_path": "/etc/frp/frps.toml",
+        "service_name": "frps",
+        "tags_json": "[\"核心\",\"网关\",\"生产\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frps-sg-global-01",
+        "cluster_id": "demo-cl-global",
+        "name": "sg-global-frps-01",
+        "kind": "frps",
+        "endpoint": "demo://frps-sg-global-01",
+        "username": "admin",
+        "server_addr": "8.219.77.30",
+        "server_port": 7000,
+        "client_id": "",
+        "upstream_node_id": null,
+        "ssh_enabled": 1,
+        "ssh_host": "demo-ssh",
+        "ssh_user": "ops",
+        "config_path": "/etc/frp/frps.toml",
+        "service_name": "frps",
+        "tags_json": "[\"跨境\",\"骨干\",\"海外\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frps-sh-core-01",
+        "cluster_id": "demo-cl-east",
+        "name": "sh-core-frps-01",
+        "kind": "frps",
+        "endpoint": "demo://frps-sh-core-01",
+        "username": "admin",
+        "server_addr": "101.42.18.21",
+        "server_port": 7000,
+        "client_id": "",
+        "upstream_node_id": null,
+        "ssh_enabled": 1,
+        "ssh_host": "demo-ssh",
+        "ssh_user": "ops",
+        "config_path": "/etc/frp/frps.toml",
+        "service_name": "frps",
+        "tags_json": "[\"核心\",\"网关\",\"生产\",\"主用\"]",
+        "is_demo": 1
+      },
+      {
+        "id": "demo-frps-sz-edge-01",
+        "cluster_id": "demo-cl-south",
+        "name": "sz-edge-frps-01",
+        "kind": "frps",
+        "endpoint": "demo://frps-sz-edge-01",
+        "username": "admin",
+        "server_addr": "119.28.66.15",
+        "server_port": 7000,
+        "client_id": "",
+        "upstream_node_id": null,
+        "ssh_enabled": 1,
+        "ssh_host": "demo-ssh",
+        "ssh_user": "ops",
+        "config_path": "/etc/frp/frps.toml",
+        "service_name": "frps",
+        "tags_json": "[\"边缘\",\"网关\",\"接入\"]",
+        "is_demo": 1
+      }
+    ],
+    "nodeStates": {
+      "demo-frps-sh-core-01": {
+        "status": "online",
+        "latencyMs": 16,
+        "version": "0.61.1",
+        "lastSeenAt": "$TS",
+        "checkedAt": "$TS",
+        "error": "",
+        "capabilities": {
+          "api": true,
+          "store": false,
+          "ssh": true,
+          "configRead": true,
+          "configWrite": true,
+          "restart": true,
+          "clearOffline": true,
+          "storeVisitor": false
+        },
+        "summaryDeterministic": {
+          "clientCount": 7,
+          "onlineClientCount": 6,
+          "proxyOnline": 31,
+          "proxyTotal": 32
+        },
+        "proxyCount": 32,
+        "clientCount": 7,
+        "visitorCount": 0,
+        "onlineProxyCount": 31
+      },
+      "demo-frpc-sh-web-01": {
+        "status": "online",
+        "latencyMs": 18,
+        "version": "0.61.1",
+        "lastSeenAt": "$TS",
+        "checkedAt": "$TS",
+        "error": "",
+        "capabilities": {
+          "api": true,
+          "store": true,
+          "ssh": false,
+          "configRead": true,
+          "configWrite": true,
+          "restart": false,
+          "clearOffline": false,
+          "storeVisitor": true
+        },
+        "summaryDeterministic": {
+          "clientCount": 0,
+          "onlineClientCount": 0,
+          "proxyOnline": 4,
+          "proxyTotal": 4
+        },
+        "proxyCount": 4,
+        "clientCount": 0,
+        "visitorCount": 1,
+        "onlineProxyCount": 4
+      },
+      "demo-frpc-gz-store-06": {
+        "status": "offline",
+        "latencyMs": null,
+        "version": "0.61.1",
+        "lastSeenAt": "$TS",
+        "checkedAt": "$TS",
+        "error": "模拟连接超时：演示节点管理端口无响应（connect ETIMEDOUT demo-sandbox）",
+        "capabilities": {
+          "api": true,
+          "store": true,
+          "ssh": false,
+          "configRead": true,
+          "configWrite": true,
+          "restart": false,
+          "clearOffline": false,
+          "storeVisitor": true
+        },
+        "summaryDeterministic": {
+          "clientCount": 0,
+          "onlineClientCount": 0,
+          "proxyOnline": 0,
+          "proxyTotal": 8
+        },
+        "proxyCount": 8,
+        "clientCount": 0,
+        "visitorCount": 1,
+        "onlineProxyCount": 0
+      }
+    },
+    "metricSampleCountForDemoLike": 2002,
+    "alerts": [
+      {
+        "node_id": "demo-frpc-gz-store-06",
+        "severity": "critical",
+        "title": "节点离线",
+        "status": "active"
+      },
+      {
+        "node_id": "demo-frpc-hz-pay-gw-02",
+        "severity": "warning",
+        "title": "节点运行降级",
+        "status": "active"
+      },
+      {
+        "node_id": "demo-frpc-jp-game-relay-03",
+        "severity": "warning",
+        "title": "节点运行降级",
+        "status": "active"
+      }
+    ],
+    "demoClearedAfterSeed": false
+  },
+  "testDemoNode": {
+    "frps": {
+      "ok": true,
+      "latencyMs": 16,
+      "version": "0.61.1",
+      "capabilities": {
+        "api": true,
+        "store": false,
+        "storeVisitor": false,
+        "ssh": true,
+        "configRead": true,
+        "configWrite": true,
+        "restart": true,
+        "clearOffline": true
+      },
+      "message": "演示沙箱连接成功（模拟 frps）",
+      "serverInfoPreview": {
+        "version": "0.61.1",
+        "bindPort": 7000,
+        "vhostHTTPPort": 8080,
+        "curConns": "$SIM",
+        "clientCounts": 6,
+        "proxyTypeCount": {
+          "sudp": 3,
+          "http": 7,
+          "tcp": 14,
+          "xtcp": 2,
+          "udp": 2,
+          "https": 2,
+          "stcp": 1
+        }
+      }
+    },
+    "frpc": {
+      "ok": true,
+      "latencyMs": 18,
+      "version": "",
+      "capabilities": {
+        "api": true,
+        "store": true,
+        "storeVisitor": true,
+        "ssh": false,
+        "configRead": true,
+        "configWrite": true,
+        "restart": false,
+        "clearOffline": false
+      },
+      "message": "演示沙箱连接成功（Store 已开启）",
+      "serverInfoPreview": {
+        "proxyCount": 4,
+        "storeEnabled": true
+      }
+    },
+    "offlineFrpc": {
+      "ok": true,
+      "latencyMs": 19,
+      "version": "",
+      "capabilities": {
+        "api": true,
+        "store": true,
+        "storeVisitor": true,
+        "ssh": false,
+        "configRead": true,
+        "configWrite": true,
+        "restart": false,
+        "clearOffline": false
+      },
+      "message": "演示沙箱连接成功（Store 已开启）",
+      "serverInfoPreview": {
+        "proxyCount": 8,
+        "storeEnabled": true
+      }
+    }
+  }
+}

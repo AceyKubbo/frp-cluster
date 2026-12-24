@@ -1,0 +1,4517 @@
+{
+  "fixedNow": 1798000000000,
+  "scenarios": [
+    {
+      "name": "empty_seed_demo_false",
+      "sql": [
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('default-pool', '默认资源池', '', '', '', '未指定分组的节点统一归入默认资源池', '#35d6c1', '[]', 0, '2026-12-20T00:00:00.000Z');"
+      ],
+      "queries": [
+        {
+          "label": "no_query",
+          "query": null
+        },
+        {
+          "label": "hours_6",
+          "query": "6"
+        },
+        {
+          "label": "hours_1",
+          "query": "1"
+        },
+        {
+          "label": "hours_24",
+          "query": "24"
+        },
+        {
+          "label": "hours_empty",
+          "query": ""
+        },
+        {
+          "label": "hours_0",
+          "query": "0"
+        },
+        {
+          "label": "hours_abc",
+          "query": "abc"
+        },
+        {
+          "label": "hours_1000",
+          "query": "1000"
+        },
+        {
+          "label": "hours_0_25",
+          "query": "0.25"
+        }
+      ],
+      "expected": {
+        "no_query": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        },
+        "hours_6": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        },
+        "hours_1": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        },
+        "hours_24": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        },
+        "hours_empty": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        },
+        "hours_0": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        },
+        "hours_abc": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        },
+        "hours_1000": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        },
+        "hours_0_25": {
+          "kpis": {
+            "totalNodes": 0,
+            "onlineNodes": 0,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 0,
+            "onlineProxies": 0,
+            "totalProxies": 0,
+            "onlineClients": 0,
+            "totalClients": 0,
+            "activeConns": 0,
+            "rateIn": 0,
+            "rateOut": 0,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 0,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 0,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {},
+          "chart": []
+        }
+      }
+    },
+    {
+      "name": "populated_clusters_metrics_jobs_alerts",
+      "sql": [
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('default-pool', '默认资源池', '', '', '', '未指定分组的节点统一归入默认资源池', '#35d6c1', '[]', 0, '2026-12-20T00:00:00.000Z');",
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('c-east', '华东分组', '', '', '', '生产核心', '#62a8ff', '[\"核心\",\"华东\"]', 0, '2026-12-20T01:00:00.000Z');",
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('c-north', '华北分组', '', 'staging', '', '', '#ffb454', '[\"门店\"]', 0, '2026-12-20T02:00:00.000Z');",
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('c-empty', '空分组', '', '', '', '无节点分组', '#4ade80', '[]', 0, '2026-12-20T03:00:00.000Z');",
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('c-demo', '演示分组', '', '', '', '', '#35d6c1', '[]', 1, '2026-12-20T04:00:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('n-srv-1', 'c-east', 'frps', 'frps-east-1', 'http://10.0.0.1:7500', 'admin', 'enc:pw1', 0, 6000, '', NULL, '', NULL, '[\"入口\"]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:00:00.000Z', '2026-12-20T10:00:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('n-srv-2', 'c-north', 'frps', 'frps-north-1', 'http://10.0.0.2:7500', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:01:00.000Z', '2026-12-20T10:01:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('n-cli-1', 'c-east', 'frpc', 'frpc-a', 'http://10.0.1.1:7400', 'admin', '', 0, 6000, '', NULL, '', 'n-srv-1', '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:02:00.000Z', '2026-12-20T10:02:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('n-cli-2', 'c-east', 'frpc', 'frpc-b', 'http://10.0.1.2:7400', 'admin', '', 0, 6000, '', NULL, '', 'n-srv-1', '[]', 0, 1, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:03:00.000Z', '2026-12-20T10:03:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('n-cli-3', 'c-north', 'frpc', 'frpc-c', 'http://10.0.1.3:7400', 'admin', '', 0, 6000, '', NULL, '', 'n-srv-2', '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:04:00.000Z', '2026-12-20T10:04:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('n-demo-1', 'default-pool', 'frpc', 'demo-node', 'demo://demo-node', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 1, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:05:00.000Z', '2026-12-20T10:05:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('n-def-1', 'default-pool', 'frpc', 'def-client', 'http://10.0.9.9:7400', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:06:00.000Z', '2026-12-20T10:06:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('n-def-2', 'default-pool', 'frps', 'def-server', 'http://10.0.9.10:7500', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:07:00.000Z', '2026-12-20T10:07:00.000Z');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('n-srv-1', 'online', 12, '0.62.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":false}', '{\"curConns\":120,\"clientCount\":8,\"onlineClientCount\":6,\"proxyOnline\":30,\"proxyTotal\":32,\"trafficIn\":10000,\"trafficOut\":20000,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":123.5,\"rateOut\":456.25}', NULL, '[{\"type\":\"tcp\"},{\"type\":\"udp\"}]', '[]', '[]', '[]');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('n-srv-2', 'degraded', 12, '0.61.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":false}', '{\"curConns\":30,\"clientCount\":4,\"onlineClientCount\":3,\"proxyOnline\":10,\"proxyTotal\":14,\"trafficIn\":4000,\"trafficOut\":8000,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":44.4,\"rateOut\":55.5}', NULL, '[{\"type\":\"http\"}]', '[]', '[]', '[]');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('n-cli-1', 'online', 12, '0.62.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":false}', '{\"curConns\":11,\"clientCount\":0,\"onlineClientCount\":0,\"proxyOnline\":9,\"proxyTotal\":10,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":10.5,\"rateOut\":20.5}', NULL, '[{\"type\":\"tcp\"},{\"type\":\"udp\"},{\"type\":\"TCP\"},{\"name\":\"no-type\"}]', '[]', '[]', '[]');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('n-cli-2', 'degraded', 12, '', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":false}', '{\"curConns\":5,\"clientCount\":0,\"onlineClientCount\":0,\"proxyOnline\":4,\"proxyTotal\":7,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":2,\"rateOut\":3}', NULL, '[{\"type\":\"http\"},{\"type\":\"https\"},{\"type\":\"\"},{\"type\":\"stcp\"}]', '[]', '[]', '[]');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('n-cli-3', 'offline', 12, '0.60.1', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":true}', '{\"curConns\":0,\"clientCount\":0,\"onlineClientCount\":0,\"proxyOnline\":0,\"proxyTotal\":6,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":0,\"rateOut\":0}', NULL, '[{\"type\":\"sudp\"}]', '[]', '[]', '[]');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('n-demo-1', 'online', 12, '0.62.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":false}', '{\"curConns\":0,\"clientCount\":0,\"onlineClientCount\":0,\"proxyOnline\":2,\"proxyTotal\":3,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":0,\"rateOut\":0}', NULL, '[{\"type\":\"tcp\"}]', '[]', '[]', '[]');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('n-def-1', 'offline', 12, '0.61.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":true}', '{\"curConns\":0,\"clientCount\":0,\"onlineClientCount\":0,\"proxyOnline\":1,\"proxyTotal\":4,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":0,\"rateOut\":0}', NULL, '[{\"type\":\"xtcp\"}]', '[]', '[]', '[]');",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-1', 'n-srv-1', 'frps-east-1', 'dedupe-al-1', 'warning', 'warn srv1', 'detail of al-1', 'active', '2026-12-22T18:26:40.000Z', '2026-12-23T03:56:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-2', 'n-cli-1', 'frpc-a', 'dedupe-al-2', 'critical', 'crit cli1', 'detail of al-2', 'active', '2026-12-22T19:26:40.000Z', '2026-12-23T03:26:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-3', 'n-srv-2', 'frps-north-1', 'dedupe-al-3', 'critical', 'crit srv2 newer', 'detail of al-3', 'active', '2026-12-22T20:26:40.000Z', '2026-12-23T04:16:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-4', 'n-cli-2', 'frpc-b', 'dedupe-al-4', 'info', 'info cli2', 'detail of al-4', 'active', '2026-12-22T21:26:40.000Z', '2026-12-23T04:06:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-5', 'n-cli-3', 'frpc-c', 'dedupe-al-5', 'critical', 'ack crit', 'detail of al-5', 'acknowledged', '2026-12-22T22:26:40.000Z', '2026-12-23T04:21:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-6', 'n-srv-1', 'frps-east-1', 'dedupe-al-6', 'warning', 'ack warn', 'detail of al-6', 'acknowledged', '2026-12-22T22:26:40.000Z', '2026-12-23T03:46:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-extra-1', NULL, NULL, 'dedupe-al-extra-1', 'critical', 'extra 1', 'detail of al-extra-1', 'active', '2026-12-23T04:06:40.000Z', '2026-12-23T04:25:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-extra-2', NULL, NULL, 'dedupe-al-extra-2', 'warning', 'extra 2', 'detail of al-extra-2', 'active', '2026-12-23T04:07:40.000Z', '2026-12-23T04:24:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-extra-3', NULL, NULL, 'dedupe-al-extra-3', 'critical', 'extra 3', 'detail of al-extra-3', 'active', '2026-12-23T04:08:40.000Z', '2026-12-23T04:23:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-extra-4', NULL, NULL, 'dedupe-al-extra-4', 'warning', 'extra 4', 'detail of al-extra-4', 'active', '2026-12-23T04:09:40.000Z', '2026-12-23T04:22:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-extra-5', NULL, NULL, 'dedupe-al-extra-5', 'critical', 'extra 5', 'detail of al-extra-5', 'active', '2026-12-23T04:10:40.000Z', '2026-12-23T04:21:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-extra-6', NULL, NULL, 'dedupe-al-extra-6', 'warning', 'extra 6', 'detail of al-extra-6', 'active', '2026-12-23T04:11:40.000Z', '2026-12-23T04:20:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-extra-7', NULL, NULL, 'dedupe-al-extra-7', 'critical', 'extra 7', 'detail of al-extra-7', 'active', '2026-12-23T04:12:40.000Z', '2026-12-23T04:19:40.000Z', NULL);",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-res-1', NULL, NULL, 'dedupe-al-res-1', 'critical', 'resolved crit', 'detail of al-res-1', 'resolved', '2026-12-23T01:26:40.000Z', '2026-12-23T04:25:40.000Z', '2026-12-23T04:25:40.000Z');",
+        "INSERT INTO alerts (id, node_id, node_name, dedupe_key, severity, title, message, status, created_at, updated_at, resolved_at) VALUES ('al-res-2', NULL, NULL, 'dedupe-al-res-2', 'warning', 'resolved warn', 'detail of al-res-2', 'resolved', '2026-12-23T00:26:40.000Z', '2026-12-23T04:24:40.000Z', '2026-12-23T04:24:40.000Z');",
+        "INSERT INTO batch_jobs (id, name, action, status, target_ids_json, params_json, options_json, total, completed, succeeded, failed, skipped, running, created_by, created_at, started_at, finished_at, parent_job_id) VALUES ('job-1', 'job 1', 'restart', 'succeeded', '[\"n-srv-1\"]', '{\"targetIds\":[\"n-srv-1\"],\"force\":false}', '{\"concurrency\":5,\"stopOnError\":false,\"timeoutMs\":15000,\"dryRun\":false,\"retryCount\":0}', 10, 10, 9, 1, 0, 0, 'admin', '2026-12-22T23:26:40.000Z', '2026-12-22T23:26:40.000Z', NULL, NULL);",
+        "INSERT INTO batch_jobs (id, name, action, status, target_ids_json, params_json, options_json, total, completed, succeeded, failed, skipped, running, created_by, created_at, started_at, finished_at, parent_job_id) VALUES ('job-2', 'job 2', 'restart', 'running', '[\"n-srv-1\"]', '{\"targetIds\":[\"n-srv-1\"],\"force\":true}', '{\"concurrency\":5,\"stopOnError\":false,\"timeoutMs\":15000,\"dryRun\":false,\"retryCount\":0}', 10, 4, 3, 1, 0, 1, 'admin', '2026-12-23T00:26:40.000Z', '2026-12-23T00:26:40.000Z', NULL, NULL);",
+        "INSERT INTO batch_jobs (id, name, action, status, target_ids_json, params_json, options_json, total, completed, succeeded, failed, skipped, running, created_by, created_at, started_at, finished_at, parent_job_id) VALUES ('job-3', 'job 3', 'restart', 'queued', '[\"n-srv-1\"]', '{\"targetIds\":[\"n-srv-1\"],\"force\":false}', '{\"concurrency\":5,\"stopOnError\":false,\"timeoutMs\":15000,\"dryRun\":false,\"retryCount\":0}', 3, 0, 0, 0, 0, 0, 'admin', '2026-12-23T01:26:40.000Z', '2026-12-23T01:26:40.000Z', NULL, NULL);",
+        "INSERT INTO batch_jobs (id, name, action, status, target_ids_json, params_json, options_json, total, completed, succeeded, failed, skipped, running, created_by, created_at, started_at, finished_at, parent_job_id) VALUES ('job-4', 'job 4 tie', 'restart', 'failed', '[\"n-srv-1\"]', '{\"targetIds\":[\"n-srv-1\"],\"force\":false}', '{\"concurrency\":5,\"stopOnError\":false,\"timeoutMs\":15000,\"dryRun\":false,\"retryCount\":0}', 5, 3, 2, 1, 0, 0, 'admin', '2026-12-23T01:26:40.000Z', '2026-12-23T01:26:40.000Z', NULL, NULL);",
+        "INSERT INTO batch_jobs (id, name, action, status, target_ids_json, params_json, options_json, total, completed, succeeded, failed, skipped, running, created_by, created_at, started_at, finished_at, parent_job_id) VALUES ('job-5', 'job 5', 'restart', 'succeeded', '[\"n-srv-1\"]', '{\"targetIds\":[\"n-srv-1\"],\"force\":false}', '{\"concurrency\":5,\"stopOnError\":false,\"timeoutMs\":15000,\"dryRun\":false,\"retryCount\":0}', 2, 2, 1, 1, 0, 0, 'admin', '2026-12-23T02:26:40.000Z', '2026-12-23T02:26:40.000Z', NULL, NULL);",
+        "INSERT INTO batch_jobs (id, name, action, status, target_ids_json, params_json, options_json, total, completed, succeeded, failed, skipped, running, created_by, created_at, started_at, finished_at, parent_job_id) VALUES ('job-6', 'job 6', 'restart', 'queued', '[\"n-srv-1\"]', '{\"targetIds\":[\"n-srv-1\"],\"force\":false}', '{\"concurrency\":5,\"stopOnError\":false,\"timeoutMs\":15000,\"dryRun\":false,\"retryCount\":0}', 8, 1, 0, 1, 0, 0, 'admin', '2026-12-23T03:26:40.000Z', '2026-12-23T03:26:40.000Z', NULL, NULL);",
+        "INSERT INTO batch_jobs (id, name, action, status, target_ids_json, params_json, options_json, total, completed, succeeded, failed, skipped, running, created_by, created_at, started_at, finished_at, parent_job_id) VALUES ('job-7', 'job 7', 'restart', 'running', '[\"n-srv-1\"]', '{\"targetIds\":[\"n-srv-1\"],\"force\":true}', '{\"concurrency\":5,\"stopOnError\":false,\"timeoutMs\":15000,\"dryRun\":false,\"retryCount\":0}', 6, 5, 4, 1, 0, 1, 'admin', '2026-12-23T03:56:40.000Z', '2026-12-23T03:56:40.000Z', NULL, NULL);",
+        "INSERT INTO batch_jobs (id, name, action, status, target_ids_json, params_json, options_json, total, completed, succeeded, failed, skipped, running, created_by, created_at, started_at, finished_at, parent_job_id) VALUES ('job-8', 'job 8', 'restart', 'succeeded', '[\"n-srv-1\"]', '{\"targetIds\":[\"n-srv-1\"],\"force\":false}', '{\"concurrency\":5,\"stopOnError\":false,\"timeoutMs\":15000,\"dryRun\":false,\"retryCount\":0}', 1, 1, 0, 1, 0, 0, 'admin', '2026-12-23T04:16:40.000Z', '2026-12-23T04:16:40.000Z', NULL, NULL);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-1', '2026-12-23T04:21:10.000Z', 1000, 2000, 100.3, 200.2, 10, 2, 5, 6);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-1', '2026-12-23T04:20:05.000Z', 100, 200, 101, 201, 11, 3, 6, 7);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-1', '2026-12-23T04:20:25.000Z', 200, 400, 202, 302, 12, 4, 7, 8);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-2', '2026-12-23T04:20:15.000Z', 50, 60, 50.5, 60.5, 4, 1, 2, 3);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-1', '2026-12-23T03:41:30.000Z', 700, 800, 77.7, 88.8, 7, 7, 7, 7);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-1', '2026-12-23T02:56:00.000Z', 900, 900, 90, 90, 9, 9, 9, 9);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-1', '2026-12-22T23:26:00.000Z', 300, 300, 30, 30, 3, 3, 3, 3);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-1', '2026-12-22T08:26:00.000Z', 200, 200, 20, 20, 2, 2, 2, 2);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-srv-2', '2026-12-22T18:26:40.000Z', 999, 999, 999, 999, 99, 0, 0, 0);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-cli-1', '2026-12-23T04:22:00.000Z', 555, 666, 555, 666, 55, 0, 55, 66);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('n-cli-2', '2026-12-23T04:11:00.000Z', 333, 444, 333, 444, 33, 0, 0, 0);"
+      ],
+      "queries": [
+        {
+          "label": "hours_1",
+          "query": "1"
+        },
+        {
+          "label": "hours_6",
+          "query": "6"
+        },
+        {
+          "label": "hours_24",
+          "query": "24"
+        },
+        {
+          "label": "hours_0_5",
+          "query": "0.5"
+        },
+        {
+          "label": "hours_12_5",
+          "query": "12.5"
+        },
+        {
+          "label": "hours_neg",
+          "query": "-5"
+        },
+        {
+          "label": "hours_999",
+          "query": "999"
+        },
+        {
+          "label": "no_query",
+          "query": null
+        }
+      ],
+      "expected": {
+        "hours_1": {
+          "kpis": {
+            "totalNodes": 8,
+            "onlineNodes": 3,
+            "offlineNodes": 2,
+            "degradedNodes": 2,
+            "frpsCount": 3,
+            "frpcCount": 5,
+            "onlineProxies": 16,
+            "totalProxies": 30,
+            "onlineClients": 9,
+            "totalClients": 12,
+            "activeConns": 150,
+            "rateIn": 167.9,
+            "rateOut": 511.75,
+            "totalTrafficIn": 14000,
+            "totalTrafficOut": 28000,
+            "activeJobs": 4,
+            "activeAlerts": 13
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 3,
+                "onlineCount": 1,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 3,
+              "proxyTotal": 7,
+              "healthScore": 33
+            },
+            {
+              "cluster": {
+                "id": "c-east",
+                "name": "华东分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "生产核心",
+                "color": "#62a8ff",
+                "tags": [
+                  "核心",
+                  "华东"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 3,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T01:00:00.000Z"
+              },
+              "rateIn": 123.5,
+              "rateOut": 456.25,
+              "proxyOnline": 13,
+              "proxyTotal": 17,
+              "healthScore": 83
+            },
+            {
+              "cluster": {
+                "id": "c-north",
+                "name": "华北分组",
+                "code": "",
+                "environment": "staging",
+                "region": "",
+                "description": "",
+                "color": "#ffb454",
+                "tags": [
+                  "门店"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 0,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T02:00:00.000Z"
+              },
+              "rateIn": 44.4,
+              "rateOut": 55.5,
+              "proxyOnline": 0,
+              "proxyTotal": 6,
+              "healthScore": 25
+            }
+          ],
+          "alerts": [
+            {
+              "id": "al-extra-1",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 1",
+              "message": "detail of al-extra-1",
+              "status": "active",
+              "createdAt": "2026-12-23T04:06:40.000Z",
+              "updatedAt": "2026-12-23T04:25:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-3",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 3",
+              "message": "detail of al-extra-3",
+              "status": "active",
+              "createdAt": "2026-12-23T04:08:40.000Z",
+              "updatedAt": "2026-12-23T04:23:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-5",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 5",
+              "message": "detail of al-extra-5",
+              "status": "active",
+              "createdAt": "2026-12-23T04:10:40.000Z",
+              "updatedAt": "2026-12-23T04:21:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-7",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 7",
+              "message": "detail of al-extra-7",
+              "status": "active",
+              "createdAt": "2026-12-23T04:12:40.000Z",
+              "updatedAt": "2026-12-23T04:19:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-3",
+              "nodeId": "n-srv-2",
+              "nodeName": "frps-north-1",
+              "severity": "critical",
+              "title": "crit srv2 newer",
+              "message": "detail of al-3",
+              "status": "active",
+              "createdAt": "2026-12-22T20:26:40.000Z",
+              "updatedAt": "2026-12-23T04:16:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-2",
+              "nodeId": "n-cli-1",
+              "nodeName": "frpc-a",
+              "severity": "critical",
+              "title": "crit cli1",
+              "message": "detail of al-2",
+              "status": "active",
+              "createdAt": "2026-12-22T19:26:40.000Z",
+              "updatedAt": "2026-12-23T03:26:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-2",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 2",
+              "message": "detail of al-extra-2",
+              "status": "active",
+              "createdAt": "2026-12-23T04:07:40.000Z",
+              "updatedAt": "2026-12-23T04:24:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-4",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 4",
+              "message": "detail of al-extra-4",
+              "status": "active",
+              "createdAt": "2026-12-23T04:09:40.000Z",
+              "updatedAt": "2026-12-23T04:22:40.000Z",
+              "resolvedAt": null
+            }
+          ],
+          "recentJobs": [
+            {
+              "id": "job-8",
+              "name": "job 8",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 1,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T04:16:40.000Z",
+              "startedAt": "2026-12-23T04:16:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-7",
+              "name": "job 7",
+              "action": "restart",
+              "status": "running",
+              "total": 6,
+              "completed": 5,
+              "succeeded": 4,
+              "failed": 1,
+              "skipped": 0,
+              "running": 1,
+              "progress": 83,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": true
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:56:40.000Z",
+              "startedAt": "2026-12-23T03:56:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-6",
+              "name": "job 6",
+              "action": "restart",
+              "status": "queued",
+              "total": 8,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 13,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:26:40.000Z",
+              "startedAt": "2026-12-23T03:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-5",
+              "name": "job 5",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 2,
+              "completed": 2,
+              "succeeded": 1,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T02:26:40.000Z",
+              "startedAt": "2026-12-23T02:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-4",
+              "name": "job 4 tie",
+              "action": "restart",
+              "status": "failed",
+              "total": 5,
+              "completed": 3,
+              "succeeded": 2,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 60,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-3",
+              "name": "job 3",
+              "action": "restart",
+              "status": "queued",
+              "total": 3,
+              "completed": 0,
+              "succeeded": 0,
+              "failed": 0,
+              "skipped": 0,
+              "running": 0,
+              "progress": 0,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            }
+          ],
+          "protocolDistribution": {
+            "tcp": 5,
+            "udp": 1,
+            "http": 1,
+            "https": 1,
+            "stcp": 1,
+            "sudp": 1,
+            "xtcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 3,
+            "0.61.0": 2,
+            "未知": 2,
+            "0.60.1": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-23T03:40:00.000Z",
+              "trafficIn": 700,
+              "trafficOut": 800,
+              "rateIn": 78,
+              "rateOut": 89,
+              "curConns": 7,
+              "clientCount": 7,
+              "proxyOnline": 7,
+              "proxyTotal": 7
+            },
+            {
+              "ts": "2026-12-23T04:20:00.000Z",
+              "trafficIn": 483.3333333333333,
+              "trafficOut": 926.6666666666666,
+              "rateIn": 185,
+              "rateOut": 295,
+              "curConns": 15,
+              "clientCount": 4,
+              "proxyOnline": 8,
+              "proxyTotal": 10
+            }
+          ]
+        },
+        "hours_6": {
+          "kpis": {
+            "totalNodes": 8,
+            "onlineNodes": 3,
+            "offlineNodes": 2,
+            "degradedNodes": 2,
+            "frpsCount": 3,
+            "frpcCount": 5,
+            "onlineProxies": 16,
+            "totalProxies": 30,
+            "onlineClients": 9,
+            "totalClients": 12,
+            "activeConns": 150,
+            "rateIn": 167.9,
+            "rateOut": 511.75,
+            "totalTrafficIn": 14000,
+            "totalTrafficOut": 28000,
+            "activeJobs": 4,
+            "activeAlerts": 13
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 3,
+                "onlineCount": 1,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 3,
+              "proxyTotal": 7,
+              "healthScore": 33
+            },
+            {
+              "cluster": {
+                "id": "c-east",
+                "name": "华东分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "生产核心",
+                "color": "#62a8ff",
+                "tags": [
+                  "核心",
+                  "华东"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 3,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T01:00:00.000Z"
+              },
+              "rateIn": 123.5,
+              "rateOut": 456.25,
+              "proxyOnline": 13,
+              "proxyTotal": 17,
+              "healthScore": 83
+            },
+            {
+              "cluster": {
+                "id": "c-north",
+                "name": "华北分组",
+                "code": "",
+                "environment": "staging",
+                "region": "",
+                "description": "",
+                "color": "#ffb454",
+                "tags": [
+                  "门店"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 0,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T02:00:00.000Z"
+              },
+              "rateIn": 44.4,
+              "rateOut": 55.5,
+              "proxyOnline": 0,
+              "proxyTotal": 6,
+              "healthScore": 25
+            }
+          ],
+          "alerts": [
+            {
+              "id": "al-extra-1",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 1",
+              "message": "detail of al-extra-1",
+              "status": "active",
+              "createdAt": "2026-12-23T04:06:40.000Z",
+              "updatedAt": "2026-12-23T04:25:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-3",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 3",
+              "message": "detail of al-extra-3",
+              "status": "active",
+              "createdAt": "2026-12-23T04:08:40.000Z",
+              "updatedAt": "2026-12-23T04:23:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-5",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 5",
+              "message": "detail of al-extra-5",
+              "status": "active",
+              "createdAt": "2026-12-23T04:10:40.000Z",
+              "updatedAt": "2026-12-23T04:21:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-7",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 7",
+              "message": "detail of al-extra-7",
+              "status": "active",
+              "createdAt": "2026-12-23T04:12:40.000Z",
+              "updatedAt": "2026-12-23T04:19:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-3",
+              "nodeId": "n-srv-2",
+              "nodeName": "frps-north-1",
+              "severity": "critical",
+              "title": "crit srv2 newer",
+              "message": "detail of al-3",
+              "status": "active",
+              "createdAt": "2026-12-22T20:26:40.000Z",
+              "updatedAt": "2026-12-23T04:16:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-2",
+              "nodeId": "n-cli-1",
+              "nodeName": "frpc-a",
+              "severity": "critical",
+              "title": "crit cli1",
+              "message": "detail of al-2",
+              "status": "active",
+              "createdAt": "2026-12-22T19:26:40.000Z",
+              "updatedAt": "2026-12-23T03:26:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-2",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 2",
+              "message": "detail of al-extra-2",
+              "status": "active",
+              "createdAt": "2026-12-23T04:07:40.000Z",
+              "updatedAt": "2026-12-23T04:24:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-4",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 4",
+              "message": "detail of al-extra-4",
+              "status": "active",
+              "createdAt": "2026-12-23T04:09:40.000Z",
+              "updatedAt": "2026-12-23T04:22:40.000Z",
+              "resolvedAt": null
+            }
+          ],
+          "recentJobs": [
+            {
+              "id": "job-8",
+              "name": "job 8",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 1,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T04:16:40.000Z",
+              "startedAt": "2026-12-23T04:16:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-7",
+              "name": "job 7",
+              "action": "restart",
+              "status": "running",
+              "total": 6,
+              "completed": 5,
+              "succeeded": 4,
+              "failed": 1,
+              "skipped": 0,
+              "running": 1,
+              "progress": 83,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": true
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:56:40.000Z",
+              "startedAt": "2026-12-23T03:56:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-6",
+              "name": "job 6",
+              "action": "restart",
+              "status": "queued",
+              "total": 8,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 13,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:26:40.000Z",
+              "startedAt": "2026-12-23T03:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-5",
+              "name": "job 5",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 2,
+              "completed": 2,
+              "succeeded": 1,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T02:26:40.000Z",
+              "startedAt": "2026-12-23T02:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-4",
+              "name": "job 4 tie",
+              "action": "restart",
+              "status": "failed",
+              "total": 5,
+              "completed": 3,
+              "succeeded": 2,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 60,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-3",
+              "name": "job 3",
+              "action": "restart",
+              "status": "queued",
+              "total": 3,
+              "completed": 0,
+              "succeeded": 0,
+              "failed": 0,
+              "skipped": 0,
+              "running": 0,
+              "progress": 0,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            }
+          ],
+          "protocolDistribution": {
+            "tcp": 5,
+            "udp": 1,
+            "http": 1,
+            "https": 1,
+            "stcp": 1,
+            "sudp": 1,
+            "xtcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 3,
+            "0.61.0": 2,
+            "未知": 2,
+            "0.60.1": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-22T23:24:00.000Z",
+              "trafficIn": 300,
+              "trafficOut": 300,
+              "rateIn": 30,
+              "rateOut": 30,
+              "curConns": 3,
+              "clientCount": 3,
+              "proxyOnline": 3,
+              "proxyTotal": 3
+            },
+            {
+              "ts": "2026-12-23T02:51:00.000Z",
+              "trafficIn": 900,
+              "trafficOut": 900,
+              "rateIn": 90,
+              "rateOut": 90,
+              "curConns": 9,
+              "clientCount": 9,
+              "proxyOnline": 9,
+              "proxyTotal": 9
+            },
+            {
+              "ts": "2026-12-23T03:36:00.000Z",
+              "trafficIn": 700,
+              "trafficOut": 800,
+              "rateIn": 78,
+              "rateOut": 89,
+              "curConns": 7,
+              "clientCount": 7,
+              "proxyOnline": 7,
+              "proxyTotal": 7
+            },
+            {
+              "ts": "2026-12-23T04:12:00.000Z",
+              "trafficIn": 200,
+              "trafficOut": 360,
+              "rateIn": 202,
+              "rateOut": 312,
+              "curConns": 16,
+              "clientCount": 5,
+              "proxyOnline": 9,
+              "proxyTotal": 11
+            },
+            {
+              "ts": "2026-12-23T04:21:00.000Z",
+              "trafficIn": 1000,
+              "trafficOut": 2000,
+              "rateIn": 100,
+              "rateOut": 200,
+              "curConns": 10,
+              "clientCount": 2,
+              "proxyOnline": 5,
+              "proxyTotal": 6
+            }
+          ]
+        },
+        "hours_24": {
+          "kpis": {
+            "totalNodes": 8,
+            "onlineNodes": 3,
+            "offlineNodes": 2,
+            "degradedNodes": 2,
+            "frpsCount": 3,
+            "frpcCount": 5,
+            "onlineProxies": 16,
+            "totalProxies": 30,
+            "onlineClients": 9,
+            "totalClients": 12,
+            "activeConns": 150,
+            "rateIn": 167.9,
+            "rateOut": 511.75,
+            "totalTrafficIn": 14000,
+            "totalTrafficOut": 28000,
+            "activeJobs": 4,
+            "activeAlerts": 13
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 3,
+                "onlineCount": 1,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 3,
+              "proxyTotal": 7,
+              "healthScore": 33
+            },
+            {
+              "cluster": {
+                "id": "c-east",
+                "name": "华东分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "生产核心",
+                "color": "#62a8ff",
+                "tags": [
+                  "核心",
+                  "华东"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 3,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T01:00:00.000Z"
+              },
+              "rateIn": 123.5,
+              "rateOut": 456.25,
+              "proxyOnline": 13,
+              "proxyTotal": 17,
+              "healthScore": 83
+            },
+            {
+              "cluster": {
+                "id": "c-north",
+                "name": "华北分组",
+                "code": "",
+                "environment": "staging",
+                "region": "",
+                "description": "",
+                "color": "#ffb454",
+                "tags": [
+                  "门店"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 0,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T02:00:00.000Z"
+              },
+              "rateIn": 44.4,
+              "rateOut": 55.5,
+              "proxyOnline": 0,
+              "proxyTotal": 6,
+              "healthScore": 25
+            }
+          ],
+          "alerts": [
+            {
+              "id": "al-extra-1",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 1",
+              "message": "detail of al-extra-1",
+              "status": "active",
+              "createdAt": "2026-12-23T04:06:40.000Z",
+              "updatedAt": "2026-12-23T04:25:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-3",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 3",
+              "message": "detail of al-extra-3",
+              "status": "active",
+              "createdAt": "2026-12-23T04:08:40.000Z",
+              "updatedAt": "2026-12-23T04:23:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-5",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 5",
+              "message": "detail of al-extra-5",
+              "status": "active",
+              "createdAt": "2026-12-23T04:10:40.000Z",
+              "updatedAt": "2026-12-23T04:21:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-7",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 7",
+              "message": "detail of al-extra-7",
+              "status": "active",
+              "createdAt": "2026-12-23T04:12:40.000Z",
+              "updatedAt": "2026-12-23T04:19:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-3",
+              "nodeId": "n-srv-2",
+              "nodeName": "frps-north-1",
+              "severity": "critical",
+              "title": "crit srv2 newer",
+              "message": "detail of al-3",
+              "status": "active",
+              "createdAt": "2026-12-22T20:26:40.000Z",
+              "updatedAt": "2026-12-23T04:16:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-2",
+              "nodeId": "n-cli-1",
+              "nodeName": "frpc-a",
+              "severity": "critical",
+              "title": "crit cli1",
+              "message": "detail of al-2",
+              "status": "active",
+              "createdAt": "2026-12-22T19:26:40.000Z",
+              "updatedAt": "2026-12-23T03:26:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-2",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 2",
+              "message": "detail of al-extra-2",
+              "status": "active",
+              "createdAt": "2026-12-23T04:07:40.000Z",
+              "updatedAt": "2026-12-23T04:24:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-4",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 4",
+              "message": "detail of al-extra-4",
+              "status": "active",
+              "createdAt": "2026-12-23T04:09:40.000Z",
+              "updatedAt": "2026-12-23T04:22:40.000Z",
+              "resolvedAt": null
+            }
+          ],
+          "recentJobs": [
+            {
+              "id": "job-8",
+              "name": "job 8",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 1,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T04:16:40.000Z",
+              "startedAt": "2026-12-23T04:16:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-7",
+              "name": "job 7",
+              "action": "restart",
+              "status": "running",
+              "total": 6,
+              "completed": 5,
+              "succeeded": 4,
+              "failed": 1,
+              "skipped": 0,
+              "running": 1,
+              "progress": 83,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": true
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:56:40.000Z",
+              "startedAt": "2026-12-23T03:56:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-6",
+              "name": "job 6",
+              "action": "restart",
+              "status": "queued",
+              "total": 8,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 13,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:26:40.000Z",
+              "startedAt": "2026-12-23T03:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-5",
+              "name": "job 5",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 2,
+              "completed": 2,
+              "succeeded": 1,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T02:26:40.000Z",
+              "startedAt": "2026-12-23T02:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-4",
+              "name": "job 4 tie",
+              "action": "restart",
+              "status": "failed",
+              "total": 5,
+              "completed": 3,
+              "succeeded": 2,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 60,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-3",
+              "name": "job 3",
+              "action": "restart",
+              "status": "queued",
+              "total": 3,
+              "completed": 0,
+              "succeeded": 0,
+              "failed": 0,
+              "skipped": 0,
+              "running": 0,
+              "progress": 0,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            }
+          ],
+          "protocolDistribution": {
+            "tcp": 5,
+            "udp": 1,
+            "http": 1,
+            "https": 1,
+            "stcp": 1,
+            "sudp": 1,
+            "xtcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 3,
+            "0.61.0": 2,
+            "未知": 2,
+            "0.60.1": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-22T08:12:00.000Z",
+              "trafficIn": 200,
+              "trafficOut": 200,
+              "rateIn": 20,
+              "rateOut": 20,
+              "curConns": 2,
+              "clientCount": 2,
+              "proxyOnline": 2,
+              "proxyTotal": 2
+            },
+            {
+              "ts": "2026-12-22T18:06:00.000Z",
+              "trafficIn": 999,
+              "trafficOut": 999,
+              "rateIn": 999,
+              "rateOut": 999,
+              "curConns": 99,
+              "clientCount": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0
+            },
+            {
+              "ts": "2026-12-22T23:03:00.000Z",
+              "trafficIn": 300,
+              "trafficOut": 300,
+              "rateIn": 30,
+              "rateOut": 30,
+              "curConns": 3,
+              "clientCount": 3,
+              "proxyOnline": 3,
+              "proxyTotal": 3
+            },
+            {
+              "ts": "2026-12-23T02:54:00.000Z",
+              "trafficIn": 900,
+              "trafficOut": 900,
+              "rateIn": 90,
+              "rateOut": 90,
+              "curConns": 9,
+              "clientCount": 9,
+              "proxyOnline": 9,
+              "proxyTotal": 9
+            },
+            {
+              "ts": "2026-12-23T03:27:00.000Z",
+              "trafficIn": 700,
+              "trafficOut": 800,
+              "rateIn": 78,
+              "rateOut": 89,
+              "curConns": 7,
+              "clientCount": 7,
+              "proxyOnline": 7,
+              "proxyTotal": 7
+            },
+            {
+              "ts": "2026-12-23T04:00:00.000Z",
+              "trafficIn": 483.3333333333333,
+              "trafficOut": 926.6666666666666,
+              "rateIn": 185,
+              "rateOut": 295,
+              "curConns": 15,
+              "clientCount": 4,
+              "proxyOnline": 8,
+              "proxyTotal": 10
+            }
+          ]
+        },
+        "hours_0_5": {
+          "kpis": {
+            "totalNodes": 8,
+            "onlineNodes": 3,
+            "offlineNodes": 2,
+            "degradedNodes": 2,
+            "frpsCount": 3,
+            "frpcCount": 5,
+            "onlineProxies": 16,
+            "totalProxies": 30,
+            "onlineClients": 9,
+            "totalClients": 12,
+            "activeConns": 150,
+            "rateIn": 167.9,
+            "rateOut": 511.75,
+            "totalTrafficIn": 14000,
+            "totalTrafficOut": 28000,
+            "activeJobs": 4,
+            "activeAlerts": 13
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 3,
+                "onlineCount": 1,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 3,
+              "proxyTotal": 7,
+              "healthScore": 33
+            },
+            {
+              "cluster": {
+                "id": "c-east",
+                "name": "华东分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "生产核心",
+                "color": "#62a8ff",
+                "tags": [
+                  "核心",
+                  "华东"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 3,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T01:00:00.000Z"
+              },
+              "rateIn": 123.5,
+              "rateOut": 456.25,
+              "proxyOnline": 13,
+              "proxyTotal": 17,
+              "healthScore": 83
+            },
+            {
+              "cluster": {
+                "id": "c-north",
+                "name": "华北分组",
+                "code": "",
+                "environment": "staging",
+                "region": "",
+                "description": "",
+                "color": "#ffb454",
+                "tags": [
+                  "门店"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 0,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T02:00:00.000Z"
+              },
+              "rateIn": 44.4,
+              "rateOut": 55.5,
+              "proxyOnline": 0,
+              "proxyTotal": 6,
+              "healthScore": 25
+            }
+          ],
+          "alerts": [
+            {
+              "id": "al-extra-1",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 1",
+              "message": "detail of al-extra-1",
+              "status": "active",
+              "createdAt": "2026-12-23T04:06:40.000Z",
+              "updatedAt": "2026-12-23T04:25:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-3",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 3",
+              "message": "detail of al-extra-3",
+              "status": "active",
+              "createdAt": "2026-12-23T04:08:40.000Z",
+              "updatedAt": "2026-12-23T04:23:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-5",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 5",
+              "message": "detail of al-extra-5",
+              "status": "active",
+              "createdAt": "2026-12-23T04:10:40.000Z",
+              "updatedAt": "2026-12-23T04:21:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-7",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 7",
+              "message": "detail of al-extra-7",
+              "status": "active",
+              "createdAt": "2026-12-23T04:12:40.000Z",
+              "updatedAt": "2026-12-23T04:19:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-3",
+              "nodeId": "n-srv-2",
+              "nodeName": "frps-north-1",
+              "severity": "critical",
+              "title": "crit srv2 newer",
+              "message": "detail of al-3",
+              "status": "active",
+              "createdAt": "2026-12-22T20:26:40.000Z",
+              "updatedAt": "2026-12-23T04:16:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-2",
+              "nodeId": "n-cli-1",
+              "nodeName": "frpc-a",
+              "severity": "critical",
+              "title": "crit cli1",
+              "message": "detail of al-2",
+              "status": "active",
+              "createdAt": "2026-12-22T19:26:40.000Z",
+              "updatedAt": "2026-12-23T03:26:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-2",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 2",
+              "message": "detail of al-extra-2",
+              "status": "active",
+              "createdAt": "2026-12-23T04:07:40.000Z",
+              "updatedAt": "2026-12-23T04:24:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-4",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 4",
+              "message": "detail of al-extra-4",
+              "status": "active",
+              "createdAt": "2026-12-23T04:09:40.000Z",
+              "updatedAt": "2026-12-23T04:22:40.000Z",
+              "resolvedAt": null
+            }
+          ],
+          "recentJobs": [
+            {
+              "id": "job-8",
+              "name": "job 8",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 1,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T04:16:40.000Z",
+              "startedAt": "2026-12-23T04:16:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-7",
+              "name": "job 7",
+              "action": "restart",
+              "status": "running",
+              "total": 6,
+              "completed": 5,
+              "succeeded": 4,
+              "failed": 1,
+              "skipped": 0,
+              "running": 1,
+              "progress": 83,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": true
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:56:40.000Z",
+              "startedAt": "2026-12-23T03:56:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-6",
+              "name": "job 6",
+              "action": "restart",
+              "status": "queued",
+              "total": 8,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 13,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:26:40.000Z",
+              "startedAt": "2026-12-23T03:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-5",
+              "name": "job 5",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 2,
+              "completed": 2,
+              "succeeded": 1,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T02:26:40.000Z",
+              "startedAt": "2026-12-23T02:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-4",
+              "name": "job 4 tie",
+              "action": "restart",
+              "status": "failed",
+              "total": 5,
+              "completed": 3,
+              "succeeded": 2,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 60,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-3",
+              "name": "job 3",
+              "action": "restart",
+              "status": "queued",
+              "total": 3,
+              "completed": 0,
+              "succeeded": 0,
+              "failed": 0,
+              "skipped": 0,
+              "running": 0,
+              "progress": 0,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            }
+          ],
+          "protocolDistribution": {
+            "tcp": 5,
+            "udp": 1,
+            "http": 1,
+            "https": 1,
+            "stcp": 1,
+            "sudp": 1,
+            "xtcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 3,
+            "0.61.0": 2,
+            "未知": 2,
+            "0.60.1": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-23T04:20:00.000Z",
+              "trafficIn": 200,
+              "trafficOut": 360,
+              "rateIn": 202,
+              "rateOut": 312,
+              "curConns": 16,
+              "clientCount": 5,
+              "proxyOnline": 9,
+              "proxyTotal": 11
+            },
+            {
+              "ts": "2026-12-23T04:21:00.000Z",
+              "trafficIn": 1000,
+              "trafficOut": 2000,
+              "rateIn": 100,
+              "rateOut": 200,
+              "curConns": 10,
+              "clientCount": 2,
+              "proxyOnline": 5,
+              "proxyTotal": 6
+            }
+          ]
+        },
+        "hours_12_5": {
+          "kpis": {
+            "totalNodes": 8,
+            "onlineNodes": 3,
+            "offlineNodes": 2,
+            "degradedNodes": 2,
+            "frpsCount": 3,
+            "frpcCount": 5,
+            "onlineProxies": 16,
+            "totalProxies": 30,
+            "onlineClients": 9,
+            "totalClients": 12,
+            "activeConns": 150,
+            "rateIn": 167.9,
+            "rateOut": 511.75,
+            "totalTrafficIn": 14000,
+            "totalTrafficOut": 28000,
+            "activeJobs": 4,
+            "activeAlerts": 13
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 3,
+                "onlineCount": 1,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 3,
+              "proxyTotal": 7,
+              "healthScore": 33
+            },
+            {
+              "cluster": {
+                "id": "c-east",
+                "name": "华东分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "生产核心",
+                "color": "#62a8ff",
+                "tags": [
+                  "核心",
+                  "华东"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 3,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T01:00:00.000Z"
+              },
+              "rateIn": 123.5,
+              "rateOut": 456.25,
+              "proxyOnline": 13,
+              "proxyTotal": 17,
+              "healthScore": 83
+            },
+            {
+              "cluster": {
+                "id": "c-north",
+                "name": "华北分组",
+                "code": "",
+                "environment": "staging",
+                "region": "",
+                "description": "",
+                "color": "#ffb454",
+                "tags": [
+                  "门店"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 0,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T02:00:00.000Z"
+              },
+              "rateIn": 44.4,
+              "rateOut": 55.5,
+              "proxyOnline": 0,
+              "proxyTotal": 6,
+              "healthScore": 25
+            }
+          ],
+          "alerts": [
+            {
+              "id": "al-extra-1",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 1",
+              "message": "detail of al-extra-1",
+              "status": "active",
+              "createdAt": "2026-12-23T04:06:40.000Z",
+              "updatedAt": "2026-12-23T04:25:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-3",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 3",
+              "message": "detail of al-extra-3",
+              "status": "active",
+              "createdAt": "2026-12-23T04:08:40.000Z",
+              "updatedAt": "2026-12-23T04:23:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-5",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 5",
+              "message": "detail of al-extra-5",
+              "status": "active",
+              "createdAt": "2026-12-23T04:10:40.000Z",
+              "updatedAt": "2026-12-23T04:21:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-7",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 7",
+              "message": "detail of al-extra-7",
+              "status": "active",
+              "createdAt": "2026-12-23T04:12:40.000Z",
+              "updatedAt": "2026-12-23T04:19:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-3",
+              "nodeId": "n-srv-2",
+              "nodeName": "frps-north-1",
+              "severity": "critical",
+              "title": "crit srv2 newer",
+              "message": "detail of al-3",
+              "status": "active",
+              "createdAt": "2026-12-22T20:26:40.000Z",
+              "updatedAt": "2026-12-23T04:16:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-2",
+              "nodeId": "n-cli-1",
+              "nodeName": "frpc-a",
+              "severity": "critical",
+              "title": "crit cli1",
+              "message": "detail of al-2",
+              "status": "active",
+              "createdAt": "2026-12-22T19:26:40.000Z",
+              "updatedAt": "2026-12-23T03:26:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-2",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 2",
+              "message": "detail of al-extra-2",
+              "status": "active",
+              "createdAt": "2026-12-23T04:07:40.000Z",
+              "updatedAt": "2026-12-23T04:24:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-4",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 4",
+              "message": "detail of al-extra-4",
+              "status": "active",
+              "createdAt": "2026-12-23T04:09:40.000Z",
+              "updatedAt": "2026-12-23T04:22:40.000Z",
+              "resolvedAt": null
+            }
+          ],
+          "recentJobs": [
+            {
+              "id": "job-8",
+              "name": "job 8",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 1,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T04:16:40.000Z",
+              "startedAt": "2026-12-23T04:16:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-7",
+              "name": "job 7",
+              "action": "restart",
+              "status": "running",
+              "total": 6,
+              "completed": 5,
+              "succeeded": 4,
+              "failed": 1,
+              "skipped": 0,
+              "running": 1,
+              "progress": 83,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": true
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:56:40.000Z",
+              "startedAt": "2026-12-23T03:56:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-6",
+              "name": "job 6",
+              "action": "restart",
+              "status": "queued",
+              "total": 8,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 13,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:26:40.000Z",
+              "startedAt": "2026-12-23T03:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-5",
+              "name": "job 5",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 2,
+              "completed": 2,
+              "succeeded": 1,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T02:26:40.000Z",
+              "startedAt": "2026-12-23T02:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-4",
+              "name": "job 4 tie",
+              "action": "restart",
+              "status": "failed",
+              "total": 5,
+              "completed": 3,
+              "succeeded": 2,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 60,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-3",
+              "name": "job 3",
+              "action": "restart",
+              "status": "queued",
+              "total": 3,
+              "completed": 0,
+              "succeeded": 0,
+              "failed": 0,
+              "skipped": 0,
+              "running": 0,
+              "progress": 0,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            }
+          ],
+          "protocolDistribution": {
+            "tcp": 5,
+            "udp": 1,
+            "http": 1,
+            "https": 1,
+            "stcp": 1,
+            "sudp": 1,
+            "xtcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 3,
+            "0.61.0": 2,
+            "未知": 2,
+            "0.60.1": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-22T18:18:00.000Z",
+              "trafficIn": 999,
+              "trafficOut": 999,
+              "rateIn": 999,
+              "rateOut": 999,
+              "curConns": 99,
+              "clientCount": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0
+            },
+            {
+              "ts": "2026-12-22T23:24:00.000Z",
+              "trafficIn": 300,
+              "trafficOut": 300,
+              "rateIn": 30,
+              "rateOut": 30,
+              "curConns": 3,
+              "clientCount": 3,
+              "proxyOnline": 3,
+              "proxyTotal": 3
+            },
+            {
+              "ts": "2026-12-23T02:42:00.000Z",
+              "trafficIn": 900,
+              "trafficOut": 900,
+              "rateIn": 90,
+              "rateOut": 90,
+              "curConns": 9,
+              "clientCount": 9,
+              "proxyOnline": 9,
+              "proxyTotal": 9
+            },
+            {
+              "ts": "2026-12-23T03:36:00.000Z",
+              "trafficIn": 700,
+              "trafficOut": 800,
+              "rateIn": 78,
+              "rateOut": 89,
+              "curConns": 7,
+              "clientCount": 7,
+              "proxyOnline": 7,
+              "proxyTotal": 7
+            },
+            {
+              "ts": "2026-12-23T04:12:00.000Z",
+              "trafficIn": 483.3333333333333,
+              "trafficOut": 926.6666666666666,
+              "rateIn": 185,
+              "rateOut": 295,
+              "curConns": 15,
+              "clientCount": 4,
+              "proxyOnline": 8,
+              "proxyTotal": 10
+            }
+          ]
+        },
+        "hours_neg": {
+          "kpis": {
+            "totalNodes": 8,
+            "onlineNodes": 3,
+            "offlineNodes": 2,
+            "degradedNodes": 2,
+            "frpsCount": 3,
+            "frpcCount": 5,
+            "onlineProxies": 16,
+            "totalProxies": 30,
+            "onlineClients": 9,
+            "totalClients": 12,
+            "activeConns": 150,
+            "rateIn": 167.9,
+            "rateOut": 511.75,
+            "totalTrafficIn": 14000,
+            "totalTrafficOut": 28000,
+            "activeJobs": 4,
+            "activeAlerts": 13
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 3,
+                "onlineCount": 1,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 3,
+              "proxyTotal": 7,
+              "healthScore": 33
+            },
+            {
+              "cluster": {
+                "id": "c-east",
+                "name": "华东分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "生产核心",
+                "color": "#62a8ff",
+                "tags": [
+                  "核心",
+                  "华东"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 3,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T01:00:00.000Z"
+              },
+              "rateIn": 123.5,
+              "rateOut": 456.25,
+              "proxyOnline": 13,
+              "proxyTotal": 17,
+              "healthScore": 83
+            },
+            {
+              "cluster": {
+                "id": "c-north",
+                "name": "华北分组",
+                "code": "",
+                "environment": "staging",
+                "region": "",
+                "description": "",
+                "color": "#ffb454",
+                "tags": [
+                  "门店"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 0,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T02:00:00.000Z"
+              },
+              "rateIn": 44.4,
+              "rateOut": 55.5,
+              "proxyOnline": 0,
+              "proxyTotal": 6,
+              "healthScore": 25
+            }
+          ],
+          "alerts": [
+            {
+              "id": "al-extra-1",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 1",
+              "message": "detail of al-extra-1",
+              "status": "active",
+              "createdAt": "2026-12-23T04:06:40.000Z",
+              "updatedAt": "2026-12-23T04:25:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-3",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 3",
+              "message": "detail of al-extra-3",
+              "status": "active",
+              "createdAt": "2026-12-23T04:08:40.000Z",
+              "updatedAt": "2026-12-23T04:23:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-5",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 5",
+              "message": "detail of al-extra-5",
+              "status": "active",
+              "createdAt": "2026-12-23T04:10:40.000Z",
+              "updatedAt": "2026-12-23T04:21:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-7",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 7",
+              "message": "detail of al-extra-7",
+              "status": "active",
+              "createdAt": "2026-12-23T04:12:40.000Z",
+              "updatedAt": "2026-12-23T04:19:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-3",
+              "nodeId": "n-srv-2",
+              "nodeName": "frps-north-1",
+              "severity": "critical",
+              "title": "crit srv2 newer",
+              "message": "detail of al-3",
+              "status": "active",
+              "createdAt": "2026-12-22T20:26:40.000Z",
+              "updatedAt": "2026-12-23T04:16:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-2",
+              "nodeId": "n-cli-1",
+              "nodeName": "frpc-a",
+              "severity": "critical",
+              "title": "crit cli1",
+              "message": "detail of al-2",
+              "status": "active",
+              "createdAt": "2026-12-22T19:26:40.000Z",
+              "updatedAt": "2026-12-23T03:26:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-2",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 2",
+              "message": "detail of al-extra-2",
+              "status": "active",
+              "createdAt": "2026-12-23T04:07:40.000Z",
+              "updatedAt": "2026-12-23T04:24:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-4",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 4",
+              "message": "detail of al-extra-4",
+              "status": "active",
+              "createdAt": "2026-12-23T04:09:40.000Z",
+              "updatedAt": "2026-12-23T04:22:40.000Z",
+              "resolvedAt": null
+            }
+          ],
+          "recentJobs": [
+            {
+              "id": "job-8",
+              "name": "job 8",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 1,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T04:16:40.000Z",
+              "startedAt": "2026-12-23T04:16:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-7",
+              "name": "job 7",
+              "action": "restart",
+              "status": "running",
+              "total": 6,
+              "completed": 5,
+              "succeeded": 4,
+              "failed": 1,
+              "skipped": 0,
+              "running": 1,
+              "progress": 83,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": true
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:56:40.000Z",
+              "startedAt": "2026-12-23T03:56:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-6",
+              "name": "job 6",
+              "action": "restart",
+              "status": "queued",
+              "total": 8,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 13,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:26:40.000Z",
+              "startedAt": "2026-12-23T03:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-5",
+              "name": "job 5",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 2,
+              "completed": 2,
+              "succeeded": 1,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T02:26:40.000Z",
+              "startedAt": "2026-12-23T02:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-4",
+              "name": "job 4 tie",
+              "action": "restart",
+              "status": "failed",
+              "total": 5,
+              "completed": 3,
+              "succeeded": 2,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 60,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-3",
+              "name": "job 3",
+              "action": "restart",
+              "status": "queued",
+              "total": 3,
+              "completed": 0,
+              "succeeded": 0,
+              "failed": 0,
+              "skipped": 0,
+              "running": 0,
+              "progress": 0,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            }
+          ],
+          "protocolDistribution": {
+            "tcp": 5,
+            "udp": 1,
+            "http": 1,
+            "https": 1,
+            "stcp": 1,
+            "sudp": 1,
+            "xtcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 3,
+            "0.61.0": 2,
+            "未知": 2,
+            "0.60.1": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-23T04:20:00.000Z",
+              "trafficIn": 200,
+              "trafficOut": 360,
+              "rateIn": 202,
+              "rateOut": 312,
+              "curConns": 16,
+              "clientCount": 5,
+              "proxyOnline": 9,
+              "proxyTotal": 11
+            },
+            {
+              "ts": "2026-12-23T04:21:00.000Z",
+              "trafficIn": 1000,
+              "trafficOut": 2000,
+              "rateIn": 100,
+              "rateOut": 200,
+              "curConns": 10,
+              "clientCount": 2,
+              "proxyOnline": 5,
+              "proxyTotal": 6
+            }
+          ]
+        },
+        "hours_999": {
+          "kpis": {
+            "totalNodes": 8,
+            "onlineNodes": 3,
+            "offlineNodes": 2,
+            "degradedNodes": 2,
+            "frpsCount": 3,
+            "frpcCount": 5,
+            "onlineProxies": 16,
+            "totalProxies": 30,
+            "onlineClients": 9,
+            "totalClients": 12,
+            "activeConns": 150,
+            "rateIn": 167.9,
+            "rateOut": 511.75,
+            "totalTrafficIn": 14000,
+            "totalTrafficOut": 28000,
+            "activeJobs": 4,
+            "activeAlerts": 13
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 3,
+                "onlineCount": 1,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 3,
+              "proxyTotal": 7,
+              "healthScore": 33
+            },
+            {
+              "cluster": {
+                "id": "c-east",
+                "name": "华东分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "生产核心",
+                "color": "#62a8ff",
+                "tags": [
+                  "核心",
+                  "华东"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 3,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T01:00:00.000Z"
+              },
+              "rateIn": 123.5,
+              "rateOut": 456.25,
+              "proxyOnline": 13,
+              "proxyTotal": 17,
+              "healthScore": 83
+            },
+            {
+              "cluster": {
+                "id": "c-north",
+                "name": "华北分组",
+                "code": "",
+                "environment": "staging",
+                "region": "",
+                "description": "",
+                "color": "#ffb454",
+                "tags": [
+                  "门店"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 0,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T02:00:00.000Z"
+              },
+              "rateIn": 44.4,
+              "rateOut": 55.5,
+              "proxyOnline": 0,
+              "proxyTotal": 6,
+              "healthScore": 25
+            }
+          ],
+          "alerts": [
+            {
+              "id": "al-extra-1",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 1",
+              "message": "detail of al-extra-1",
+              "status": "active",
+              "createdAt": "2026-12-23T04:06:40.000Z",
+              "updatedAt": "2026-12-23T04:25:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-3",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 3",
+              "message": "detail of al-extra-3",
+              "status": "active",
+              "createdAt": "2026-12-23T04:08:40.000Z",
+              "updatedAt": "2026-12-23T04:23:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-5",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 5",
+              "message": "detail of al-extra-5",
+              "status": "active",
+              "createdAt": "2026-12-23T04:10:40.000Z",
+              "updatedAt": "2026-12-23T04:21:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-7",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 7",
+              "message": "detail of al-extra-7",
+              "status": "active",
+              "createdAt": "2026-12-23T04:12:40.000Z",
+              "updatedAt": "2026-12-23T04:19:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-3",
+              "nodeId": "n-srv-2",
+              "nodeName": "frps-north-1",
+              "severity": "critical",
+              "title": "crit srv2 newer",
+              "message": "detail of al-3",
+              "status": "active",
+              "createdAt": "2026-12-22T20:26:40.000Z",
+              "updatedAt": "2026-12-23T04:16:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-2",
+              "nodeId": "n-cli-1",
+              "nodeName": "frpc-a",
+              "severity": "critical",
+              "title": "crit cli1",
+              "message": "detail of al-2",
+              "status": "active",
+              "createdAt": "2026-12-22T19:26:40.000Z",
+              "updatedAt": "2026-12-23T03:26:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-2",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 2",
+              "message": "detail of al-extra-2",
+              "status": "active",
+              "createdAt": "2026-12-23T04:07:40.000Z",
+              "updatedAt": "2026-12-23T04:24:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-4",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 4",
+              "message": "detail of al-extra-4",
+              "status": "active",
+              "createdAt": "2026-12-23T04:09:40.000Z",
+              "updatedAt": "2026-12-23T04:22:40.000Z",
+              "resolvedAt": null
+            }
+          ],
+          "recentJobs": [
+            {
+              "id": "job-8",
+              "name": "job 8",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 1,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T04:16:40.000Z",
+              "startedAt": "2026-12-23T04:16:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-7",
+              "name": "job 7",
+              "action": "restart",
+              "status": "running",
+              "total": 6,
+              "completed": 5,
+              "succeeded": 4,
+              "failed": 1,
+              "skipped": 0,
+              "running": 1,
+              "progress": 83,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": true
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:56:40.000Z",
+              "startedAt": "2026-12-23T03:56:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-6",
+              "name": "job 6",
+              "action": "restart",
+              "status": "queued",
+              "total": 8,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 13,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:26:40.000Z",
+              "startedAt": "2026-12-23T03:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-5",
+              "name": "job 5",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 2,
+              "completed": 2,
+              "succeeded": 1,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T02:26:40.000Z",
+              "startedAt": "2026-12-23T02:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-4",
+              "name": "job 4 tie",
+              "action": "restart",
+              "status": "failed",
+              "total": 5,
+              "completed": 3,
+              "succeeded": 2,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 60,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-3",
+              "name": "job 3",
+              "action": "restart",
+              "status": "queued",
+              "total": 3,
+              "completed": 0,
+              "succeeded": 0,
+              "failed": 0,
+              "skipped": 0,
+              "running": 0,
+              "progress": 0,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            }
+          ],
+          "protocolDistribution": {
+            "tcp": 5,
+            "udp": 1,
+            "http": 1,
+            "https": 1,
+            "stcp": 1,
+            "sudp": 1,
+            "xtcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 3,
+            "0.61.0": 2,
+            "未知": 2,
+            "0.60.1": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-22T06:00:00.000Z",
+              "trafficIn": 200,
+              "trafficOut": 200,
+              "rateIn": 20,
+              "rateOut": 20,
+              "curConns": 2,
+              "clientCount": 2,
+              "proxyOnline": 2,
+              "proxyTotal": 2
+            },
+            {
+              "ts": "2026-12-22T17:30:00.000Z",
+              "trafficIn": 999,
+              "trafficOut": 999,
+              "rateIn": 999,
+              "rateOut": 999,
+              "curConns": 99,
+              "clientCount": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0
+            },
+            {
+              "ts": "2026-12-22T21:20:00.000Z",
+              "trafficIn": 300,
+              "trafficOut": 300,
+              "rateIn": 30,
+              "rateOut": 30,
+              "curConns": 3,
+              "clientCount": 3,
+              "proxyOnline": 3,
+              "proxyTotal": 3
+            },
+            {
+              "ts": "2026-12-23T01:10:00.000Z",
+              "trafficIn": 630,
+              "trafficOut": 920,
+              "rateIn": 165,
+              "rateOut": 237,
+              "curConns": 14,
+              "clientCount": 6,
+              "proxyOnline": 9,
+              "proxyTotal": 10
+            }
+          ]
+        },
+        "no_query": {
+          "kpis": {
+            "totalNodes": 8,
+            "onlineNodes": 3,
+            "offlineNodes": 2,
+            "degradedNodes": 2,
+            "frpsCount": 3,
+            "frpcCount": 5,
+            "onlineProxies": 16,
+            "totalProxies": 30,
+            "onlineClients": 9,
+            "totalClients": 12,
+            "activeConns": 150,
+            "rateIn": 167.9,
+            "rateOut": 511.75,
+            "totalTrafficIn": 14000,
+            "totalTrafficOut": 28000,
+            "activeJobs": 4,
+            "activeAlerts": 13
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 3,
+                "onlineCount": 1,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 3,
+              "proxyTotal": 7,
+              "healthScore": 33
+            },
+            {
+              "cluster": {
+                "id": "c-east",
+                "name": "华东分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "生产核心",
+                "color": "#62a8ff",
+                "tags": [
+                  "核心",
+                  "华东"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 3,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T01:00:00.000Z"
+              },
+              "rateIn": 123.5,
+              "rateOut": 456.25,
+              "proxyOnline": 13,
+              "proxyTotal": 17,
+              "healthScore": 83
+            },
+            {
+              "cluster": {
+                "id": "c-north",
+                "name": "华北分组",
+                "code": "",
+                "environment": "staging",
+                "region": "",
+                "description": "",
+                "color": "#ffb454",
+                "tags": [
+                  "门店"
+                ],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 0,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T02:00:00.000Z"
+              },
+              "rateIn": 44.4,
+              "rateOut": 55.5,
+              "proxyOnline": 0,
+              "proxyTotal": 6,
+              "healthScore": 25
+            }
+          ],
+          "alerts": [
+            {
+              "id": "al-extra-1",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 1",
+              "message": "detail of al-extra-1",
+              "status": "active",
+              "createdAt": "2026-12-23T04:06:40.000Z",
+              "updatedAt": "2026-12-23T04:25:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-3",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 3",
+              "message": "detail of al-extra-3",
+              "status": "active",
+              "createdAt": "2026-12-23T04:08:40.000Z",
+              "updatedAt": "2026-12-23T04:23:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-5",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 5",
+              "message": "detail of al-extra-5",
+              "status": "active",
+              "createdAt": "2026-12-23T04:10:40.000Z",
+              "updatedAt": "2026-12-23T04:21:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-7",
+              "nodeId": null,
+              "severity": "critical",
+              "title": "extra 7",
+              "message": "detail of al-extra-7",
+              "status": "active",
+              "createdAt": "2026-12-23T04:12:40.000Z",
+              "updatedAt": "2026-12-23T04:19:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-3",
+              "nodeId": "n-srv-2",
+              "nodeName": "frps-north-1",
+              "severity": "critical",
+              "title": "crit srv2 newer",
+              "message": "detail of al-3",
+              "status": "active",
+              "createdAt": "2026-12-22T20:26:40.000Z",
+              "updatedAt": "2026-12-23T04:16:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-2",
+              "nodeId": "n-cli-1",
+              "nodeName": "frpc-a",
+              "severity": "critical",
+              "title": "crit cli1",
+              "message": "detail of al-2",
+              "status": "active",
+              "createdAt": "2026-12-22T19:26:40.000Z",
+              "updatedAt": "2026-12-23T03:26:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-2",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 2",
+              "message": "detail of al-extra-2",
+              "status": "active",
+              "createdAt": "2026-12-23T04:07:40.000Z",
+              "updatedAt": "2026-12-23T04:24:40.000Z",
+              "resolvedAt": null
+            },
+            {
+              "id": "al-extra-4",
+              "nodeId": null,
+              "severity": "warning",
+              "title": "extra 4",
+              "message": "detail of al-extra-4",
+              "status": "active",
+              "createdAt": "2026-12-23T04:09:40.000Z",
+              "updatedAt": "2026-12-23T04:22:40.000Z",
+              "resolvedAt": null
+            }
+          ],
+          "recentJobs": [
+            {
+              "id": "job-8",
+              "name": "job 8",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 1,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T04:16:40.000Z",
+              "startedAt": "2026-12-23T04:16:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-7",
+              "name": "job 7",
+              "action": "restart",
+              "status": "running",
+              "total": 6,
+              "completed": 5,
+              "succeeded": 4,
+              "failed": 1,
+              "skipped": 0,
+              "running": 1,
+              "progress": 83,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": true
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:56:40.000Z",
+              "startedAt": "2026-12-23T03:56:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-6",
+              "name": "job 6",
+              "action": "restart",
+              "status": "queued",
+              "total": 8,
+              "completed": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 13,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T03:26:40.000Z",
+              "startedAt": "2026-12-23T03:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-5",
+              "name": "job 5",
+              "action": "restart",
+              "status": "succeeded",
+              "total": 2,
+              "completed": 2,
+              "succeeded": 1,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 100,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T02:26:40.000Z",
+              "startedAt": "2026-12-23T02:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-4",
+              "name": "job 4 tie",
+              "action": "restart",
+              "status": "failed",
+              "total": 5,
+              "completed": 3,
+              "succeeded": 2,
+              "failed": 1,
+              "skipped": 0,
+              "running": 0,
+              "progress": 60,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            },
+            {
+              "id": "job-3",
+              "name": "job 3",
+              "action": "restart",
+              "status": "queued",
+              "total": 3,
+              "completed": 0,
+              "succeeded": 0,
+              "failed": 0,
+              "skipped": 0,
+              "running": 0,
+              "progress": 0,
+              "options": {
+                "concurrency": 5,
+                "stopOnError": false,
+                "timeoutMs": 15000,
+                "dryRun": false,
+                "retryCount": 0
+              },
+              "params": {
+                "targetIds": [
+                  "n-srv-1"
+                ],
+                "force": false
+              },
+              "createdBy": "admin",
+              "createdAt": "2026-12-23T01:26:40.000Z",
+              "startedAt": "2026-12-23T01:26:40.000Z",
+              "finishedAt": null,
+              "parentJobId": null
+            }
+          ],
+          "protocolDistribution": {
+            "tcp": 5,
+            "udp": 1,
+            "http": 1,
+            "https": 1,
+            "stcp": 1,
+            "sudp": 1,
+            "xtcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 3,
+            "0.61.0": 2,
+            "未知": 2,
+            "0.60.1": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-22T23:24:00.000Z",
+              "trafficIn": 300,
+              "trafficOut": 300,
+              "rateIn": 30,
+              "rateOut": 30,
+              "curConns": 3,
+              "clientCount": 3,
+              "proxyOnline": 3,
+              "proxyTotal": 3
+            },
+            {
+              "ts": "2026-12-23T02:51:00.000Z",
+              "trafficIn": 900,
+              "trafficOut": 900,
+              "rateIn": 90,
+              "rateOut": 90,
+              "curConns": 9,
+              "clientCount": 9,
+              "proxyOnline": 9,
+              "proxyTotal": 9
+            },
+            {
+              "ts": "2026-12-23T03:36:00.000Z",
+              "trafficIn": 700,
+              "trafficOut": 800,
+              "rateIn": 78,
+              "rateOut": 89,
+              "curConns": 7,
+              "clientCount": 7,
+              "proxyOnline": 7,
+              "proxyTotal": 7
+            },
+            {
+              "ts": "2026-12-23T04:12:00.000Z",
+              "trafficIn": 200,
+              "trafficOut": 360,
+              "rateIn": 202,
+              "rateOut": 312,
+              "curConns": 16,
+              "clientCount": 5,
+              "proxyOnline": 9,
+              "proxyTotal": 11
+            },
+            {
+              "ts": "2026-12-23T04:21:00.000Z",
+              "trafficIn": 1000,
+              "trafficOut": 2000,
+              "rateIn": 100,
+              "rateOut": 200,
+              "curConns": 10,
+              "clientCount": 2,
+              "proxyOnline": 5,
+              "proxyTotal": 6
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "metrics_fallback_and_frpc_only",
+      "sql": [
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('default-pool', '默认资源池', '', '', '', '未指定分组的节点统一归入默认资源池', '#35d6c1', '[]', 0, '2026-12-20T00:00:00.000Z');",
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('c-f', '纯客户端分组', '', '', '', '', '#35d6c1', '[]', 0, '2026-12-20T05:00:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('f-cli-1', 'c-f', 'frpc', 'only-frpc-1', 'http://10.20.0.1:7400', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:00:00.000Z', '2026-12-20T10:00:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('f-cli-2', 'c-f', 'frpc', 'only-frpc-2', 'http://10.20.0.2:7400', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:01:00.000Z', '2026-12-20T10:01:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('f-cli-3', 'default-pool', 'frpc', 'only-frpc-3', 'http://10.20.0.3:7400', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:02:00.000Z', '2026-12-20T10:02:00.000Z');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('f-cli-1', 'online', 12, '0.62.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":false}', '{\"curConns\":9,\"clientCount\":0,\"onlineClientCount\":0,\"proxyOnline\":5,\"proxyTotal\":8,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":12.5,\"rateOut\":30.5}', NULL, '[{\"type\":\"http\"},{\"type\":\"udp\"}]', '[]', '[]', '[]');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('f-cli-2', 'offline', 12, '0.62.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":true}', '{\"curConns\":0,\"clientCount\":0,\"onlineClientCount\":0,\"proxyOnline\":0,\"proxyTotal\":8,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":0,\"rateOut\":0}', NULL, '[{\"type\":\"tcp\"}]', '[]', '[]', '[]');",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('f-cli-1', '2026-12-23T04:23:00.000Z', 100, 200, 10, 20, 1, 0, 2, 3);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('f-cli-2', '2026-12-23T04:23:10.000Z', 300, 400, 30, 40, 3, 0, 4, 5);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('f-cli-3', '2026-12-23T03:16:00.000Z', 700, 800, 70, 80, 7, 0, 0, 0);"
+      ],
+      "queries": [
+        {
+          "label": "hours_1",
+          "query": "1"
+        },
+        {
+          "label": "hours_24",
+          "query": "24"
+        }
+      ],
+      "expected": {
+        "hours_1": {
+          "kpis": {
+            "totalNodes": 3,
+            "onlineNodes": 1,
+            "offlineNodes": 1,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 3,
+            "onlineProxies": 5,
+            "totalProxies": 16,
+            "onlineClients": 1,
+            "totalClients": 3,
+            "activeConns": 9,
+            "rateIn": 12.5,
+            "rateOut": 30.5,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 1,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 0
+            },
+            {
+              "cluster": {
+                "id": "c-f",
+                "name": "纯客户端分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 1,
+                "frpsCount": 0,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T05:00:00.000Z"
+              },
+              "rateIn": 12.5,
+              "rateOut": 30.5,
+              "proxyOnline": 5,
+              "proxyTotal": 16,
+              "healthScore": 50
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {
+            "http": 1,
+            "udp": 1,
+            "tcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 2,
+            "未知": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-23T04:22:00.000Z",
+              "trafficIn": 400,
+              "trafficOut": 600,
+              "rateIn": 40,
+              "rateOut": 60,
+              "curConns": 4,
+              "clientCount": 0,
+              "proxyOnline": 6,
+              "proxyTotal": 8
+            }
+          ]
+        },
+        "hours_24": {
+          "kpis": {
+            "totalNodes": 3,
+            "onlineNodes": 1,
+            "offlineNodes": 1,
+            "degradedNodes": 0,
+            "frpsCount": 0,
+            "frpcCount": 3,
+            "onlineProxies": 5,
+            "totalProxies": 16,
+            "onlineClients": 1,
+            "totalClients": 3,
+            "activeConns": 9,
+            "rateIn": 12.5,
+            "rateOut": 30.5,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 1,
+                "onlineCount": 0,
+                "frpsCount": 0,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 0,
+              "rateOut": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0,
+              "healthScore": 0
+            },
+            {
+              "cluster": {
+                "id": "c-f",
+                "name": "纯客户端分组",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": false,
+                "nodeCount": 2,
+                "onlineCount": 1,
+                "frpsCount": 0,
+                "frpcCount": 2,
+                "createdAt": "2026-12-20T05:00:00.000Z"
+              },
+              "rateIn": 12.5,
+              "rateOut": 30.5,
+              "proxyOnline": 5,
+              "proxyTotal": 16,
+              "healthScore": 50
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {
+            "http": 1,
+            "udp": 1,
+            "tcp": 1
+          },
+          "versionDistribution": {
+            "0.62.0": 2,
+            "未知": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-23T02:54:00.000Z",
+              "trafficIn": 700,
+              "trafficOut": 800,
+              "rateIn": 70,
+              "rateOut": 80,
+              "curConns": 7,
+              "clientCount": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0
+            },
+            {
+              "ts": "2026-12-23T04:00:00.000Z",
+              "trafficIn": 400,
+              "trafficOut": 600,
+              "rateIn": 40,
+              "rateOut": 60,
+              "curConns": 4,
+              "clientCount": 0,
+              "proxyOnline": 6,
+              "proxyTotal": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "frps_without_recent_samples_triggers_fallback",
+      "sql": [
+        "INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at) VALUES ('default-pool', '默认资源池', '', '', '', '未指定分组的节点统一归入默认资源池', '#35d6c1', '[]', 0, '2026-12-20T00:00:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('fb-srv-1', 'default-pool', 'frps', 'fb-srv-1', 'http://10.30.0.1:7500', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:00:00.000Z', '2026-12-20T10:00:00.000Z');",
+        "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, password_enc, tls_skip_verify, timeout_ms, server_addr, server_port, client_id, upstream_node_id, tags_json, is_demo, ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_password_enc, ssh_key_enc, config_path, service_name, use_sudo, created_at, updated_at) VALUES ('fb-cli-1', 'default-pool', 'frpc', 'fb-cli-1', 'http://10.30.0.2:7400', 'admin', '', 0, 6000, '', NULL, '', NULL, '[]', 0, 0, '', 22, '', 'password', '', '', '', '', 0, '2026-12-20T10:01:00.000Z', '2026-12-20T10:01:00.000Z');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('fb-srv-1', 'online', 12, '0.62.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":false}', '{\"curConns\":4,\"clientCount\":3,\"onlineClientCount\":2,\"proxyOnline\":1,\"proxyTotal\":2,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":1,\"rateOut\":2}', NULL, '[]', '[]', '[]', '[]');",
+        "INSERT INTO node_states (node_id, status, latency_ms, version, last_seen_at, checked_at, error, capabilities_json, summary_json, server_info_json, proxies_json, clients_json, store_proxies_json, visitors_json) VALUES ('fb-cli-1', 'online', 12, '0.61.0', '2026-12-23T04:24:40.000Z', '2026-12-23T04:25:40.000Z', '', '{\"api\":true,\"store\":false,\"ssh\":false,\"configRead\":true,\"configWrite\":false,\"restart\":false,\"clearOffline\":false}', '{\"curConns\":0,\"clientCount\":0,\"onlineClientCount\":0,\"proxyOnline\":2,\"proxyTotal\":4,\"trafficIn\":0,\"trafficOut\":0,\"todayTrafficIn\":0,\"todayTrafficOut\":0,\"rateIn\":5,\"rateOut\":6}', NULL, '[]', '[]', '[]', '[]');",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('fb-srv-1', '2026-12-23T01:26:00.000Z', 111, 222, 111, 222, 11, 0, 0, 0);",
+        "INSERT INTO metric_samples (node_id, ts, traffic_in, traffic_out, rate_in, rate_out, cur_conns, client_count, proxy_online, proxy_total) VALUES ('fb-cli-1', '2026-12-23T04:16:00.000Z', 55, 66, 55.5, 66.5, 5, 0, 1, 2);"
+      ],
+      "queries": [
+        {
+          "label": "hours_1",
+          "query": "1"
+        },
+        {
+          "label": "hours_6",
+          "query": "6"
+        }
+      ],
+      "expected": {
+        "hours_1": {
+          "kpis": {
+            "totalNodes": 2,
+            "onlineNodes": 2,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 1,
+            "frpcCount": 1,
+            "onlineProxies": 2,
+            "totalProxies": 4,
+            "onlineClients": 2,
+            "totalClients": 3,
+            "activeConns": 4,
+            "rateIn": 1,
+            "rateOut": 2,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 2,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 1,
+              "rateOut": 2,
+              "proxyOnline": 2,
+              "proxyTotal": 4,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {
+            "0.62.0": 1,
+            "0.61.0": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-23T04:16:00.000Z",
+              "trafficIn": 55,
+              "trafficOut": 66,
+              "rateIn": 56,
+              "rateOut": 67,
+              "curConns": 5,
+              "clientCount": 0,
+              "proxyOnline": 1,
+              "proxyTotal": 2
+            }
+          ]
+        },
+        "hours_6": {
+          "kpis": {
+            "totalNodes": 2,
+            "onlineNodes": 2,
+            "offlineNodes": 0,
+            "degradedNodes": 0,
+            "frpsCount": 1,
+            "frpcCount": 1,
+            "onlineProxies": 2,
+            "totalProxies": 4,
+            "onlineClients": 2,
+            "totalClients": 3,
+            "activeConns": 4,
+            "rateIn": 1,
+            "rateOut": 2,
+            "totalTrafficIn": 0,
+            "totalTrafficOut": 0,
+            "activeJobs": 0,
+            "activeAlerts": 0
+          },
+          "clusters": [
+            {
+              "cluster": {
+                "id": "default-pool",
+                "name": "默认资源池",
+                "code": "",
+                "environment": "",
+                "region": "",
+                "description": "未指定分组的节点统一归入默认资源池",
+                "color": "#35d6c1",
+                "tags": [],
+                "isDemo": false,
+                "isDefault": true,
+                "nodeCount": 2,
+                "onlineCount": 2,
+                "frpsCount": 1,
+                "frpcCount": 1,
+                "createdAt": "2026-12-20T00:00:00.000Z"
+              },
+              "rateIn": 1,
+              "rateOut": 2,
+              "proxyOnline": 2,
+              "proxyTotal": 4,
+              "healthScore": 100
+            }
+          ],
+          "alerts": [],
+          "recentJobs": [],
+          "protocolDistribution": {},
+          "versionDistribution": {
+            "0.62.0": 1,
+            "0.61.0": 1
+          },
+          "chart": [
+            {
+              "ts": "2026-12-23T01:21:00.000Z",
+              "trafficIn": 111,
+              "trafficOut": 222,
+              "rateIn": 111,
+              "rateOut": 222,
+              "curConns": 11,
+              "clientCount": 0,
+              "proxyOnline": 0,
+              "proxyTotal": 0
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

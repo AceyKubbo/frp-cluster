@@ -1,0 +1,2494 @@
+{
+  "batchActions": [
+    {
+      "action": "node.check",
+      "label": "连通巡检",
+      "group": "巡检与同步",
+      "description": "立即请求每台目标的原生管理 API 或演示端点，验证 Basic Auth 并采集最新状态、延迟与隧道指标。",
+      "kinds": [
+        "frps",
+        "frpc"
+      ],
+      "risk": "low",
+      "defaultParams": {}
+    },
+    {
+      "action": "node.sync",
+      "label": "状态与拓扑同步",
+      "group": "巡检与同步",
+      "description": "批量重新采集节点代理、客户端列表与 Store 状态，并刷新缓存和网络拓扑图。",
+      "kinds": [
+        "frps",
+        "frpc"
+      ],
+      "risk": "low",
+      "defaultParams": {}
+    },
+    {
+      "action": "frpc.reload",
+      "label": "热加载 frpc 配置",
+      "group": "frpc 运维",
+      "description": "调用 frpc Admin API GET /api/reload，在不重启进程的前提下重载配置文件中的代理。",
+      "kinds": [
+        "frpc"
+      ],
+      "risk": "medium",
+      "defaultParams": {
+        "strictConfig": false
+      }
+    },
+    {
+      "action": "frpc.stop",
+      "label": "优雅停止 frpc",
+      "group": "frpc 运维",
+      "description": "调用 POST /api/stop 优雅关闭目标 frpc 进程（主动断开管理连接属于正常现象）。执行后节点会离线，请谨慎操作。",
+      "kinds": [
+        "frpc"
+      ],
+      "risk": "high",
+      "defaultParams": {}
+    },
+    {
+      "action": "proxy.create",
+      "label": "批量下发 Store 代理",
+      "group": "代理编排",
+      "description": "通过 Store API 批量创建动态代理，无需重启 frpc。支持名称占位符与端口按目标顺序递增，或编写 JSON 模板。",
+      "kinds": [
+        "frpc"
+      ],
+      "risk": "medium",
+      "defaultParams": {
+        "mode": "form",
+        "nameTemplate": "{{nodeName}}-svc-{{index}}",
+        "type": "tcp",
+        "localIP": "127.0.0.1",
+        "localPort": 22,
+        "remotePort": 20000,
+        "portStep": 1,
+        "customDomains": "",
+        "subdomain": ""
+      }
+    },
+    {
+      "action": "proxy.update",
+      "label": "批量更新 Store 代理",
+      "group": "代理编排",
+      "description": "按精确名称列表或名称前缀匹配目标 frpc 的 Store 代理，保留原有配置并合并修改远端/本地端口、IP 或域名。",
+      "kinds": [
+        "frpc"
+      ],
+      "risk": "medium",
+      "defaultParams": {
+        "names": "",
+        "namePrefix": "",
+        "remotePort": "",
+        "portStep": 1,
+        "localIP": "",
+        "localPort": "",
+        "customDomains": ""
+      }
+    },
+    {
+      "action": "proxy.delete",
+      "label": "批量删除 Store 代理",
+      "group": "代理编排",
+      "description": "按名称或前缀删除目标 frpc Store 中的动态代理。仅影响 Store 条目，不删除配置文件里的静态代理。",
+      "kinds": [
+        "frpc"
+      ],
+      "risk": "high",
+      "defaultParams": {
+        "names": "",
+        "namePrefix": ""
+      }
+    },
+    {
+      "action": "visitor.create",
+      "label": "批量下发 Store Visitor",
+      "group": "Visitor 编排",
+      "description": "通过 Store Visitor API（/api/store/visitors）批量创建 stcp / sudp / xtcp 访问端 Visitor，即时生效免重启。支持 serverName / bindPort / secretKey 模板与端口步长。",
+      "kinds": [
+        "frpc"
+      ],
+      "risk": "medium",
+      "defaultParams": {
+        "mode": "form",
+        "nameTemplate": "{{nodeName}}-visit-{{index}}",
+        "type": "stcp",
+        "serverName": "",
+        "serverUser": "",
+        "secretKey": "",
+        "bindAddr": "127.0.0.1",
+        "bindPort": 13389,
+        "portStep": 0,
+        "protocol": "quic",
+        "keepTunnelOpen": false
+      }
+    },
+    {
+      "action": "visitor.update",
+      "label": "批量更新 Store Visitor",
+      "group": "Visitor 编排",
+      "description": "按名称或前缀匹配目标 frpc Store 中的 Visitor，保留原配置并修改 secretKey、serverName、bindAddr、bindPort 等字段。",
+      "kinds": [
+        "frpc"
+      ],
+      "risk": "medium",
+      "defaultParams": {
+        "names": "",
+        "namePrefix": "",
+        "secretKey": "",
+        "bindAddr": "",
+        "bindPort": "",
+        "portStep": 0,
+        "serverName": "",
+        "serverUser": "",
+        "protocol": ""
+      }
+    },
+    {
+      "action": "visitor.delete",
+      "label": "批量删除 Store Visitor",
+      "group": "Visitor 编排",
+      "description": "按名称或前缀删除目标 frpc Store 中的动态 Visitor，不影响配置文件里的静态 [[visitors]]。",
+      "kinds": [
+        "frpc"
+      ],
+      "risk": "high",
+      "defaultParams": {
+        "names": "",
+        "namePrefix": ""
+      }
+    },
+    {
+      "action": "config.merge",
+      "label": "合并下发 TOML 片段",
+      "group": "配置下发",
+      "description": "读取目标当前 TOML 深合并片段。proxies / visitors 默认按 name 逐项合并更新（可用 mergeListByName=false 整体覆盖数组，或 __delete=true 按名删除），写前自动备份并热加载/重启。",
+      "kinds": [
+        "frps",
+        "frpc"
+      ],
+      "risk": "high",
+      "defaultParams": {
+        "patchToml": "[transport]\npoolCount = 5\n",
+        "reload": true,
+        "mergeListByName": true
+      }
+    },
+    {
+      "action": "config.replace",
+      "label": "整份替换 TOML 配置",
+      "group": "配置下发",
+      "description": "用完整 TOML 内容覆盖目标配置（frpc 走原生 API 或 SSH 回退，frps 走 SSH）。写入前自动保存历史备份，可回滚。",
+      "kinds": [
+        "frps",
+        "frpc"
+      ],
+      "risk": "high",
+      "defaultParams": {
+        "content": "",
+        "reload": true,
+        "restart": false
+      }
+    },
+    {
+      "action": "service.restart",
+      "label": "SSH 重启系统服务",
+      "group": "主机运维",
+      "description": "通过 SSH 执行 systemctl restart <serviceName> 重启 systemd 服务（frps 改配置后或 frpc 进程重启使用）。",
+      "kinds": [
+        "frps",
+        "frpc"
+      ],
+      "risk": "high",
+      "defaultParams": {
+        "useSudo": false
+      }
+    },
+    {
+      "action": "frp.upgrade",
+      "label": "批量升级 frp 版本",
+      "group": "主机运维",
+      "description": "通过 SSH 在已纳管且开启 SSH 的 frps / frpc 主机上下载并替换指定版本 frp 二进制：自动识别系统架构与原二进制路径，备份旧文件后原子替换，重启服务校验失败自动回滚。未纳管或未开启 SSH 的节点会在预检中跳过。",
+      "kinds": [
+        "frps",
+        "frpc"
+      ],
+      "risk": "high",
+      "defaultParams": {
+        "version": "",
+        "binaryPath": "",
+        "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+        "restart": true
+      }
+    },
+    {
+      "action": "frps.clearOffline",
+      "label": "清理 frps 离线代理",
+      "group": "主机运维",
+      "description": "调用 frps DELETE /api/proxies?status=offline 清理离线状态的历史代理统计，不影响在线隧道。",
+      "kinds": [
+        "frps"
+      ],
+      "risk": "low",
+      "defaultParams": {}
+    }
+  ],
+  "templateRender": [
+    {
+      "s": "{{nodeName}}-{{ index }}-{{missing}}-$$&",
+      "ctx": {
+        "nodeName": "abc",
+        "index": 2
+      },
+      "result": "abc-2-{{missing}}-$$&"
+    },
+    {
+      "s": "{{ x }}|{{y}}",
+      "ctx": {
+        "x": 0,
+        "y": false
+      },
+      "result": "0|false"
+    },
+    {
+      "s": "plain",
+      "ctx": {},
+      "result": "plain"
+    }
+  ],
+  "deepMerge": [
+    {
+      "b": {
+        "a": 1,
+        "o": {
+          "x": 1,
+          "y": 2
+        },
+        "arr": [
+          1,
+          2
+        ]
+      },
+      "p": {
+        "o": {
+          "y": 3,
+          "z": 4
+        },
+        "arr": [
+          9
+        ]
+      },
+      "result": {
+        "a": 1,
+        "o": {
+          "x": 1,
+          "y": 3,
+          "z": 4
+        },
+        "arr": [
+          9
+        ]
+      }
+    },
+    {
+      "b": {
+        "a": 1
+      },
+      "p": [
+        1,
+        2
+      ],
+      "result": {
+        "a": 1
+      }
+    }
+  ],
+  "proxies": [
+    {
+      "name": "tcp-basic",
+      "params": {
+        "nameTemplate": "{{nodeName}}-svc-{{index}}",
+        "type": "tcp",
+        "localIP": "127.0.0.1",
+        "localPort": 22,
+        "remotePort": 20000,
+        "portStep": 3
+      },
+      "index": 2,
+      "targetIndex": 1,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-svc-2",
+          "type": "tcp",
+          "tcp": {
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "remotePort": 20003
+          }
+        }
+      }
+    },
+    {
+      "name": "http-domains",
+      "params": {
+        "nameTemplate": "web {{nodeName}}!",
+        "type": "http",
+        "localPort": 8080,
+        "customDomains": "a.example.com, b.example.com"
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "web-01",
+          "type": "http",
+          "http": {
+            "localIP": "127.0.0.1",
+            "localPort": 8080,
+            "customDomains": [
+              "a.example.com",
+              "b.example.com"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "https-subdomain",
+      "params": {
+        "type": "https",
+        "localPort": 443,
+        "subdomain": "{{nodeName}}"
+      },
+      "index": 3,
+      "targetIndex": 2,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-proxy-3",
+          "type": "https",
+          "https": {
+            "localIP": "127.0.0.1",
+            "localPort": 443,
+            "subdomain": "门店 01"
+          }
+        }
+      }
+    },
+    {
+      "name": "tcpmux-default",
+      "params": {
+        "type": "tcpmux",
+        "localPort": 8000,
+        "customDomains": "mux.example.com"
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-proxy-1",
+          "type": "tcpmux",
+          "tcpmux": {
+            "localIP": "127.0.0.1",
+            "localPort": 8000,
+            "customDomains": [
+              "mux.example.com"
+            ],
+            "multiplexer": "httpconnect"
+          }
+        }
+      }
+    },
+    {
+      "name": "stcp-fixed-key",
+      "params": {
+        "type": "stcp",
+        "localPort": 22,
+        "secretKey": "fixed-key",
+        "allowUsers": [
+          "u1",
+          "u2"
+        ]
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-proxy-1",
+          "type": "stcp",
+          "stcp": {
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "secretKey": "fixed-key",
+            "allowUsers": [
+              "u1",
+              "u2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "sudp-users-str",
+      "params": {
+        "type": "sudp",
+        "localPort": 53,
+        "secretKey": "sk-{{clientId}}",
+        "allowUsers": "alice, bob"
+      },
+      "index": 2,
+      "targetIndex": 1,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-proxy-2",
+          "type": "sudp",
+          "sudp": {
+            "localIP": "127.0.0.1",
+            "localPort": 53,
+            "secretKey": "sk-cid-01",
+            "allowUsers": [
+              "alice",
+              "bob"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "xtcp",
+      "params": {
+        "type": "xtcp",
+        "localPort": 3389,
+        "secretKey": "k"
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-proxy-1",
+          "type": "xtcp",
+          "xtcp": {
+            "localIP": "127.0.0.1",
+            "localPort": 3389,
+            "secretKey": "k"
+          }
+        }
+      }
+    },
+    {
+      "name": "template-json",
+      "params": {
+        "templateJson": "{\"name\":\"t-{{index}}\",\"type\":\"tcp\",\"tcp\":{\"localIP\":\"127.0.0.1\",\"localPort\":8080,\"remotePort\":{{index}}9000}}",
+        "nameTemplate": "fallback-{{index}}",
+        "type": "tcp"
+      },
+      "index": 4,
+      "targetIndex": 3,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "t-4",
+          "type": "tcp",
+          "tcp": {
+            "localIP": "127.0.0.1",
+            "localPort": 8080,
+            "remotePort": 49000
+          }
+        }
+      }
+    },
+    {
+      "name": "tcp-port-overflow",
+      "params": {
+        "type": "tcp",
+        "localPort": 22,
+        "remotePort": 65530,
+        "portStep": 10
+      },
+      "index": 3,
+      "targetIndex": 2,
+      "result": {
+        "ok": false,
+        "error": "第 3 个目标计算出的远端端口 65550 超出 1-65535 范围"
+      }
+    },
+    {
+      "name": "http-missing-domain",
+      "params": {
+        "type": "http",
+        "localPort": 8080
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": false,
+        "error": "HTTP 代理需要至少填写 customDomains（自定义域名）或 subdomain（子域名）"
+      }
+    },
+    {
+      "name": "invalid-type",
+      "params": {
+        "type": "bad",
+        "localPort": 22
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": false,
+        "error": "不支持的代理类型：bad（支持 tcp/udp/http/https/tcpmux/stcp/sudp/xtcp）"
+      }
+    },
+    {
+      "name": "bad-json",
+      "params": {
+        "templateJson": "{bad json"
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": false,
+        "error": "代理 JSON 模板解析失败：JSON Parse error: Expected '}'"
+      }
+    },
+    {
+      "name": "non-obj-json",
+      "params": {
+        "templateJson": "[1,2]"
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": false,
+        "error": "代理 JSON 模板必须是一个 JSON 对象"
+      }
+    },
+    {
+      "name": "use-encrypt",
+      "params": {
+        "type": "tcp",
+        "localPort": 22,
+        "remotePort": 9000,
+        "useEncryption": true,
+        "useCompression": "false"
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-proxy-1",
+          "type": "tcp",
+          "tcp": {
+            "localIP": "127.0.0.1",
+            "localPort": 22,
+            "remotePort": 9000,
+            "transport": {
+              "useEncryption": true,
+              "useCompression": true,
+              "bandwidthLimitMode": "client"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "visitors": [
+    {
+      "name": "stcp-default-step",
+      "params": {
+        "type": "stcp",
+        "serverName": "{{nodeName}}-svc",
+        "bindPort": 13389,
+        "secretKey": "same-key"
+      },
+      "index": 2,
+      "targetIndex": 1,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-visit-2",
+          "type": "stcp",
+          "stcp": {
+            "serverName": "门店 01-svc",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 13389,
+            "secretKey": "same-key"
+          }
+        }
+      }
+    },
+    {
+      "name": "xtcp-quic",
+      "params": {
+        "type": "xtcp",
+        "serverName": "sec",
+        "bindPort": 7000,
+        "bindPortStep": 5,
+        "protocol": "kcp",
+        "keepTunnelOpen": true,
+        "maxRetriesAnHour": 5,
+        "fallbackTo": "fb"
+      },
+      "index": 3,
+      "targetIndex": 2,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-visit-3",
+          "type": "xtcp",
+          "xtcp": {
+            "serverName": "sec",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 7010,
+            "protocol": "kcp",
+            "keepTunnelOpen": true,
+            "maxRetriesAnHour": 5,
+            "fallbackTo": "fb"
+          }
+        }
+      }
+    },
+    {
+      "name": "sudp-no-secret",
+      "params": {
+        "type": "sudp",
+        "serverName": "s",
+        "bindPort": 9000
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "01-visit-1",
+          "type": "sudp",
+          "sudp": {
+            "serverName": "s",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 9000
+          }
+        }
+      }
+    },
+    {
+      "name": "template-json",
+      "params": {
+        "templateJson": "{\"name\":\"v-{{index}}\",\"type\":\"stcp\",\"stcp\":{\"serverName\":\"srv\",\"bindPort\":1443}}",
+        "type": "stcp"
+      },
+      "index": 2,
+      "targetIndex": 1,
+      "result": {
+        "ok": true,
+        "value": {
+          "name": "v-2",
+          "type": "stcp",
+          "stcp": {
+            "serverName": "srv",
+            "bindAddr": "127.0.0.1",
+            "bindPort": 1443
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-server",
+      "params": {
+        "type": "stcp",
+        "bindPort": 13389
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": false,
+        "error": "Visitor 必须填写目标代理名称 serverName（支持 {{nodeName}} 等占位符）"
+      }
+    },
+    {
+      "name": "bad-type",
+      "params": {
+        "type": "tcp",
+        "serverName": "x",
+        "bindPort": 80
+      },
+      "index": 1,
+      "targetIndex": 0,
+      "result": {
+        "ok": false,
+        "error": "不支持的 Visitor 类型：tcp（仅支持 stcp / sudp / xtcp）"
+      }
+    },
+    {
+      "name": "port-overflow",
+      "params": {
+        "type": "stcp",
+        "serverName": "x",
+        "bindPort": 65530,
+        "portStep": 10
+      },
+      "index": 3,
+      "targetIndex": 2,
+      "result": {
+        "ok": false,
+        "error": "第 3 个目标计算出的 bindPort 65550 超出 1-65535 范围"
+      }
+    }
+  ],
+  "preflight": [
+    {
+      "input": {
+        "action": "node.check",
+        "targetIds": [
+          "n1",
+          "n2",
+          "n1",
+          "missing"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 2,
+          "eligible": 2,
+          "skipped": 0,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "node.sync",
+        "selector": {
+          "clusterIds": [
+            "c1"
+          ]
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 3,
+          "eligible": 3,
+          "skipped": 0,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n4",
+              "nodeName": "node-4",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": true,
+              "resolvedParams": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "node.check",
+        "selector": {
+          "tags": [
+            "tag0"
+          ],
+          "status": [
+            "online"
+          ]
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 2,
+          "eligible": 2,
+          "skipped": 0,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": true,
+              "resolvedParams": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "node.check",
+        "selector": {}
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 0,
+          "eligible": 0,
+          "skipped": 0,
+          "items": []
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "frpc.reload",
+        "targetIds": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 6,
+          "eligible": 4,
+          "skipped": 2,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n3",
+              "nodeName": "node-3",
+              "kind": "frps",
+              "eligible": false,
+              "reason": "仅适用于 frpc 节点",
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n4",
+              "nodeName": "node-4",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": false,
+              "reason": "仅适用于 frpc 节点",
+              "resolvedParams": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "frpc.stop",
+        "targetIds": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 6,
+          "eligible": 4,
+          "skipped": 2,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n3",
+              "nodeName": "node-3",
+              "kind": "frps",
+              "eligible": false,
+              "reason": "仅适用于 frpc 节点",
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n4",
+              "nodeName": "node-4",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": false,
+              "reason": "仅适用于 frpc 节点",
+              "resolvedParams": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "service.restart",
+        "targetIds": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6"
+        ],
+        "params": {
+          "useSudo": true
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 6,
+          "eligible": 5,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "useSudo": true
+              }
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "useSudo": true
+              }
+            },
+            {
+              "nodeId": "n3",
+              "nodeName": "node-3",
+              "kind": "frps",
+              "eligible": true,
+              "resolvedParams": {
+                "useSudo": true
+              }
+            },
+            {
+              "nodeId": "n4",
+              "nodeName": "node-4",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "未启用 SSH 托管，无法重启系统服务",
+              "resolvedParams": {
+                "useSudo": true
+              }
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "useSudo": true
+              }
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": true,
+              "resolvedParams": {
+                "useSudo": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "frp.upgrade",
+        "targetIds": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6"
+        ],
+        "params": {
+          "version": "v0.63.0"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 6,
+          "eligible": 5,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "version": "0.63.0",
+                "binaryPath": "",
+                "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+                "restart": true,
+                "useSudo": false,
+                "serviceName": "frpc"
+              }
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "version": "0.63.0",
+                "binaryPath": "",
+                "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+                "restart": true,
+                "useSudo": false,
+                "serviceName": "frpc"
+              }
+            },
+            {
+              "nodeId": "n3",
+              "nodeName": "node-3",
+              "kind": "frps",
+              "eligible": true,
+              "resolvedParams": {
+                "version": "0.63.0",
+                "binaryPath": "",
+                "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+                "restart": true,
+                "useSudo": false,
+                "serviceName": "frps"
+              }
+            },
+            {
+              "nodeId": "n4",
+              "nodeName": "node-4",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "未开启 SSH 托管：仅支持已纳管且开启 SSH 的 frps / frpc 节点远程升级（未纳管节点无法处理）",
+              "resolvedParams": {
+                "version": "v0.63.0"
+              }
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "version": "0.63.0",
+                "binaryPath": "",
+                "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+                "restart": true,
+                "useSudo": false,
+                "serviceName": "frpc"
+              }
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": true,
+              "resolvedParams": {
+                "version": "0.63.0",
+                "binaryPath": "",
+                "downloadBaseUrl": "https://github.com/fatedier/frp/releases/download/v{{version}}",
+                "restart": true,
+                "useSudo": false,
+                "serviceName": "frps"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "frp.upgrade",
+        "targetIds": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6"
+        ],
+        "params": {
+          "version": "latest"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 6,
+          "eligible": 0,
+          "skipped": 6,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "版本号格式不合法：latest（需为 0.61.0 形式的语义化版本号，不支持 latest）",
+              "resolvedParams": {
+                "version": "latest"
+              }
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "版本号格式不合法：latest（需为 0.61.0 形式的语义化版本号，不支持 latest）",
+              "resolvedParams": {
+                "version": "latest"
+              }
+            },
+            {
+              "nodeId": "n3",
+              "nodeName": "node-3",
+              "kind": "frps",
+              "eligible": false,
+              "reason": "版本号格式不合法：latest（需为 0.61.0 形式的语义化版本号，不支持 latest）",
+              "resolvedParams": {
+                "version": "latest"
+              }
+            },
+            {
+              "nodeId": "n4",
+              "nodeName": "node-4",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "未开启 SSH 托管：仅支持已纳管且开启 SSH 的 frps / frpc 节点远程升级（未纳管节点无法处理）",
+              "resolvedParams": {
+                "version": "latest"
+              }
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "版本号格式不合法：latest（需为 0.61.0 形式的语义化版本号，不支持 latest）",
+              "resolvedParams": {
+                "version": "latest"
+              }
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": false,
+              "reason": "版本号格式不合法：latest（需为 0.61.0 形式的语义化版本号，不支持 latest）",
+              "resolvedParams": {
+                "version": "latest"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "frps.clearOffline",
+        "targetIds": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6"
+        ]
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 6,
+          "eligible": 2,
+          "skipped": 4,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "仅适用于 frps 节点",
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "仅适用于 frps 节点",
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n3",
+              "nodeName": "node-3",
+              "kind": "frps",
+              "eligible": true,
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n4",
+              "nodeName": "node-4",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "仅适用于 frps 节点",
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "仅适用于 frps 节点",
+              "resolvedParams": {}
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": true,
+              "resolvedParams": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "proxy.create",
+        "targetIds": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6"
+        ],
+        "params": {
+          "type": "stcp",
+          "localPort": 22,
+          "secretKey": "sk-fixed",
+          "nameTemplate": "{{nodeName}}-p{{index}}"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 6,
+          "eligible": 3,
+          "skipped": 3,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "type": "stcp",
+                "localPort": 22,
+                "secretKey": "sk-fixed",
+                "nameTemplate": "{{nodeName}}-p{{index}}",
+                "proxy": {
+                  "name": "node-1-p1",
+                  "type": "stcp",
+                  "stcp": {
+                    "localIP": "127.0.0.1",
+                    "localPort": 22,
+                    "secretKey": "sk-fixed"
+                  }
+                }
+              }
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "type": "stcp",
+                "localPort": 22,
+                "secretKey": "sk-fixed",
+                "nameTemplate": "{{nodeName}}-p{{index}}",
+                "proxy": {
+                  "name": "node-2-p2",
+                  "type": "stcp",
+                  "stcp": {
+                    "localIP": "127.0.0.1",
+                    "localPort": 22,
+                    "secretKey": "sk-fixed"
+                  }
+                }
+              }
+            },
+            {
+              "nodeId": "n3",
+              "nodeName": "node-3",
+              "kind": "frps",
+              "eligible": false,
+              "reason": "仅适用于 frpc 节点",
+              "resolvedParams": {
+                "type": "stcp",
+                "localPort": 22,
+                "secretKey": "sk-fixed",
+                "nameTemplate": "{{nodeName}}-p{{index}}"
+              }
+            },
+            {
+              "nodeId": "n4",
+              "nodeName": "node-4",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "type": "stcp",
+                "localPort": 22,
+                "secretKey": "sk-fixed",
+                "nameTemplate": "{{nodeName}}-p{{index}}",
+                "proxy": {
+                  "name": "node-4-p4",
+                  "type": "stcp",
+                  "stcp": {
+                    "localIP": "127.0.0.1",
+                    "localPort": 22,
+                    "secretKey": "sk-fixed"
+                  }
+                }
+              }
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "Store 未开启（需在 frpc.toml 配置 store.path）",
+              "resolvedParams": {
+                "type": "stcp",
+                "localPort": 22,
+                "secretKey": "sk-fixed",
+                "nameTemplate": "{{nodeName}}-p{{index}}"
+              }
+            },
+            {
+              "nodeId": "n6",
+              "nodeName": "node-6",
+              "kind": "frps",
+              "eligible": false,
+              "reason": "仅适用于 frpc 节点",
+              "resolvedParams": {
+                "type": "stcp",
+                "localPort": 22,
+                "secretKey": "sk-fixed",
+                "nameTemplate": "{{nodeName}}-p{{index}}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "proxy.create",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "type": "tcp",
+          "localPort": 80
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "远端端口 remotePort 必须是 1-65535 的整数",
+              "resolvedParams": {
+                "type": "tcp",
+                "localPort": 80
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "proxy.update",
+        "targetIds": [
+          "n2",
+          "n5"
+        ],
+        "params": {
+          "namePrefix": "svc",
+          "remotePort": 30000
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 2,
+          "eligible": 1,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "namePrefix": "svc",
+                "remotePort": 30000
+              }
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "Store 未开启（需在 frpc.toml 配置 store.path）",
+              "resolvedParams": {
+                "namePrefix": "svc",
+                "remotePort": 30000
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "proxy.update",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "namePrefix": "svc"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "批量更新至少需修改一项字段（remotePort / localPort / localIP / customDomains / secretKey / allowUsers）",
+              "resolvedParams": {
+                "namePrefix": "svc"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "proxy.update",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "names": "a"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "批量更新至少需修改一项字段（remotePort / localPort / localIP / customDomains / secretKey / allowUsers）",
+              "resolvedParams": {
+                "names": "a"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "proxy.delete",
+        "targetIds": [
+          "n2",
+          "n5"
+        ],
+        "params": {
+          "names": "a,b"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 2,
+          "eligible": 1,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "names": "a,b"
+              }
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "Store 未开启（需在 frpc.toml 配置 store.path）",
+              "resolvedParams": {
+                "names": "a,b"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "proxy.delete",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {}
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "请填写要删除的 Store 代理名称或前缀",
+              "resolvedParams": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "visitor.create",
+        "targetIds": [
+          "n2",
+          "n5"
+        ],
+        "params": {
+          "type": "stcp",
+          "serverName": "{{nodeName}}-p",
+          "bindPort": 13389,
+          "secretKey": "key"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 2,
+          "eligible": 1,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "type": "stcp",
+                "serverName": "{{nodeName}}-p",
+                "bindPort": 13389,
+                "secretKey": "key",
+                "visitor": {
+                  "name": "node-2-visit-1",
+                  "type": "stcp",
+                  "stcp": {
+                    "serverName": "node-2-p",
+                    "bindAddr": "127.0.0.1",
+                    "bindPort": 13389,
+                    "secretKey": "key"
+                  }
+                }
+              }
+            },
+            {
+              "nodeId": "n5",
+              "nodeName": "node-5",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "Store 未开启（需在 frpc.toml 配置 store.path；也可改用 config.merge 下发 [[visitors]]）",
+              "resolvedParams": {
+                "type": "stcp",
+                "serverName": "{{nodeName}}-p",
+                "bindPort": 13389,
+                "secretKey": "key"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "visitor.update",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "names": "v",
+          "keepTunnelOpen": false
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 1,
+          "skipped": 0,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "names": "v",
+                "keepTunnelOpen": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "visitor.update",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "names": "v"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "批量更新 Visitor 至少需修改一项字段（secretKey / serverName / serverUser / bindAddr / bindPort / protocol / keepTunnelOpen）",
+              "resolvedParams": {
+                "names": "v"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "visitor.delete",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "namePrefix": "v"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 1,
+          "skipped": 0,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "namePrefix": "v"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "visitor.delete",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {}
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "请填写要删除的 Store Visitor 名称或前缀",
+              "resolvedParams": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "config.merge",
+        "targetIds": [
+          "n1",
+          "n2"
+        ],
+        "params": {
+          "patchToml": "[transport]\npoolCount = 5\n[[proxies]]\nname = \"a\"\ntype = \"tcp\"\n"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 2,
+          "eligible": 2,
+          "skipped": 0,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "patchToml": "[transport]\npoolCount = 5\n[[proxies]]\nname = \"a\"\ntype = \"tcp\"\n",
+                "patch": {
+                  "transport": {
+                    "poolCount": 5
+                  },
+                  "proxies": [
+                    {
+                      "name": "a",
+                      "type": "tcp"
+                    }
+                  ]
+                },
+                "reload": true,
+                "restart": false
+              }
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "patchToml": "[transport]\npoolCount = 5\n[[proxies]]\nname = \"a\"\ntype = \"tcp\"\n",
+                "patch": {
+                  "transport": {
+                    "poolCount": 5
+                  },
+                  "proxies": [
+                    {
+                      "name": "a",
+                      "type": "tcp"
+                    }
+                  ]
+                },
+                "reload": true,
+                "restart": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "config.merge",
+        "targetIds": [
+          "n1",
+          "n2"
+        ],
+        "params": {
+          "patchToml": "bad = ["
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 2,
+          "eligible": 0,
+          "skipped": 2,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "patchToml 语法错误：Unterminated inline array at row 1, col 9, pos 8:\n1> bad = [\n           ^\n\n",
+              "resolvedParams": {
+                "patchToml": "bad = ["
+              }
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "patchToml 语法错误：Unterminated inline array at row 1, col 9, pos 8:\n1> bad = [\n           ^\n\n",
+              "resolvedParams": {
+                "patchToml": "bad = ["
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "config.merge",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "patchToml": "   "
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "TOML 合并片段 patchToml 不能为空",
+              "resolvedParams": {
+                "patchToml": "   "
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "config.replace",
+        "targetIds": [
+          "n1",
+          "n2"
+        ],
+        "params": {
+          "content": "serverPort = 7000\n"
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 2,
+          "eligible": 2,
+          "skipped": 0,
+          "items": [
+            {
+              "nodeId": "n1",
+              "nodeName": "node-1",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "content": "serverPort = 7000\n",
+                "reload": true,
+                "restart": false
+              }
+            },
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": true,
+              "resolvedParams": {
+                "content": "serverPort = 7000\n",
+                "reload": true,
+                "restart": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "config.replace",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "content": "x = ["
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "content TOML 语法错误：TOML 解析失败：Unterminated inline array at row 1, col 7, pos 6:\n1> x = [\n         ^\n\n",
+              "resolvedParams": {
+                "content": "x = ["
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "config.replace",
+        "targetIds": [
+          "n2"
+        ],
+        "params": {
+          "content": ""
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "total": 1,
+          "eligible": 0,
+          "skipped": 1,
+          "items": [
+            {
+              "nodeId": "n2",
+              "nodeName": "node-2",
+              "kind": "frpc",
+              "eligible": false,
+              "reason": "完整 TOML 配置 content 不能为空",
+              "resolvedParams": {
+                "content": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "action": "unknown.action",
+        "targetIds": [
+          "n1"
+        ]
+      },
+      "result": {
+        "ok": false,
+        "error": "不支持的批量动作：unknown.action"
+      }
+    }
+  ],
+  "preflightNodes": [
+    {
+      "id": "n1",
+      "clusterId": "c2",
+      "clusterName": "分组二",
+      "kind": "frpc",
+      "name": "node-1",
+      "endpoint": "http://127.0.0.1:7501",
+      "username": "admin",
+      "hasPassword": true,
+      "tlsSkipVerify": false,
+      "timeoutMs": 6000,
+      "serverAddr": "127.0.0.1",
+      "serverPort": 7000,
+      "clientId": "client-1",
+      "upstreamNodeId": null,
+      "tags": [
+        "tag1",
+        "common"
+      ],
+      "isDemo": false,
+      "sshEnabled": true,
+      "sshHost": "127.0.0.1",
+      "sshPort": 22,
+      "sshUser": "root",
+      "sshAuthType": "password",
+      "hasSshSecret": true,
+      "configPath": "/etc/frp/frpc.toml",
+      "serviceName": "frpc",
+      "useSudo": false,
+      "status": "online",
+      "latencyMs": 10,
+      "version": "0.62.0",
+      "lastSeenAt": null,
+      "checkedAt": null,
+      "error": "",
+      "capabilities": {
+        "api": true,
+        "store": true,
+        "storeVisitor": true,
+        "ssh": true,
+        "configRead": true,
+        "configWrite": true,
+        "restart": true,
+        "clearOffline": true
+      },
+      "summary": {
+        "curConns": 1,
+        "clientCount": 1,
+        "onlineClientCount": 1,
+        "proxyOnline": 1,
+        "proxyTotal": 2,
+        "trafficIn": 10,
+        "trafficOut": 20,
+        "todayTrafficIn": 5,
+        "todayTrafficOut": 8,
+        "rateIn": 0,
+        "rateOut": 0
+      },
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "n2",
+      "clusterId": "c1",
+      "clusterName": "分组一",
+      "kind": "frpc",
+      "name": "node-2",
+      "endpoint": "http://127.0.0.1:7502",
+      "username": "admin",
+      "hasPassword": true,
+      "tlsSkipVerify": false,
+      "timeoutMs": 6000,
+      "serverAddr": "127.0.0.1",
+      "serverPort": 7000,
+      "clientId": "client-2",
+      "upstreamNodeId": null,
+      "tags": [
+        "tag0",
+        "common"
+      ],
+      "isDemo": false,
+      "sshEnabled": true,
+      "sshHost": "127.0.0.1",
+      "sshPort": 22,
+      "sshUser": "root",
+      "sshAuthType": "password",
+      "hasSshSecret": true,
+      "configPath": "/etc/frp/frpc.toml",
+      "serviceName": "frpc",
+      "useSudo": false,
+      "status": "online",
+      "latencyMs": 10,
+      "version": "0.62.0",
+      "lastSeenAt": null,
+      "checkedAt": null,
+      "error": "",
+      "capabilities": {
+        "api": true,
+        "store": true,
+        "storeVisitor": true,
+        "ssh": true,
+        "configRead": true,
+        "configWrite": true,
+        "restart": true,
+        "clearOffline": true
+      },
+      "summary": {
+        "curConns": 1,
+        "clientCount": 1,
+        "onlineClientCount": 1,
+        "proxyOnline": 1,
+        "proxyTotal": 2,
+        "trafficIn": 10,
+        "trafficOut": 20,
+        "todayTrafficIn": 5,
+        "todayTrafficOut": 8,
+        "rateIn": 0,
+        "rateOut": 0
+      },
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "n3",
+      "clusterId": "c2",
+      "clusterName": "分组二",
+      "kind": "frps",
+      "name": "node-3",
+      "endpoint": "http://127.0.0.1:7503",
+      "username": "admin",
+      "hasPassword": true,
+      "tlsSkipVerify": false,
+      "timeoutMs": 6000,
+      "serverAddr": "127.0.0.1",
+      "serverPort": 7000,
+      "clientId": "client-3",
+      "upstreamNodeId": null,
+      "tags": [
+        "tag1",
+        "common"
+      ],
+      "isDemo": false,
+      "sshEnabled": true,
+      "sshHost": "127.0.0.1",
+      "sshPort": 22,
+      "sshUser": "root",
+      "sshAuthType": "password",
+      "hasSshSecret": true,
+      "configPath": "/etc/frp/frpc.toml",
+      "serviceName": "frps",
+      "useSudo": false,
+      "status": "online",
+      "latencyMs": 10,
+      "version": "0.62.0",
+      "lastSeenAt": null,
+      "checkedAt": null,
+      "error": "",
+      "capabilities": {
+        "api": true,
+        "store": true,
+        "storeVisitor": true,
+        "ssh": true,
+        "configRead": true,
+        "configWrite": true,
+        "restart": true,
+        "clearOffline": true
+      },
+      "summary": {
+        "curConns": 1,
+        "clientCount": 1,
+        "onlineClientCount": 1,
+        "proxyOnline": 1,
+        "proxyTotal": 2,
+        "trafficIn": 10,
+        "trafficOut": 20,
+        "todayTrafficIn": 5,
+        "todayTrafficOut": 8,
+        "rateIn": 0,
+        "rateOut": 0
+      },
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "n4",
+      "clusterId": "c1",
+      "clusterName": "分组一",
+      "kind": "frpc",
+      "name": "node-4",
+      "endpoint": "http://127.0.0.1:7504",
+      "username": "admin",
+      "hasPassword": true,
+      "tlsSkipVerify": false,
+      "timeoutMs": 6000,
+      "serverAddr": "127.0.0.1",
+      "serverPort": 7000,
+      "clientId": "client-4",
+      "upstreamNodeId": null,
+      "tags": [
+        "tag0",
+        "common"
+      ],
+      "isDemo": false,
+      "sshEnabled": false,
+      "sshHost": "127.0.0.1",
+      "sshPort": 22,
+      "sshUser": "root",
+      "sshAuthType": "password",
+      "hasSshSecret": true,
+      "configPath": "/etc/frp/frpc.toml",
+      "serviceName": "frpc",
+      "useSudo": false,
+      "status": "offline",
+      "latencyMs": 10,
+      "version": "0.62.0",
+      "lastSeenAt": null,
+      "checkedAt": null,
+      "error": "",
+      "capabilities": {
+        "api": true,
+        "store": true,
+        "storeVisitor": true,
+        "ssh": false,
+        "configRead": true,
+        "configWrite": true,
+        "restart": true,
+        "clearOffline": true
+      },
+      "summary": {
+        "curConns": 1,
+        "clientCount": 1,
+        "onlineClientCount": 1,
+        "proxyOnline": 1,
+        "proxyTotal": 2,
+        "trafficIn": 10,
+        "trafficOut": 20,
+        "todayTrafficIn": 5,
+        "todayTrafficOut": 8,
+        "rateIn": 0,
+        "rateOut": 0
+      },
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "n5",
+      "clusterId": "c2",
+      "clusterName": "分组二",
+      "kind": "frpc",
+      "name": "node-5",
+      "endpoint": "http://127.0.0.1:7505",
+      "username": "admin",
+      "hasPassword": true,
+      "tlsSkipVerify": false,
+      "timeoutMs": 6000,
+      "serverAddr": "127.0.0.1",
+      "serverPort": 7000,
+      "clientId": "client-5",
+      "upstreamNodeId": null,
+      "tags": [
+        "tag1",
+        "common"
+      ],
+      "isDemo": false,
+      "sshEnabled": true,
+      "sshHost": "127.0.0.1",
+      "sshPort": 22,
+      "sshUser": "root",
+      "sshAuthType": "password",
+      "hasSshSecret": true,
+      "configPath": "/etc/frp/frpc.toml",
+      "serviceName": "frpc",
+      "useSudo": false,
+      "status": "online",
+      "latencyMs": 10,
+      "version": "0.62.0",
+      "lastSeenAt": null,
+      "checkedAt": null,
+      "error": "",
+      "capabilities": {
+        "api": true,
+        "store": false,
+        "storeVisitor": false,
+        "ssh": true,
+        "configRead": true,
+        "configWrite": true,
+        "restart": true,
+        "clearOffline": true
+      },
+      "summary": {
+        "curConns": 1,
+        "clientCount": 1,
+        "onlineClientCount": 1,
+        "proxyOnline": 1,
+        "proxyTotal": 2,
+        "trafficIn": 10,
+        "trafficOut": 20,
+        "todayTrafficIn": 5,
+        "todayTrafficOut": 8,
+        "rateIn": 0,
+        "rateOut": 0
+      },
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "n6",
+      "clusterId": "c1",
+      "clusterName": "分组一",
+      "kind": "frps",
+      "name": "node-6",
+      "endpoint": "http://127.0.0.1:7506",
+      "username": "admin",
+      "hasPassword": true,
+      "tlsSkipVerify": false,
+      "timeoutMs": 6000,
+      "serverAddr": "127.0.0.1",
+      "serverPort": 7000,
+      "clientId": "client-6",
+      "upstreamNodeId": null,
+      "tags": [
+        "tag0",
+        "common"
+      ],
+      "isDemo": false,
+      "sshEnabled": true,
+      "sshHost": "127.0.0.1",
+      "sshPort": 22,
+      "sshUser": "root",
+      "sshAuthType": "password",
+      "hasSshSecret": true,
+      "configPath": "/etc/frp/frpc.toml",
+      "serviceName": "frps",
+      "useSudo": false,
+      "status": "online",
+      "latencyMs": 10,
+      "version": "0.62.0",
+      "lastSeenAt": null,
+      "checkedAt": null,
+      "error": "",
+      "capabilities": {
+        "api": true,
+        "store": true,
+        "storeVisitor": true,
+        "ssh": true,
+        "configRead": true,
+        "configWrite": true,
+        "restart": true,
+        "clearOffline": true
+      },
+      "summary": {
+        "curConns": 1,
+        "clientCount": 1,
+        "onlineClientCount": 1,
+        "proxyOnline": 1,
+        "proxyTotal": 2,
+        "trafficIn": 10,
+        "trafficOut": 20,
+        "todayTrafficIn": 5,
+        "todayTrafficOut": 8,
+        "rateIn": 0,
+        "rateOut": 0
+      },
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

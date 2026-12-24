@@ -12,13 +12,15 @@ use tauri_plugin_dialog::DialogExt;
 pub async fn core_request(
     state: tauri::State<'_, Arc<AppCore>>,
     request: ApiRequest,
-) -> ApiResponse {
-    state.inner().clone().request(request).await
+) -> Result<ApiResponse, String> {
+    Ok(state.inner().clone().request(request).await)
 }
 
 #[tauri::command(rename_all = "camelCase")]
-pub async fn bootstrap_status(state: tauri::State<'_, Arc<AppCore>>) -> BootstrapStatus {
-    state.bootstrap_status().await
+pub async fn bootstrap_status(
+    state: tauri::State<'_, Arc<AppCore>>,
+) -> Result<BootstrapStatus, String> {
+    Ok(state.bootstrap_status().await)
 }
 
 #[tauri::command(rename_all = "camelCase")]
