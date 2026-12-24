@@ -13,7 +13,13 @@ import net from 'node:net';
 import crypto from 'node:crypto';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { remote } from 'webdriverio';
-import { runScenarioFreshPhase1, runScenarioPersistPhase2, runScenarioMigrationPhase3 } from '../e2e/tauri.e2e.mjs';
+import {
+  runScenarioFreshPhase1,
+  runScenarioPersistPhase2,
+  runScenarioMigrationPhase3,
+  runScenarioCustomTargetMigrationPhase,
+  runScenarioCustomTargetPersistPhase,
+} from '../e2e/tauri.e2e.mjs';
 
 const ROOT = path.resolve(process.cwd());
 const args = process.argv.slice(2);
@@ -125,20 +131,25 @@ function dirHashes(dir) {
   return map;
 }
 
-async function runPhase({ name, dataDir, exePath, edgeDriverPath, baseline, testResultsDir }) {
+async function runPhase({ name, dataDir, defaultDataDir, exePath, edgeDriverPath, baseline, testResultsDir }) {
   const port = await freePort();
   const nativePort = await freePort();
   const logsDir = path.join(testResultsDir, 'e2e-logs');
   fs.mkdirSync(logsDir, { recursive: true });
   const logStream = fs.createWriteStream(path.join(logsDir, `${name}-tauri-driver.log`), { flags: 'w' });
 
+  const env = {
+    ...process.env,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--disable-features=msEdgeShoppingSidebar,msWebOOUI,msPdfOOUI',
+  };
+  delete env.FRPCLUSTER_DATA_DIR;
+  delete env.FRPCLUSTER_DEFAULT_DATA_DIR;
+  if (dataDir) env.FRPCLUSTER_DATA_DIR = dataDir;
+  if (defaultDataDir) env.FRPCLUSTER_DEFAULT_DATA_DIR = defaultDataDir;
+
   const drv = spawn(tauriDriverBin(), ['--port', String(port), '--native-port', String(nativePort), '--native-driver', edgeDriverPath], {
     cwd: ROOT,
-    env: {
-      ...process.env,
-      FRPCLUSTER_DATA_DIR: dataDir,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--disable-features=msEdgeShoppingSidebar,msWebOOUI,msPdfOOUI',
-    },
+    env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   drv.stdout.pipe(logStream);
@@ -176,7 +187,10 @@ async function runPhase({ name, dataDir, exePath, edgeDriverPath, baseline, test
       });
     });
 
+    let cleaned = false;
     return { browser, appIds, cleanup: async () => {
+      if (cleaned) return;
+      cleaned = true;
       if (browser) {
         try {
           await Promise.race([browser.deleteSession(), new Promise((r) => setTimeout(r, 8000))]);
@@ -265,6 +279,71 @@ async function main() {
       summary.passed.push('Scenario2: 旧库（含 WAL）一键迁移、原账号登录、迁移节点可见、源库零改动');
     } catch (e) {
       summary.errors.push({ name: 'Scenario2', message: e.message || String(e), stack: e.stack });
+    } finally {
+      // Ensure migrate-3 session is closed even when assertions fail midway.
+      await phase.cleanup().catch(() => {});
+    }
+
+    // Scenario 3: migrate legacy DB into a custom target directory (no FRPCLUSTER_DATA_DIR override),
+    // verify pointer file in default dir, then restart WITHOUT env override and land on migrated DB.
+    const legacySourceCustom = path.join(tmpRoot, 'legacy-source-custom-target');
+    fs.cpSync(path.join(ROOT, 'crates', 'frp-core', 'tests', 'fixtures', 'legacy_dbs', 'key_file_wal'), legacySourceCustom, { recursive: true });
+    const beforeCustomHash = dirHashes(legacySourceCustom);
+    const defaultBaseDir = path.join(tmpRoot, 'custom-default-base');
+    const customTargetDir = path.join(tmpRoot, '用户指定 数据目录', 'frp-data');
+
+    baseline = appPids();
+    phase = await runPhase({ name: 'custom-migrate-4', defaultDataDir: defaultBaseDir, exePath, edgeDriverPath, baseline, testResultsDir });
+    let scenario3Migrated = false;
+    try {
+      await runScenarioCustomTargetMigrationPhase(phase.browser, {
+        appIds: phase.appIds,
+        sourceDataDir: legacySourceCustom,
+        targetDataDir: customTargetDir,
+        adminUsername: meta.keyFileWal.adminUsername,
+        adminPassword: meta.keyFileWal.adminPassword,
+        testResultsDir,
+      });
+      await phase.cleanup();
+      if (!fs.existsSync(path.join(customTargetDir, 'frpmesh.db')) || !fs.existsSync(path.join(customTargetDir, '.panel-key'))) {
+        throw new Error('自定义目标目录下未生成 frpmesh.db 或 .panel-key');
+      }
+      if (fs.existsSync(path.join(defaultBaseDir, 'frpmesh.db'))) {
+        throw new Error('默认目录下不应生成数据库（指定了自定义目标目录）');
+      }
+      const pointerPath = path.join(defaultBaseDir, 'data-dir.json');
+      if (!fs.existsSync(pointerPath)) throw new Error('未生成自定义数据目录记忆文件 data-dir.json');
+      const pointer = JSON.parse(fs.readFileSync(pointerPath, 'utf8'));
+      if (path.resolve(pointer.dataDir) !== path.resolve(customTargetDir)) {
+        throw new Error(`data-dir.json 记录目录不符：${pointer.dataDir}`);
+      }
+      if (JSON.stringify(dirHashes(legacySourceCustom)) !== JSON.stringify(beforeCustomHash)) {
+        throw new Error('迁移到自定义目录后源旧库目录文件发生变化');
+      }
+      scenario3Migrated = true;
+      summary.passed.push('Scenario3: 旧库迁移到指定自定义目录（默认目录不落库、源库零改动、目录记忆已写入）');
+    } catch (e) {
+      summary.errors.push({ name: 'Scenario3-migrate', message: e.message || String(e), stack: e.stack });
+    } finally {
+      if (!scenario3Migrated) await phase.cleanup().catch(() => {});
+    }
+
+    if (scenario3Migrated) {
+      baseline = appPids();
+      phase = await runPhase({ name: 'custom-persist-5', defaultDataDir: defaultBaseDir, exePath, edgeDriverPath, baseline, testResultsDir });
+      try {
+        await runScenarioCustomTargetPersistPhase(phase.browser, {
+          appIds: phase.appIds,
+          adminUsername: meta.keyFileWal.adminUsername,
+          adminPassword: meta.keyFileWal.adminPassword,
+          testResultsDir,
+        });
+        summary.passed.push('Scenario3-重启: 无 FRPCLUSTER_DATA_DIR 时通过记忆文件自动打开自定义目录数据库');
+      } catch (e) {
+        summary.errors.push({ name: 'Scenario3-persist', message: e.message || String(e), stack: e.stack });
+      } finally {
+        await phase.cleanup().catch(() => {});
+      }
     }
   } finally {
     // Cleanup leftover test app/driver processes we started (gracefully handled per phase).
@@ -281,7 +360,7 @@ async function main() {
   console.log('\n================ 桌面 E2E 汇总 ================');
   for (const p of summary.passed) console.log('  PASS', p);
   for (const e of summary.errors) console.error('  FAIL', e.name, '\n   ', e.message);
-  if (summary.errors.length || summary.passed.length < 3) {
+  if (summary.errors.length || summary.passed.length < 5) {
     process.exit(1);
   }
   try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch {}

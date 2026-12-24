@@ -1,4 +1,6 @@
 use frp_core::api::ApiRequest;
+use frp_core::app_core::AppCoreBootstrapOptions;
+use frp_core::bootstrap_dir::DataDirPointerStore;
 use frp_core::db::rows::row_to_conn_input;
 use frp_core::runtime::CoreRuntimeConfig;
 use frp_core::AppCore;
@@ -90,7 +92,9 @@ async fn bootstrap_blocks_business_requests_and_migrates_keyfile_wal_database() 
 
     let status = app.bootstrap_status().await;
     assert_eq!(status.state, "bootstrap");
-    assert_eq!(status.target_db_path, app.db_path.to_string_lossy().into_owned());
+    assert_eq!(status.target_db_path, app.db_path().await.to_string_lossy().into_owned());
+    assert_eq!(status.default_target_dir, target_data.to_string_lossy().into_owned());
+    assert!(!status.is_custom_target_dir);
 
     let insp = app.inspect_legacy_source(src_data.to_str().unwrap()).await.unwrap();
     assert!(insp.valid);
@@ -98,7 +102,7 @@ async fn bootstrap_blocks_business_requests_and_migrates_keyfile_wal_database() 
     assert!(!insp.needs_panel_secret);
     assert_eq!(insp.node_count, 3, "WAL-only inserted node must be visible in snapshot");
 
-    let result = app.run_legacy_migration(src_data.to_str().unwrap(), None).await.unwrap();
+    let result = app.run_legacy_migration(src_data.to_str().unwrap(), None, None).await.unwrap();
     assert!(result.ok);
     assert!(app.is_running().await);
     assert_eq!(result.node_count, 3);
@@ -175,24 +179,24 @@ async fn panel_secret_migration_requires_correct_secret_and_never_touches_source
     let app = AppCore::new(tmp.path().join("target-data"), cfg()).await.unwrap();
 
     // Missing secret fails and leaves target uninitialized.
-    let err1 = app.run_legacy_migration(src_data.to_str().unwrap(), None).await.unwrap_err();
+    let err1 = app.run_legacy_migration(src_data.to_str().unwrap(), None, None).await.unwrap_err();
     assert_eq!(err1.status, 400);
     assert!(!app.is_running().await);
-    assert!(!app.db_path.exists());
+    assert!(!app.db_path().await.exists());
     assert!(!tmp.path().join("target-data/frpmesh.db.migrating").exists());
 
     // Wrong secret also fails cleanly.
     let err2 = app
-        .run_legacy_migration(src_data.to_str().unwrap(), Some("wrong-secret-123".to_string()))
+        .run_legacy_migration(src_data.to_str().unwrap(), Some("wrong-secret-123".to_string()), None)
         .await
         .unwrap_err();
     assert_eq!(err2.status, 400);
-    assert!(!app.db_path.exists());
+    assert!(!app.db_path().await.exists());
     assert_eq!(hash_files(&src_data), before);
 
     // Correct secret succeeds and re-encrypts to local .panel-key.
     let res = app
-        .run_legacy_migration(src_data.to_str().unwrap(), case["panelSecret"].as_str().map(|s| s.to_string()))
+        .run_legacy_migration(src_data.to_str().unwrap(), case["panelSecret"].as_str().map(|s| s.to_string()), None)
         .await
         .unwrap();
     assert!(res.ok);
@@ -218,7 +222,7 @@ async fn migration_adds_missing_visitors_column_and_fresh_init_only_once() {
     let tmp = tempfile::tempdir().unwrap();
     let src_data = copy_fixture_case("missing_visitors", tmp.path());
     let app = AppCore::new(tmp.path().join("t1"), cfg()).await.unwrap();
-    let r = app.run_legacy_migration(src_data.to_str().unwrap(), None).await.unwrap();
+    let r = app.run_legacy_migration(src_data.to_str().unwrap(), None, None).await.unwrap();
     assert!(r.ok);
     let has_col = app
         .runtime()
@@ -237,10 +241,204 @@ async fn migration_adds_missing_visitors_column_and_fresh_init_only_once() {
     let fresh_dir = tmp.path().join("fresh-target");
     let fresh = AppCore::new(&fresh_dir, cfg()).await.unwrap();
     assert!(!fresh.is_running().await);
-    let init = fresh.initialize_fresh_database().await.unwrap();
+    let init = fresh.initialize_fresh_database(None).await.unwrap();
     assert!(init.ok);
     assert!(init.node_count == 0, "migration/fresh tests use seed_demo=false");
     assert_eq!(login(&fresh, "admin", "admin123").await, 200);
-    assert_eq!(fresh.initialize_fresh_database().await.unwrap_err().status, 409);
-    assert_eq!(fresh.run_legacy_migration(src_data.to_str().unwrap(), None).await.unwrap_err().status, 409);
+    assert_eq!(fresh.initialize_fresh_database(None).await.unwrap_err().status, 409);
+    assert_eq!(fresh.run_legacy_migration(src_data.to_str().unwrap(), None, None).await.unwrap_err().status, 409);
+}
+
+#[tokio::test]
+async fn migration_to_custom_target_directory_persists_pointer_across_restart() {
+    let meta = meta();
+    let case = &meta["keyFileWal"];
+    let tmp = tempfile::tempdir().unwrap();
+    let src_data = copy_fixture_case(case["dir"].as_str().unwrap(), tmp.path());
+    let before = hash_files(&src_data);
+
+    let default_dir = tmp.path().join("default-app-data");
+    let custom_dir = tmp.path().join("自定义 目标目录").join("frp data");
+    let store = DataDirPointerStore::new(&default_dir);
+
+    // First launch resolves to default app-local dir.
+    let initial_dir = store.resolve_initial(None);
+    assert_eq!(initial_dir, default_dir);
+    let app = AppCore::new_with_bootstrap_options(
+        &initial_dir,
+        cfg(),
+        AppCoreBootstrapOptions {
+            default_data_dir: default_dir.clone(),
+            pointer_store: Some(store.clone()),
+        },
+    )
+    .await
+    .unwrap();
+
+    let status = app.bootstrap_status().await;
+    assert_eq!(status.state, "bootstrap");
+    assert_eq!(status.target_dir, default_dir.to_string_lossy());
+    assert_eq!(status.default_target_dir, default_dir.to_string_lossy());
+    assert!(!status.is_custom_target_dir);
+
+    // Migrate into a user-specified custom target directory.
+    let result = app
+        .run_legacy_migration(src_data.to_str().unwrap(), None, Some(custom_dir.to_string_lossy().into_owned()))
+        .await
+        .unwrap();
+    assert!(result.ok);
+    assert_eq!(result.node_count, 3);
+    assert!(app.is_running().await);
+    assert_eq!(app.data_dir().await, custom_dir);
+    assert!(custom_dir.join("frpmesh.db").is_file());
+    assert!(custom_dir.join(".panel-key").is_file());
+    assert!(!default_dir.join("frpmesh.db").exists(), "default dir must not receive DB when custom target chosen");
+    assert!(store.pointer_file.is_file(), "custom target dir pointer must be persisted");
+    assert_eq!(hash_files(&src_data), before, "source DB must stay untouched");
+
+    // Reopen without env override: pointer resolves custom dir and opens migrated DB directly.
+    drop(app);
+    let reopened_initial = store.resolve_initial(None);
+    assert_eq!(reopened_initial, custom_dir);
+    let app2 = AppCore::new_with_bootstrap_options(
+        &reopened_initial,
+        cfg(),
+        AppCoreBootstrapOptions {
+            default_data_dir: default_dir.clone(),
+            pointer_store: Some(store.clone()),
+        },
+    )
+    .await
+    .unwrap();
+    assert!(app2.is_running().await, "custom dir frpmesh.db must be opened directly on restart");
+    assert_eq!(app2.bootstrap_status().await.state, "ready");
+    assert!(app2.bootstrap_status().await.is_custom_target_dir);
+    assert_eq!(login(&app2, "oldadmin", case["adminPassword"].as_str().unwrap()).await, 200);
+}
+
+#[tokio::test]
+async fn migration_target_dir_validation_and_failure_cleanup() {
+    let meta = meta();
+    let case = &meta["keyFileWal"];
+    let tmp = tempfile::tempdir().unwrap();
+    let src_data = copy_fixture_case(case["dir"].as_str().unwrap(), tmp.path());
+    let before = hash_files(&src_data);
+
+    // 1. Target dir already containing frpmesh.db must never be overwritten (409).
+    let occupied_dir = tmp.path().join("occupied-target");
+    std::fs::create_dir_all(&occupied_dir).unwrap();
+    std::fs::write(occupied_dir.join("frpmesh.db"), b"not-a-valid-db-keep-me").unwrap();
+    let occupied_before = hash_files(&occupied_dir);
+
+    let default_dir = tmp.path().join("default-app-data");
+    let store = DataDirPointerStore::new(&default_dir);
+    let app = AppCore::new_with_bootstrap_options(
+        &default_dir,
+        cfg(),
+        AppCoreBootstrapOptions {
+            default_data_dir: default_dir.clone(),
+            pointer_store: Some(store.clone()),
+        },
+    )
+    .await
+    .unwrap();
+
+    let err = app
+        .run_legacy_migration(src_data.to_str().unwrap(), None, Some(occupied_dir.to_string_lossy().into_owned()))
+        .await
+        .unwrap_err();
+    assert_eq!(err.status, 409);
+    assert_eq!(hash_files(&occupied_dir), occupied_before, "pre-existing DB in target dir must not change");
+    assert!(!occupied_dir.join(".panel-key").exists(), "failed pre-check must not drop a key into occupied dir");
+
+    // 2. Same as source or nested inside source is rejected (400) to protect source.
+    let err_same = app
+        .run_legacy_migration(src_data.to_str().unwrap(), None, Some(src_data.to_string_lossy().into_owned()))
+        .await
+        .unwrap_err();
+    assert_eq!(err_same.status, 400);
+
+    let nested_target = src_data.join("nested-target");
+    let err_nested = app
+        .run_legacy_migration(src_data.to_str().unwrap(), None, Some(nested_target.to_string_lossy().into_owned()))
+        .await
+        .unwrap_err();
+    assert_eq!(err_nested.status, 400);
+    assert_eq!(hash_files(&src_data), before, "source dir must not gain nested target files");
+
+    // 3. Target path pointing to a regular file is rejected (400).
+    let file_target = tmp.path().join("plain-file");
+    std::fs::write(&file_target, b"x").unwrap();
+    let err_file = app
+        .run_legacy_migration(src_data.to_str().unwrap(), None, Some(file_target.to_string_lossy().into_owned()))
+        .await
+        .unwrap_err();
+    assert_eq!(err_file.status, 400);
+
+    // 4. Wrong PANEL_SECRET failure on a secret-protected source leaves no partial files in custom target.
+    let sec_case = &meta["panelSecretDb"];
+    let sec_src = copy_fixture_case(sec_case["dir"].as_str().unwrap(), &tmp.path().join("sec-src"));
+    let sec_before = hash_files(&sec_src);
+    let clean_custom = tmp.path().join("clean-custom");
+    let err_secret = app
+        .run_legacy_migration(
+            sec_src.to_str().unwrap(),
+            Some("wrong-secret-for-custom-target".to_string()),
+            Some(clean_custom.to_string_lossy().into_owned()),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(err_secret.status, 400);
+    assert!(!clean_custom.join("frpmesh.db").exists());
+    assert!(!clean_custom.join("frpmesh.db.migrating").exists());
+    assert!(!clean_custom.join(".panel-key").exists());
+    assert!(!store.pointer_file.exists(), "failed migration must not persist custom pointer");
+    assert!(!app.is_running().await);
+    assert_eq!(hash_files(&sec_src), sec_before);
+    assert_eq!(hash_files(&src_data), before);
+}
+
+#[tokio::test]
+async fn fresh_init_to_custom_target_directory_persists_pointer() {
+    let tmp = tempfile::tempdir().unwrap();
+    let default_dir = tmp.path().join("default-app-data");
+    let custom_dir = tmp.path().join("fresh-custom-data");
+    let store = DataDirPointerStore::new(&default_dir);
+
+    let app = AppCore::new_with_bootstrap_options(
+        default_dir.clone(),
+        cfg(),
+        AppCoreBootstrapOptions {
+            default_data_dir: default_dir.clone(),
+            pointer_store: Some(store.clone()),
+        },
+    )
+    .await
+    .unwrap();
+
+    let init = app
+        .initialize_fresh_database(Some(custom_dir.to_string_lossy().into_owned()))
+        .await
+        .unwrap();
+    assert!(init.ok);
+    assert!(custom_dir.join("frpmesh.db").is_file());
+    assert!(custom_dir.join(".panel-key").is_file());
+    assert!(!default_dir.join("frpmesh.db").exists());
+    assert_eq!(login(&app, "admin", "admin123").await, 200);
+    drop(app);
+
+    let reopened_dir = store.resolve_initial(None);
+    assert_eq!(reopened_dir, custom_dir);
+    let app2 = AppCore::new_with_bootstrap_options(
+        reopened_dir,
+        cfg(),
+        AppCoreBootstrapOptions {
+            default_data_dir: default_dir,
+            pointer_store: Some(store.clone()),
+        },
+    )
+    .await
+    .unwrap();
+    assert!(app2.is_running().await);
+    assert_eq!(login(&app2, "admin", "admin123").await, 200);
 }

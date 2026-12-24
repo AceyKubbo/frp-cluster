@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod app_core;
+pub mod bootstrap_dir;
 pub mod batch;
 pub mod db;
 pub mod demo;

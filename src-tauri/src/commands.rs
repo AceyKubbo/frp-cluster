@@ -36,17 +36,19 @@ pub async fn run_legacy_migration(
     state: tauri::State<'_, Arc<AppCore>>,
     source_data_dir: String,
     panel_secret: Option<String>,
+    target_data_dir: Option<String>,
 ) -> Result<MigrationResult, CoreError> {
     state
-        .run_legacy_migration(&source_data_dir, panel_secret)
+        .run_legacy_migration(&source_data_dir, panel_secret, target_data_dir)
         .await
 }
 
 #[tauri::command(rename_all = "camelCase")]
 pub async fn initialize_fresh_database(
     state: tauri::State<'_, Arc<AppCore>>,
+    target_data_dir: Option<String>,
 ) -> Result<MigrationResult, CoreError> {
-    state.initialize_fresh_database().await
+    state.initialize_fresh_database(target_data_dir).await
 }
 
 #[derive(Debug, Clone, Deserialize)]

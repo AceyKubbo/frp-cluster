@@ -1,4 +1,5 @@
 use crate::api::{ApiRequest, ApiResponse};
+use crate::bootstrap_dir::{paths_equivalent, DataDirPointerStore};
 use crate::db::schema;
 use crate::db::{all_sql, run_sql};
 use crate::error::{CoreError, CoreResult};
@@ -29,8 +30,19 @@ pub struct BootstrapStatus {
     pub state: String,
     pub target_dir: String,
     pub target_db_path: String,
+    pub default_target_dir: String,
+    pub is_custom_target_dir: bool,
     pub legacy_candidates: Vec<LegacyCandidate>,
     pub default_username: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct AppCoreBootstrapOptions {
+    /// System default data directory shown as the default target in bootstrap UI.
+    pub default_data_dir: PathBuf,
+    /// Pointer store used to remember a custom target directory across restarts.
+    /// `None` disables reading/writing the pointer (e.g. when FRPCLUSTER_DATA_DIR is set explicitly).
+    pub pointer_store: Option<DataDirPointerStore>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -56,8 +68,9 @@ pub struct MigrationResult {
 }
 
 pub struct AppCore {
-    pub data_dir: PathBuf,
-    pub db_path: PathBuf,
+    data_dir: RwLock<PathBuf>,
+    default_data_dir: PathBuf,
+    pointer_store: Option<DataDirPointerStore>,
     runtime: RwLock<Option<Arc<RuntimeCore>>>,
     bootstrap_lock: Mutex<()>,
     config: CoreRuntimeConfig,
@@ -68,12 +81,30 @@ pub struct AppCore {
 impl AppCore {
     pub async fn new(data_dir: impl Into<PathBuf>, config: CoreRuntimeConfig) -> CoreResult<Arc<Self>> {
         let data_dir = data_dir.into();
+        Self::new_with_bootstrap_options(
+            data_dir.clone(),
+            config,
+            AppCoreBootstrapOptions {
+                default_data_dir: data_dir,
+                pointer_store: None,
+            },
+        )
+        .await
+    }
+
+    pub async fn new_with_bootstrap_options(
+        data_dir: impl Into<PathBuf>,
+        config: CoreRuntimeConfig,
+        options: AppCoreBootstrapOptions,
+    ) -> CoreResult<Arc<Self>> {
+        let data_dir = data_dir.into();
         let db_path = data_dir.join("frpmesh.db");
         let existing = db_path.exists();
         let (events_tx, _) = broadcast::channel(1024);
         let core = Arc::new(Self {
-            data_dir: data_dir.clone(),
-            db_path: db_path.clone(),
+            data_dir: RwLock::new(data_dir.clone()),
+            default_data_dir: options.default_data_dir,
+            pointer_store: options.pointer_store,
             runtime: RwLock::new(None),
             bootstrap_lock: Mutex::new(()),
             config: config.clone(),
@@ -81,10 +112,18 @@ impl AppCore {
             events: events_tx,
         });
         if existing {
-            let rt = core.build_runtime(seed_demo_flag(&config)).await?;
+            let rt = core.build_runtime(&data_dir, seed_demo_flag(&config)).await?;
             *core.runtime.write().await = Some(rt);
         }
         Ok(core)
+    }
+
+    pub async fn data_dir(&self) -> PathBuf {
+        self.data_dir.read().await.clone()
+    }
+
+    pub async fn db_path(&self) -> PathBuf {
+        self.data_dir.read().await.join("frpmesh.db")
     }
 
     pub fn subscribe_events(&self) -> broadcast::Receiver<CoreEvent> {
@@ -99,10 +138,10 @@ impl AppCore {
         self.runtime.read().await.is_some()
     }
 
-    async fn build_runtime(&self, seed_demo: bool) -> CoreResult<Arc<RuntimeCore>> {
+    async fn build_runtime(&self, data_dir: &Path, seed_demo: bool) -> CoreResult<Arc<RuntimeCore>> {
         let rt = RuntimeCore::open(
-            self.db_path.clone(),
-            self.data_dir.clone(),
+            data_dir.join("frpmesh.db"),
+            data_dir.to_path_buf(),
             self.config.clone(),
         )
         .await?;
@@ -160,14 +199,17 @@ impl AppCore {
 
     pub async fn bootstrap_status(&self) -> BootstrapStatus {
         let running = self.is_running().await;
+        let data_dir = self.data_dir().await;
         BootstrapStatus {
             state: if running { "ready".to_string() } else { "bootstrap".to_string() },
-            target_dir: self.data_dir.to_string_lossy().into_owned(),
-            target_db_path: self.db_path.to_string_lossy().into_owned(),
+            target_dir: data_dir.to_string_lossy().into_owned(),
+            target_db_path: data_dir.join("frpmesh.db").to_string_lossy().into_owned(),
+            default_target_dir: self.default_data_dir.to_string_lossy().into_owned(),
+            is_custom_target_dir: !paths_equivalent(&data_dir, &self.default_data_dir),
             legacy_candidates: if running {
                 Vec::new()
             } else {
-                detect_legacy_candidates(&self.data_dir)
+                detect_legacy_candidates(&data_dir, &self.default_data_dir)
             },
             default_username: self.config.admin_user.clone(),
         }
@@ -190,13 +232,61 @@ impl AppCore {
             .map_err(|e| CoreError::internal(e.to_string()))?
     }
 
+    /// Validate and create (if needed) the target data directory for bootstrap init/migration.
+    async fn prepare_target_dir(&self, requested: Option<&str>) -> CoreResult<PathBuf> {
+        let target_dir = match requested.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(custom) => PathBuf::from(custom),
+            None => self.data_dir().await,
+        };
+        if target_dir.exists() && !target_dir.is_dir() {
+            return Err(CoreError::bad_request("目标数据目录不是有效的文件夹路径"));
+        }
+        std::fs::create_dir_all(&target_dir)
+            .map_err(|e| CoreError::bad_request(format!("无法创建目标数据目录：{e}")))?;
+
+        let probe = target_dir.join(format!(".write-probe-{}", uuid()));
+        match std::fs::write(&probe, b"ok") {
+            Ok(_) => {
+                let _ = std::fs::remove_file(&probe);
+            }
+            Err(e) => {
+                return Err(CoreError::bad_request(format!("目标数据目录不可写：{e}")));
+            }
+        }
+        Ok(target_dir)
+    }
+
+    fn ensure_target_db_absent(target_dir: &Path) -> CoreResult<PathBuf> {
+        let target_db = target_dir.join("frpmesh.db");
+        if target_db.exists() {
+            return Err(CoreError::conflict(
+                "所选目标目录下已存在 frpmesh.db，为避免覆盖请选择其他目录，或直接使用该目录启动",
+            ));
+        }
+        Ok(target_db)
+    }
+
+    fn persist_target_dir(&self, target_dir: &Path) -> Option<String> {
+        if let Some(store) = &self.pointer_store {
+            if let Err(e) = store.persist_chosen(target_dir) {
+                tracing::warn!(dir = %target_dir.display(), error = %e.message, "persist custom data dir pointer failed");
+                return Some(format!(
+                    "（注意：数据已保存到该目录，但目录记忆写入失败：{}，下次启动可通过 FRPCLUSTER_DATA_DIR 指定）",
+                    e.message
+                ));
+            }
+        }
+        None
+    }
+
     pub async fn run_legacy_migration(
         self: &Arc<Self>,
         source_data_dir: &str,
         panel_secret: Option<String>,
+        target_data_dir: Option<String>,
     ) -> CoreResult<MigrationResult> {
         let _guard = self.bootstrap_lock.lock().await;
-        if self.is_running().await || self.db_path.exists() {
+        if self.is_running().await {
             return Err(CoreError::conflict("目标数据库已初始化，不能重复执行整库迁移"));
         }
         let source_dir = PathBuf::from(source_data_dir.trim());
@@ -205,20 +295,29 @@ impl AppCore {
         }
         let src_canon = std::fs::canonicalize(&source_dir)
             .map_err(|_| CoreError::bad_request("源数据目录不存在"))?;
-        if let Ok(dst_canon) = std::fs::canonicalize(&self.data_dir) {
-            if src_canon == dst_canon {
-                return Err(CoreError::bad_request("源数据目录不能与目标目录相同"));
-            }
+        if !src_canon.is_dir() {
+            return Err(CoreError::bad_request("源数据目录不是有效的文件夹"));
         }
         let src_db = source_dir.join("frpmesh.db");
         if !src_db.is_file() {
             return Err(CoreError::bad_request("所选目录下未找到 frpmesh.db"));
         }
 
-        std::fs::create_dir_all(&self.data_dir)?;
-        let target_db = self.db_path.clone();
-        let tmp_db = self.data_dir.join("frpmesh.db.migrating");
-        let target_dir_for_key = self.data_dir.clone();
+        let target_dir = self.prepare_target_dir(target_data_dir.as_deref()).await?;
+        let dst_canon = std::fs::canonicalize(&target_dir)
+            .map_err(|e| CoreError::bad_request(format!("无法访问目标数据目录：{e}")))?;
+        if src_canon == dst_canon {
+            return Err(CoreError::bad_request("目标数据目录不能与源数据目录相同"));
+        }
+        if dst_canon.starts_with(&src_canon) {
+            return Err(CoreError::bad_request(
+                "目标数据目录不能位于源数据目录内部，以保证源目录不被改动",
+            ));
+        }
+
+        let target_db = Self::ensure_target_db_absent(&target_dir)?;
+        let tmp_db = target_dir.join("frpmesh.db.migrating");
+        let target_dir_for_key = target_dir.clone();
         let explicit_secret = panel_secret.filter(|s| !s.trim().is_empty());
 
         let (user_count, node_count, cluster_count, backup_count) =
@@ -235,7 +334,15 @@ impl AppCore {
             .await
             .map_err(|e| CoreError::internal(format!("迁移任务异常：{e}")))??;
 
-        let rt = self.build_runtime(false).await?;
+        let rt = match self.build_runtime(&target_dir, false).await {
+            Ok(rt) => rt,
+            Err(e) => {
+                remove_sqlite_sidecars(&target_dir.join("frpmesh.db"));
+                return Err(e);
+            }
+        };
+        let pointer_note = self.persist_target_dir(&target_dir);
+        *self.data_dir.write().await = target_dir;
         *self.runtime.write().await = Some(rt);
 
         Ok(MigrationResult {
@@ -244,16 +351,28 @@ impl AppCore {
             node_count,
             cluster_count,
             backup_count,
-            message: "旧版数据迁移完成".to_string(),
+            message: format!("旧版数据迁移完成{}", pointer_note.unwrap_or_default()),
         })
     }
 
-    pub async fn initialize_fresh_database(self: &Arc<Self>) -> CoreResult<MigrationResult> {
+    pub async fn initialize_fresh_database(
+        self: &Arc<Self>,
+        target_data_dir: Option<String>,
+    ) -> CoreResult<MigrationResult> {
         let _guard = self.bootstrap_lock.lock().await;
-        if self.is_running().await || self.db_path.exists() {
+        if self.is_running().await {
             return Err(CoreError::conflict("目标数据库已初始化，无需重复创建"));
         }
-        let rt = self.build_runtime(self.config.seed_demo).await?;
+        let target_dir = self.prepare_target_dir(target_data_dir.as_deref()).await?;
+        Self::ensure_target_db_absent(&target_dir)?;
+
+        let rt = match self.build_runtime(&target_dir, self.config.seed_demo).await {
+            Ok(rt) => rt,
+            Err(e) => {
+                remove_sqlite_sidecars(&target_dir.join("frpmesh.db"));
+                return Err(e);
+            }
+        };
         let counts = rt
             .db
             .run(|conn| {
@@ -272,6 +391,8 @@ impl AppCore {
                 ))
             })
             .await?;
+        let pointer_note = self.persist_target_dir(&target_dir);
+        *self.data_dir.write().await = target_dir;
         *self.runtime.write().await = Some(rt);
         Ok(MigrationResult {
             ok: true,
@@ -279,7 +400,7 @@ impl AppCore {
             node_count: counts.1,
             cluster_count: counts.2,
             backup_count: counts.3,
-            message: "已创建全新数据库".to_string(),
+            message: format!("已创建全新数据库{}", pointer_note.unwrap_or_default()),
         })
     }
 
@@ -303,7 +424,7 @@ fn path_eq_ignore_case(a: &Path, b: &Path) -> bool {
     sa == sb
 }
 
-fn detect_legacy_candidates(target_data_dir: &Path) -> Vec<LegacyCandidate> {
+fn detect_legacy_candidates(target_data_dir: &Path, default_data_dir: &Path) -> Vec<LegacyCandidate> {
     let mut data_dirs: Vec<PathBuf> = Vec::new();
     if let Ok(extra) = std::env::var("FRPCLUSTER_LEGACY_SCAN_DIR") {
         if !extra.trim().is_empty() {
@@ -340,7 +461,7 @@ fn detect_legacy_candidates(target_data_dir: &Path) -> Vec<LegacyCandidate> {
             continue;
         }
         seen.push(dir.clone());
-        if path_eq_ignore_case(&dir, target_data_dir) {
+        if path_eq_ignore_case(&dir, target_data_dir) || path_eq_ignore_case(&dir, default_data_dir) {
             continue;
         }
         let db = dir.join("frpmesh.db");

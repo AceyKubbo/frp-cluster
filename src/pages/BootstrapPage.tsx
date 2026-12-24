@@ -35,7 +35,9 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
   const candidates = initialStatus?.legacyCandidates ?? [];
   const defaultUsername = initialStatus?.defaultUsername || 'admin';
 
+  const defaultTargetDir = initialStatus?.defaultTargetDir || initialStatus?.targetDir || '';
   const [sourceDir, setSourceDir] = useState(candidates[0]?.dataDir ?? '');
+  const [targetDir, setTargetDir] = useState(initialStatus?.targetDir || defaultTargetDir);
   const [inspect, setInspect] = useState<InspectLegacyResult | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [panelSecret, setPanelSecret] = useState('');
@@ -93,13 +95,24 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
     }
   };
 
+  const handlePickTargetFolder = async () => {
+    setError('');
+    try {
+      const picked = await pickDataDirectory();
+      if (picked) setTargetDir(picked);
+    } catch (err) {
+      setError(invokeErrorMessage(err, '打开目录选择框失败'));
+    }
+  };
+
   const handleMigrate = async () => {
     const clean = sourceDir.trim();
-    if (!clean || migrating) return;
+    const cleanTarget = targetDir.trim();
+    if (!clean || !cleanTarget || migrating) return;
     setMigrating(true);
     setError('');
     try {
-      const res = await runLegacyMigration(clean, panelSecret || undefined);
+      const res = await runLegacyMigration(clean, panelSecret || undefined, cleanTarget);
       if (!res.ok) throw new Error(res.message || '迁移未完成');
       onReady();
     } catch (err) {
@@ -109,10 +122,12 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
   };
 
   const handleFresh = async () => {
+    const cleanTarget = targetDir.trim();
+    if (!cleanTarget) return;
     setFreshLoading(true);
     setError('');
     try {
-      await initializeFreshDatabase();
+      await initializeFreshDatabase(cleanTarget);
       setFreshOpen(false);
       onReady();
     } catch (err) {
@@ -125,8 +140,11 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
   const migrateDisabled =
     migrating ||
     !sourceDir.trim() ||
+    !targetDir.trim() ||
     inspecting ||
     (Boolean(inspect?.needsPanelSecret) && !panelSecret.trim());
+
+  const isCustomTargetInput = Boolean(targetDir.trim()) && targetDir.trim() !== defaultTargetDir;
 
   return (
     <div className="login-page">
@@ -146,7 +164,7 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
             <div className="eyebrow mono">LOCAL RUST CORE</div>
             <h1 className="login-hero-title">桌面核心已就绪，<br />先安顿好你的数据。</h1>
             <p className="login-hero-desc">
-              所有业务与网络请求由本地 Rust 内核直接执行，不开放本地 HTTP 端口；数据保存在当前用户的本地应用数据目录中。
+              所有业务与网络请求由本地 Rust 内核直接执行，不开放本地 HTTP 端口；数据默认保存在本地应用数据目录，也可指定自定义目录。
             </p>
           </div>
 
@@ -172,7 +190,7 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
           <div className="eyebrow mono text-teal">LOCAL DATA BOOTSTRAP</div>
           <h2 className="login-card-title">初始化本地数据</h2>
           <p className="login-card-sub">
-            目标数据目录：<span className="mono text-xs" title={initialStatus?.targetDir}>{initialStatus?.targetDir || '系统本地应用数据目录'}</span>
+            支持将旧库迁移到自定义目标目录（或默认本地应用目录），源目录不会被修改。
           </p>
 
           {loadError && (
@@ -254,6 +272,48 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
             </div>
           </div>
 
+          <div className="field bootstrap-mt-12">
+            <label className="field-label" htmlFor="bootstrap-target-dir">目标数据目录（迁移/新建库的保存位置）</label>
+            <div className="flex items-center gap-8">
+              <input
+                id="bootstrap-target-dir"
+                data-testid="bootstrap-target-input"
+                className="input mono flex-1"
+                value={targetDir}
+                onChange={(e) => setTargetDir(e.target.value)}
+                placeholder={defaultTargetDir || '请输入或选择目标数据目录'}
+                disabled={migrating || freshLoading}
+              />
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                data-testid="bootstrap-target-browse-btn"
+                title="选择目标数据目录"
+                disabled={migrating || freshLoading}
+                onClick={() => void handlePickTargetFolder()}
+              >
+                <FolderOpen size={13} /> 浏览
+              </button>
+              {defaultTargetDir && targetDir.trim() !== defaultTargetDir && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  data-testid="bootstrap-target-default-btn"
+                  title={`恢复默认目录：${defaultTargetDir}`}
+                  disabled={migrating || freshLoading}
+                  onClick={() => setTargetDir(defaultTargetDir)}
+                >
+                  恢复默认
+                </button>
+              )}
+            </div>
+            <div className="text-xs text-muted mt-6" data-testid="bootstrap-target-hint">
+              {isCustomTargetInput
+                ? '数据将写入指定目录并自动记忆（若设置了 FRPCLUSTER_DATA_DIR 环境变量则优先使用环境变量目录）。'
+                : '当前为默认目录（系统本地应用数据目录），可点击「浏览」或手动输入其他文件夹。'}
+            </div>
+          </div>
+
           {notice && inspect?.valid && (
             <div className="inline-alert inline-alert-success bootstrap-mt-10">
               <CheckCircle2 size={15} />
@@ -315,7 +375,7 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
             type="button"
             className="btn btn-outline w-full"
             data-testid="bootstrap-fresh-btn"
-            disabled={migrating || freshLoading}
+            disabled={migrating || freshLoading || !targetDir.trim()}
             onClick={() => setFreshOpen(true)}
           >
             不使用旧库，创建全新数据库
@@ -337,7 +397,7 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
           }}
           description={
             <div>
-              将在本地应用数据目录创建全新的 FrpCluster 数据库与独立加密密钥文件。
+              将在目标目录 <span className="mono text-xs">{targetDir.trim() || defaultTargetDir || '系统本地应用数据目录'}</span> 创建全新的 FrpCluster 数据库与独立加密密钥文件（若指定自定义目录将自动记忆，下次启动直接打开）。
               {candidates.length > 0 && ' 检测到的旧版目录不会被修改或删除，之后仍可在面板中通过「面板数据配置导入」导入节点配置。'}
             </div>
           }

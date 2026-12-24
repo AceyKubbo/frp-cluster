@@ -3,6 +3,8 @@
 mod commands;
 mod events;
 
+use frp_core::app_core::AppCoreBootstrapOptions;
+use frp_core::bootstrap_dir::DataDirPointerStore;
 use frp_core::runtime::CoreRuntimeConfig;
 use frp_core::AppCore;
 use std::path::PathBuf;
@@ -12,17 +14,6 @@ use tauri::Manager;
 struct LogGuardHolder {
     #[allow(dead_code)]
     guard: tracing_appender::non_blocking::WorkerGuard,
-}
-
-fn resolve_data_dir(app: &tauri::AppHandle) -> PathBuf {
-    if let Ok(custom) = std::env::var("FRPCLUSTER_DATA_DIR") {
-        if !custom.trim().is_empty() {
-            return PathBuf::from(custom.trim());
-        }
-    }
-    app.path()
-        .app_local_data_dir()
-        .unwrap_or_else(|_| PathBuf::from("./data"))
 }
 
 fn main() {
@@ -46,7 +37,23 @@ fn main() {
             commands::pick_data_directory,
         ])
         .setup(|app| {
-            let data_dir = resolve_data_dir(&app.handle());
+            // FRPCLUSTER_DEFAULT_DATA_DIR overrides the base default directory (used by E2E for
+            // isolated pointer persistence tests; normal runs use app_local_data_dir).
+            let default_dir = std::env::var("FRPCLUSTER_DEFAULT_DATA_DIR")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from)
+                .or_else(|| app.path().app_local_data_dir().ok())
+                .unwrap_or_else(|| PathBuf::from("./data"));
+            let store = DataDirPointerStore::new(&default_dir);
+            let env_override = std::env::var("FRPCLUSTER_DATA_DIR").ok();
+            let has_env_override = env_override
+                .as_deref()
+                .map(str::trim)
+                .is_some_and(|s| !s.is_empty());
+            // Priority: FRPCLUSTER_DATA_DIR env > saved custom directory pointer > default app-local dir.
+            let data_dir = store.resolve_initial(env_override.as_deref());
             std::fs::create_dir_all(&data_dir)?;
             let log_dir = data_dir.join("logs");
             std::fs::create_dir_all(&log_dir)?;
@@ -77,7 +84,17 @@ fn main() {
             cfg.start_monitor = true;
             cfg.expose_internal_errors = cfg!(debug_assertions);
 
-            let core = tauri::async_runtime::block_on(AppCore::new(&data_dir, cfg))?;
+            // When FRPCLUSTER_DATA_DIR explicitly overrides the directory (E2E / advanced users),
+            // never overwrite the persisted default pointer on disk.
+            let pointer_store = if has_env_override { None } else { Some(store) };
+            let core = tauri::async_runtime::block_on(AppCore::new_with_bootstrap_options(
+                &data_dir,
+                cfg,
+                AppCoreBootstrapOptions {
+                    default_data_dir: default_dir,
+                    pointer_store,
+                },
+            ))?;
             app.manage(core.clone());
             events::spawn_event_bridge(app.handle().clone(), core);
 

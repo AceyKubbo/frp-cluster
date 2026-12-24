@@ -11,6 +11,8 @@ export interface BootstrapStatus {
   state: 'bootstrap' | 'ready' | string;
   targetDir: string;
   targetDbPath: string;
+  defaultTargetDir?: string;
+  isCustomTargetDir?: boolean;
   legacyCandidates: LegacyCandidate[];
   defaultUsername: string;
 }
@@ -41,15 +43,22 @@ export function inspectLegacySource(dataDir: string): Promise<InspectLegacyResul
   return invoke<InspectLegacyResult>('inspect_legacy_source', { dataDir });
 }
 
-export function runLegacyMigration(sourceDataDir: string, panelSecret?: string): Promise<MigrationResult> {
+export function runLegacyMigration(
+  sourceDataDir: string,
+  panelSecret?: string,
+  targetDataDir?: string,
+): Promise<MigrationResult> {
   return invoke<MigrationResult>('run_legacy_migration', {
     sourceDataDir,
     panelSecret: panelSecret && panelSecret.trim() ? panelSecret : null,
+    targetDataDir: targetDataDir && targetDataDir.trim() ? targetDataDir.trim() : null,
   });
 }
 
-export function initializeFreshDatabase(): Promise<MigrationResult> {
-  return invoke<MigrationResult>('initialize_fresh_database');
+export function initializeFreshDatabase(targetDataDir?: string): Promise<MigrationResult> {
+  return invoke<MigrationResult>('initialize_fresh_database', {
+    targetDataDir: targetDataDir && targetDataDir.trim() ? targetDataDir.trim() : null,
+  });
 }
 
 export function pickDataDirectory(): Promise<string | null> {

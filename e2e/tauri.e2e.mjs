@@ -41,6 +41,31 @@ async function loginDefault(browser) {
   await nav.waitForDisplayed({ timeout: 30000 });
 }
 
+async function loginWithAccount(browser, username, password) {
+  const userInput = await browser.$('#login-username');
+  await userInput.waitForDisplayed({ timeout: 30000 });
+  await userInput.setValue(username);
+  const pwdInput = await browser.$(PASS_SELECTOR);
+  await pwdInput.setValue(password);
+  await (await browser.$('button[type="submit"]')).click();
+  const nav = await browser.$('a[href="#/overview"]');
+  await nav.waitForExist({ timeout: 30000 });
+  await nav.waitForDisplayed({ timeout: 30000 });
+}
+
+async function assertMigratedNodesVisible(browser, timeoutMsg) {
+  const nodesLink = await browser.$('a[href="#/nodes"]');
+  await nodesLink.waitForExist({ timeout: 30000 });
+  await nodesLink.click();
+  await browser.waitUntil(
+    async () => {
+      const src = await browser.getPageSource();
+      return src.includes('mig-frps') && src.includes('wal-only-frps');
+    },
+    { timeout: 30000, timeoutMsg },
+  );
+}
+
 export async function runScenarioFreshPhase1(browser, { testResultsDir, appIds = [] }) {
   const freshBtn = await browser.$('[data-testid="bootstrap-fresh-btn"]');
   await freshBtn.waitForDisplayed({ timeout: 25000 });
@@ -118,25 +143,58 @@ export async function runScenarioMigrationPhase3(browser, { sourceDataDir, admin
   await browser.waitUntil(async () => !(await browser.$('[data-testid="bootstrap-migrate-btn"]').getAttribute('disabled')) || (await browser.$('[data-testid="bootstrap-migrate-btn"]').isEnabled()), { timeout: 10000 });
   await (await browser.$('[data-testid="bootstrap-migrate-btn"]')).click();
 
-  const userInput = await browser.$('#login-username');
-  await userInput.waitForDisplayed({ timeout: 30000 });
-  await userInput.setValue(adminUsername);
-  const pwdInput = await browser.$(PASS_SELECTOR);
-  await pwdInput.setValue(adminPassword);
-  await (await browser.$('button[type="submit"]')).click();
-
-  const nodesLink = await browser.$('a[href="#/nodes"]');
-  await nodesLink.waitForExist({ timeout: 30000 });
-  await nodesLink.click();
-
-  await browser.waitUntil(
-    async () => {
-      const src = await browser.getPageSource();
-      return src.includes('mig-frps') && src.includes('wal-only-frps');
-    },
-    { timeout: 30000, timeoutMsg: '迁移后节点列表未包含 mig-frps 与 WAL 中的 wal-only-frps' },
-  );
+  await loginWithAccount(browser, adminUsername, adminPassword);
+  await assertMigratedNodesVisible(browser, '迁移后节点列表未包含 mig-frps 与 WAL 中的 wal-only-frps');
   await browser.saveScreenshot(path.join(testResultsDir, 'e2e-06-migrated-nodes.png'));
   await assertNoListenAndNoChildRuntime(appIds);
   await assertNoAppErrors(browser, 'migration-phase3');
+}
+
+export async function runScenarioCustomTargetMigrationPhase(browser, { sourceDataDir, targetDataDir, adminUsername, adminPassword, testResultsDir, appIds = [] }) {
+  const srcInput = await browser.$('[data-testid="bootstrap-source-input"]');
+  await srcInput.waitForDisplayed({ timeout: 25000 });
+  await srcInput.setValue(sourceDataDir);
+
+  await (await browser.$('[data-testid="bootstrap-inspect-btn"]')).click();
+  await browser.waitUntil(async () => (await browser.getPageSource()).includes('已读取旧库'), {
+    timeout: 20000,
+    timeoutMsg: '旧库目录检查未完成',
+  });
+
+  // Specify a custom target directory different from the default target directory.
+  const targetInput = await browser.$('[data-testid="bootstrap-target-input"]');
+  await targetInput.waitForDisplayed({ timeout: 10000 });
+  await targetInput.setValue(targetDataDir);
+  const actualTarget = await targetInput.getValue();
+  if (actualTarget !== targetDataDir) {
+    throw new Error(`目标目录输入框值不符：期望 ${targetDataDir}，实际 ${actualTarget}`);
+  }
+  // Reset button appears for custom target; keep custom target after verifying it resets to default.
+  const resetBtn = await browser.$('[data-testid="bootstrap-target-default-btn"]');
+  await resetBtn.waitForDisplayed({ timeout: 5000 });
+  await browser.saveScreenshot(path.join(testResultsDir, 'e2e-07-custom-target-specified.png'));
+
+  const migrateBtn = await browser.$('[data-testid="bootstrap-migrate-btn"]');
+  await browser.waitUntil(async () => await migrateBtn.isEnabled(), { timeout: 10000 });
+  await migrateBtn.click();
+
+  await loginWithAccount(browser, adminUsername, adminPassword);
+  await assertMigratedNodesVisible(browser, '迁移到自定义目录后节点列表未包含迁移节点');
+  await browser.saveScreenshot(path.join(testResultsDir, 'e2e-08-custom-target-migrated.png'));
+  await assertNoListenAndNoChildRuntime(appIds);
+  await assertNoAppErrors(browser, 'custom-target-migration');
+}
+
+export async function runScenarioCustomTargetPersistPhase(browser, { adminUsername, adminPassword, testResultsDir, appIds = [] }) {
+  // Without FRPCLUSTER_DATA_DIR, saved pointer must resolve custom target dir and open DB directly.
+  const userInput = await browser.$('#login-username');
+  await userInput.waitForDisplayed({ timeout: 25000 });
+  const hasBootstrapFresh = await browser.$('[data-testid="bootstrap-fresh-btn"]').isExisting();
+  if (hasBootstrapFresh) throw new Error('自定义目标目录已初始化，重启后仍进入了 Bootstrap 页面');
+
+  await loginWithAccount(browser, adminUsername, adminPassword);
+  await assertMigratedNodesVisible(browser, '重启后未从自定义目标目录读取到迁移节点');
+  await browser.saveScreenshot(path.join(testResultsDir, 'e2e-09-custom-target-restart.png'));
+  await assertNoListenAndNoChildRuntime(appIds);
+  await assertNoAppErrors(browser, 'custom-target-persist');
 }
