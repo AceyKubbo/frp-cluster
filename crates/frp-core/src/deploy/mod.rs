@@ -32,8 +32,8 @@ use crate::security::encrypt_secret;
 use crate::ssh::{assert_safe_config_path, assert_safe_service_name, shell_quote, SshConnectOptions, SshExecutor};
 use crate::upgrade::{
     assert_safe_unix_binary_path, build_upgrade_download_url, exec_remote_with_limits, field,
-    frp_arch_from_machine, has_control_char, is_js_space, last_error_line, non_empty, normalize_frp_version,
-    parse_markers, utf16_suffix, validate_upgrade_download_base,
+    frp_arch_from_machine, has_control_char, has_js_space_or_control, is_js_space, last_error_line, non_empty,
+    normalize_frp_version, parse_markers, utf16_suffix, validate_upgrade_download_base,
 };
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -229,7 +229,7 @@ fn assert_safe_host(value: &str, label: &str) -> CoreResult<String> {
     if v.encode_utf16().count() > 255 {
         return Err(CoreError::bad_request(format!("{label} 过长（最多 255 字符）")));
     }
-    if v.chars().any(|c| is_js_space(c) || (c as u32) < 0x20 || (c as u32) == 0x7f) {
+    if has_js_space_or_control(v) {
         return Err(CoreError::bad_request(format!("{label} 不能包含空白或控制字符")));
     }
     Ok(v.to_string())

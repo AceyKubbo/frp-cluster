@@ -1068,7 +1068,7 @@ pub fn apply_panel_config_import(
     opts: &ApplyImportOptions,
     security: &SecurityContext,
 ) -> CoreResult<PanelConfigImportResult> {
-    let tx = conn.unchecked_transaction()?;
+    let mut tx = conn.unchecked_transaction()?;
     let mut result = PanelConfigImportResult {
         dry_run: opts.dry_run,
         format: opts.format.clone(),
@@ -1093,7 +1093,7 @@ pub fn apply_panel_config_import(
             None => format!("分组 #{}", i + 1),
         };
 
-        let sp = tx.savepoint()?;
+        let mut sp = tx.savepoint()?;
         let res = apply_one_cluster(&sp, raw_item);
         match res {
             Ok(item) => {
@@ -1127,7 +1127,7 @@ pub fn apply_panel_config_import(
             format!("节点 #{}", i + 1)
         };
 
-        let sp = tx.savepoint()?;
+        let mut sp = tx.savepoint()?;
         let res = apply_one_node(&sp, raw_item, security);
         match res {
             Ok(out) => {

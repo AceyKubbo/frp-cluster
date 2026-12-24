@@ -1116,7 +1116,7 @@ pub async fn collect_frpc_http_with_client(
         }
     }
 
-    let mut store = false;
+    let store;
     let mut store_proxies: Vec<Value> = Vec::new();
     match client.get_json(&target, "/api/store/proxies").await {
         Ok(s_res) => {

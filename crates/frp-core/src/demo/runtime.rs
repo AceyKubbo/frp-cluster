@@ -1052,7 +1052,7 @@ fn store_def_to_runtime_proxy(def: &Value, prev: Option<&Value>) -> Value {
 }
 
 async fn sim_write_delay() {
-    let ms = 300 + u64::from(rand::thread_rng().gen_range(0..700));
+    let ms: u64 = 300 + rand::thread_rng().gen_range(0..700);
     tokio::time::sleep(Duration::from_millis(ms)).await;
 }
 
@@ -1147,10 +1147,10 @@ pub async fn create_demo_store_proxy(core: &RuntimeCore, conn: &NodeConnInput, p
                 None => cur.proxies.push(runtime),
             }
             reg.put_state(&c.id, cur);
-            persist_demo_state_cache_sync(db, &reg, &c.id)
+            persist_demo_state_cache_sync(db, &reg, &c.id)?;
+            Ok(clean)
         })
-        .await?;
-    Ok(clean)
+        .await
 }
 
 pub async fn update_demo_store_proxy(
@@ -1255,10 +1255,10 @@ pub async fn create_demo_store_visitor(core: &RuntimeCore, conn: &NodeConnInput,
             let mut cur = ensure_demo_state_sync(db, &reg, &c)?;
             cur.store_visitors.push(clean.clone());
             reg.put_state(&c.id, cur);
-            persist_demo_state_cache_sync(db, &reg, &c.id)
+            persist_demo_state_cache_sync(db, &reg, &c.id)?;
+            Ok(clean)
         })
-        .await?;
-    Ok(clean)
+        .await
 }
 
 pub async fn update_demo_store_visitor(
@@ -1300,10 +1300,10 @@ pub async fn update_demo_store_visitor(
                 cur.store_visitors[i] = clean.clone();
             }
             reg.put_state(&c.id, cur);
-            persist_demo_state_cache_sync(db, &reg, &c.id)
+            persist_demo_state_cache_sync(db, &reg, &c.id)?;
+            Ok(clean)
         })
-        .await?;
-    Ok(clean)
+        .await
 }
 
 pub async fn delete_demo_store_visitor(core: &RuntimeCore, conn: &NodeConnInput, name: &str) -> CoreResult<()> {

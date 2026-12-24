@@ -197,7 +197,7 @@ pub fn seed_demo_data_sync(
             "SELECT id FROM nodes WHERE endpoint = ? AND kind = ?",
             &[json!(endpoint), json!("frps")],
         )?;
-        let id = existing.map(|r| str_or_empty(r.get("id"))).unwrap_or_else(|| f.id.to_string());
+        let id = existing.as_ref().map(|r| str_or_empty(r.get("id"))).unwrap_or_else(|| f.id.to_string());
         let cluster_id = cluster_id_map.get(f.cluster_id).cloned().unwrap_or_else(|| f.cluster_id.to_string());
         if existing.is_some() {
             run_sql(
@@ -266,7 +266,7 @@ pub fn seed_demo_data_sync(
             "SELECT id FROM nodes WHERE endpoint = ? AND kind = ?",
             &[json!(endpoint), json!("frpc")],
         )?;
-        let id = existing.map(|r| str_or_empty(r.get("id"))).unwrap_or_else(|| format!("demo-frpc-{}", fc.slug));
+        let id = existing.as_ref().map(|r| str_or_empty(r.get("id"))).unwrap_or_else(|| format!("demo-frpc-{}", fc.slug));
         let cluster_id = cluster_id_map.get(frps_seed.cluster_id).cloned().unwrap_or_else(|| frps_seed.cluster_id.to_string());
         let upstream_row = get_one(conn, "SELECT id FROM nodes WHERE endpoint = ?", &[json!(format!("demo://frps-{}", frps_seed.slug))])?;
         let upstream_id = upstream_row.map(|r| str_or_empty(r.get("id"))).unwrap_or_else(|| frps_seed.id.to_string());
