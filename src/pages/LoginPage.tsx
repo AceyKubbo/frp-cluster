@@ -40,7 +40,7 @@ export function LoginPage() {
           <div className="login-brand-row">
             <BrandLogo size={44} />
             <div>
-              <div className="login-brand-name">frpCluster</div>
+              <div className="login-brand-name">FrpCluster</div>
               <div className="login-brand-sub">FRP 集群控制面板</div>
             </div>
             <span className="login-brand-tag mono">v1.0</span>
@@ -69,7 +69,7 @@ export function LoginPage() {
       <div className="login-form-side">
         <div className="login-card">
           <div className="login-card-brand-mobile">
-            <BrandLogo size={34} /> <strong>frpCluster</strong>
+            <BrandLogo size={34} /> <strong>FrpCluster</strong>
           </div>
           <div className="eyebrow mono text-teal">CONTROL PLANE ACCESS</div>
           <h2 className="login-card-title">登录控制台</h2>
@@ -155,7 +155,7 @@ export function LoginPage() {
             </p>
           </div>
 
-          <div className="login-footer-line mono">frpCluster Control Plane · Session Cookie + CSRF Protected</div>
+          <div className="login-footer-line mono">FrpCluster Control Plane · Session Cookie + CSRF Protected</div>
         </div>
       </div>
     </div>

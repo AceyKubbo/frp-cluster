@@ -2,7 +2,7 @@
   "name": "frpcluster",
   "version": "1.0.0",
   "private": true,
-  "description": "frpCluster - 第三方 FRP 集群管理、批量运维与网络拓扑面板",
+  "description": "FrpCluster - 第三方 FRP 集群管理、批量运维与网络拓扑面板",
   "type": "module",
   "packageManager": "bun@1.4.4",
   "engines": {

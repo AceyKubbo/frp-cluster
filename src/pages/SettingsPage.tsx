@@ -562,7 +562,7 @@ export function SettingsPage() {
       <div className="about-bar">
         <div className="flex items-center gap-10">
           <ShieldCheck size={15} className="text-teal" />
-          <span className="mono text-xs">frpCluster v1.0.0</span>
+          <span className="mono text-xs">FrpCluster v1.0.0</span>
           <span className="text-muted">·</span>
           <span className="text-xs text-secondary">SQLite WAL 持久化</span>
           <span className="text-muted">·</span>

@@ -275,7 +275,7 @@ export function Shell() {
         <div className="sidebar-brand">
           <BrandLogo size={32} />
           <div className="sidebar-brand-text">
-            <div className="sidebar-brand-name">frpCluster</div>
+            <div className="sidebar-brand-name">FrpCluster</div>
             <div className="sidebar-brand-sub mono">FRP CONTROL PLANE</div>
           </div>
           <button type="button" className="btn-icon btn-ghost sidebar-close-mobile" onClick={() => setMobileNavOpen(false)} aria-label="关闭菜单">

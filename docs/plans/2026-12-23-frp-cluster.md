@@ -1,4 +1,4 @@
-# frpCluster Cluster Panel Implementation Plan
+# FrpCluster Cluster Panel Implementation Plan
 
 **Goal:** 交付可直接运行的第三方 FRP 集群 Web 管理面板，覆盖直连接入、批量接入与批量运维、网络拓扑和演示沙箱。
 

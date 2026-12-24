@@ -620,6 +620,7 @@ export interface PanelConfigImportResult {
   warnings: string[];
   items: PanelConfigImportItem[];
 }
+
 /** 默认通过 SSH 部署的 frp 版本 */
 export const DEFAULT_DEPLOY_FRP_VERSION = '0.62.0';
 
