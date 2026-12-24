@@ -603,3 +603,117 @@ export interface PanelConfigImportResult {
   warnings: string[];
   items: PanelConfigImportItem[];
 }
+/** 默认通过 SSH 部署的 frp 版本 */
+export const DEFAULT_DEPLOY_FRP_VERSION = '0.62.0';
+
+/** 通过 SSH 全新部署 frps / frpc 的请求参数 */
+export interface SshDeployInput {
+  kind: NodeKind;
+  sshHost: string;
+  sshPort?: number;
+  sshUser: string;
+  sshAuthType?: 'password' | 'key';
+  sshPassword?: string;
+  sshPrivateKey?: string;
+  useSudo?: boolean;
+
+  version?: string;
+  /** 留空自动检测远端 uname -m */
+  arch?: string;
+  binaryPath?: string;
+  configPath?: string;
+  serviceName?: string;
+  downloadBaseUrl?: string;
+
+  bindPort?: number;
+  webServerAddr?: string;
+  webServerPort?: number;
+  webServerUser?: string;
+  webServerPassword?: string;
+  authToken?: string;
+
+  serverAddr?: string;
+  serverPort?: number;
+  clientId?: string;
+  storeEnabled?: boolean;
+  storePath?: string;
+
+  /** 纳管信息 */
+  name?: string;
+  clusterId?: string;
+  group?: string;
+  tags?: string[];
+  endpoint?: string;
+  upstreamNodeId?: string | null;
+  tlsSkipVerify?: boolean;
+  timeoutMs?: number;
+  /** 部署成功后是否自动写入面板纳管，默认 true */
+  autoAdopt?: boolean;
+}
+
+export interface SshDeployPlan {
+  kind: NodeKind;
+  version: string;
+  arch: string;
+  downloadBaseUrl: string;
+  downloadUrl: string;
+  binaryPath: string;
+  configPath: string;
+  serviceName: string;
+  useSudo: boolean;
+  endpoint: string;
+  nodeName: string;
+  webServerPort: number;
+  webServerUser: string;
+  webServerPasswordGenerated: boolean;
+  authTokenConfigured: boolean;
+  configToml: string;
+  storePath?: string;
+  clientId?: string;
+  serverAddr?: string;
+  serverPort?: number;
+  upstreamNodeId?: string | null;
+  warnings: string[];
+}
+
+export type SshDeployStepId =
+  | 'detect'
+  | 'download'
+  | 'extract'
+  | 'verify'
+  | 'binary'
+  | 'config'
+  | 'systemd'
+  | 'start'
+  | 'adopt'
+  | 'probe';
+
+export interface SshDeployStepResult {
+  id: SshDeployStepId;
+  label: string;
+  status: 'ok' | 'failed' | 'skipped';
+  message: string;
+}
+
+export interface SshDeployResult {
+  ok: boolean;
+  message: string;
+  kind: NodeKind;
+  version: string;
+  arch?: string;
+  os?: string;
+  machine?: string;
+  binaryPath: string;
+  configPath: string;
+  serviceName: string;
+  downloadUrl?: string;
+  webServerPort: number;
+  webServerUser: string;
+  endpoint: string;
+  generatedWebServerPassword?: string;
+  steps: SshDeployStepResult[];
+  node?: NodeDto;
+  adopted?: 'created' | 'updated';
+  probe?: { ok: boolean; message: string; latencyMs: number | null };
+  output?: { code?: number; stdout?: string; stderr?: string };
+}

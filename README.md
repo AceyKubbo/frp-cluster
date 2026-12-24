@@ -25,6 +25,7 @@
     2. **写入配置文件 TOML**：结构化写入 `frpc.toml` 的 `[[visitors]]`（自动拍平为 TOML 要求的扁平字段），写入前自动备份并触发 `/api/reload` 热加载——**无需开启 Store，兼容所有 frpc 版本**。
   - **一键配对**：在加密代理行点击钥匙图标即可生成预填好 `type`、`serverName`（自动剥离/填充 `serverUser`）与 `secretKey` 的 Visitor 表单；密钥在列表中默认掩码显示，支持查看与复制，审计日志绝不记录密钥明文。
 - **可选 SSH 托管（补齐 frps 写能力）**：配置 SSH 主机、密码/私钥、配置路径、systemd 服务名后，可安全读取/修改 `frps.toml`、自动备份远端文件、重启 `frps` / `frpc` 服务。命令模板严格白名单校验，不做任意命令透传。
+- **SSH 一键部署 frps / frpc 并自动纳管**：在「节点资源池 → SSH 部署」中填写 SSH 连接、目标版本、端口与 webServer 凭据，可先预览 TOML 与下载地址，再一键在远端 Linux（systemd）主机完成发布包下载校验、二进制安装、配置写入（旧文件自动备份）、systemd 单元注册与服务启动；部署成功后自动探测管理接口并按 endpoint 写入/更新面板节点（加密保存 SSH 与 API 凭据；frpc 可选择上游 frps 自动填充 `serverAddr`/`serverPort`，也可关闭自动纳管仅执行部署）。支持自定义版本、CPU 架构与下载地址模板。
 
 ### 2. 批量接入
 - **CSV / JSON 批量导入**：支持文件上传或直接粘贴，自动按名称创建不存在的集群，支持按 endpoint 或 `(集群, 名称)` upsert、并发预探测连通性、跳过不可达新节点；提供 CSV（带 Excel BOM）与 JSON 模板下载。

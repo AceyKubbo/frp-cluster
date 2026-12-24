@@ -19,6 +19,8 @@ import type {
   ProxyDto,
   VisitorDto,
   Role,
+  SshDeployResult,
+  SshDeployStepResult,
 } from '../shared/types.js';
 import { loadConfig, type AppConfig } from './config.js';
 import {
@@ -89,7 +91,7 @@ import {
   serializePanelConfig,
   type PanelConfigEnvelope,
 } from './panelConfig.js';
-import { assertSafeConfigPath, assertSafeServiceName } from './ssh.js';
+import { assertSafeConfigPath, assertSafeServiceName, type SshConnectOptions } from './ssh.js';
 import {
   assertSafeEndpoint,
   closeHttpAgents,
@@ -97,6 +99,12 @@ import {
   pick,
   toNumber,
 } from './frp/httpClient.js';
+import {
+  buildDeployPlan,
+  executeSshDeploy,
+  resolveSshDeployParams,
+  type ResolvedSshDeployParams,
+} from './frp/deploy.js';
 import {
   collectNodeRuntime,
   createStoreProxyService,
@@ -178,6 +186,55 @@ function validateServiceName(svc: string, kind: NodeKind): string {
   } catch (err) {
     throw new HttpError(400, errorMessage(err));
   }
+}
+
+function hostnameOfEndpoint(endpoint: string): string {
+  try {
+    return new URL(endpoint).hostname.replace(/^\[|\]$/g, '');
+  } catch {
+    return '';
+  }
+}
+
+/** 解析 frpc 的上游 frps 节点，并在未填写 serverAddr / serverPort 时自动补齐 */
+function enrichSshDeployBody(db: DatabaseSync, raw: Record<string, any>): Record<string, any> {
+  const body: Record<string, any> = { ...raw };
+  const kind: NodeKind = raw.kind === 'frpc' ? 'frpc' : raw.kind === 'frps' ? 'frps' : (() => {
+    throw new HttpError(400, '节点类型 kind 必须为 frps 或 frpc');
+  })();
+  body.kind = kind;
+  if (kind !== 'frpc') {
+    delete body.upstreamNodeId;
+    return body;
+  }
+
+  let upstreamId = String(raw.upstreamNodeId || '').trim();
+  if (upstreamId) {
+    const upRaw = getSql<any>(db, "SELECT * FROM nodes WHERE id = ? AND kind = 'frps'", upstreamId);
+    if (!upRaw) throw new HttpError(400, '指定的上游 frps 节点（upstreamNodeId）不存在');
+    const upDto = getNodeDto(db, upstreamId);
+    if (!String(body.serverAddr || '').trim()) {
+      const host = String(upDto?.serverAddr || '').trim() || hostnameOfEndpoint(String(upRaw.endpoint || ''));
+      if (host) body.serverAddr = host;
+    }
+    if (body.serverPort === undefined || body.serverPort === null || body.serverPort === '') {
+      body.serverPort = upDto?.serverPort ?? 7000;
+    }
+  } else {
+    const serverAddr = String(raw.serverAddr || '').trim().toLowerCase();
+    if (serverAddr) {
+      const frpsNodes = listNodeDtos(db).filter((n) => n.kind === 'frps');
+      const matched = frpsNodes.find((n) => {
+        const candidates = [n.serverAddr, hostnameOfEndpoint(n.endpoint), n.sshEnabled ? n.sshHost : '']
+          .map((x) => String(x || '').trim().toLowerCase())
+          .filter(Boolean);
+        return candidates.includes(serverAddr);
+      });
+      if (matched) upstreamId = matched.id;
+    }
+  }
+  body.upstreamNodeId = upstreamId || null;
+  return body;
 }
 
 function getNodeOr404(db: DatabaseSync, id: string) {
@@ -1396,6 +1453,198 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
         }),
         webServerPort,
       });
+    }),
+  );
+
+  api.post(
+    '/nodes/deploy/plan',
+    asyncHandler((req, res) => {
+      const raw = bodyObj(req);
+      try {
+        const params = resolveSshDeployParams(enrichSshDeployBody(db, raw));
+        res.json(buildDeployPlan(params));
+      } catch (err) {
+        if (err instanceof HttpError) throw err;
+        throw new HttpError(400, errorMessage(err));
+      }
+    }),
+  );
+
+  api.post(
+    '/nodes/deploy',
+    asyncHandler(async (req, res) => {
+      const raw = bodyObj(req);
+      let params: ResolvedSshDeployParams;
+      try {
+        params = resolveSshDeployParams(enrichSshDeployBody(db, raw));
+      } catch (err) {
+        if (err instanceof HttpError) throw err;
+        throw new HttpError(400, errorMessage(err));
+      }
+
+      const sshOpts: SshConnectOptions = {
+        host: params.sshHost,
+        port: params.sshPort,
+        username: params.sshUser,
+        password: params.sshAuthType === 'password' ? params.sshPassword : undefined,
+        privateKey: params.sshAuthType === 'key' ? params.sshPrivateKey : undefined,
+      };
+
+      const outcome = await executeSshDeploy(params, sshOpts);
+      const steps: SshDeployStepResult[] = [...outcome.steps];
+      const result: SshDeployResult = {
+        ok: outcome.ok,
+        message: outcome.message,
+        kind: params.kind,
+        version: params.version,
+        arch: outcome.arch,
+        os: outcome.os,
+        machine: outcome.machine,
+        binaryPath: params.binaryPath,
+        configPath: params.configPath,
+        serviceName: params.serviceName,
+        downloadUrl: outcome.downloadUrl,
+        webServerPort: params.webServerPort,
+        webServerUser: params.webServerUser,
+        endpoint: params.endpoint,
+        generatedWebServerPassword: params.webServerPasswordGenerated ? params.webServerPassword : undefined,
+        steps,
+        output: outcome.output,
+      };
+
+      const auditBase = {
+        userId: req.authUser?.id,
+        username: req.authUser!.username,
+        action: 'node.deploy',
+        resourceType: 'node',
+        targetName: params.name,
+        ip: clientIp(req),
+      };
+
+      if (!outcome.ok) {
+        writeAudit(db, {
+          ...auditBase,
+          status: 'failed',
+          detail: `SSH 部署 ${params.kind} v${params.version} 到 ${params.sshUser}@${params.sshHost}:${params.sshPort} 失败：${outcome.message}`.slice(0, 500),
+        });
+        res.json(result);
+        return;
+      }
+
+      let nodeId: string | null = null;
+      if (params.autoAdopt) {
+        try {
+          const existing = getSql<any>(db, 'SELECT * FROM nodes WHERE endpoint = ? AND kind = ?', params.endpoint, params.kind);
+          let clusterText = String(raw.clusterId ?? raw.group ?? '').trim();
+          if (!clusterText) {
+            const firstCluster = getSql<any>(db, 'SELECT id FROM clusters ORDER BY created_at ASC LIMIT 1');
+            clusterText = String(firstCluster?.id || '').trim();
+          }
+          if (!clusterText) {
+            clusterText = uuid();
+            runSql(
+              db,
+              `INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at)
+               VALUES (?, ?, '', '', '', '', ?, '[]', 0, ?)`,
+              clusterText,
+              '默认资源池',
+              PALETTE[0],
+              nowIso(),
+            );
+          }
+          const nodeInput: NodeUpsertInput & Record<string, any> = {
+            clusterId: clusterText,
+            kind: params.kind,
+            name: params.name,
+            endpoint: params.endpoint,
+            username: params.webServerUser,
+            password: params.webServerPassword,
+            tlsSkipVerify: params.tlsSkipVerify,
+            timeoutMs: params.timeoutMs,
+            serverAddr: params.serverAddr,
+            serverPort: params.kind === 'frps' ? params.bindPort : params.serverPort,
+            clientId: params.clientId,
+            upstreamNodeId: params.kind === 'frpc' ? params.upstreamNodeId : null,
+            tags: params.tags,
+            sshEnabled: true,
+            sshHost: params.sshHost,
+            sshPort: params.sshPort,
+            sshUser: params.sshUser,
+            sshAuthType: params.sshAuthType,
+            sshPassword: params.sshAuthType === 'password' ? params.sshPassword : undefined,
+            sshPrivateKey: params.sshAuthType === 'key' ? params.sshPrivateKey : undefined,
+            configPath: params.configPath,
+            serviceName: params.serviceName,
+            useSudo: params.useSudo,
+          };
+          if (existing) {
+            updateNodeRecord(db, existing, nodeInput);
+            nodeId = existing.id;
+            result.adopted = 'updated';
+          } else {
+            const created = insertNodeRecord(db, nodeInput);
+            nodeId = created.id;
+            result.adopted = 'created';
+          }
+          steps.push({
+            id: 'adopt',
+            label: '纳入面板管理',
+            status: 'ok',
+            message: `${result.adopted === 'updated' ? '已更新' : '已接入'}节点 ${params.name}（${params.endpoint}）`,
+          });
+        } catch (err) {
+          const msg = errorMessage(err);
+          steps.push({ id: 'adopt', label: '纳入面板管理', status: 'failed', message: msg });
+          result.ok = false;
+          result.message = `${outcome.message}，但自动纳管失败：${msg}`;
+        }
+      } else {
+        steps.push({ id: 'adopt', label: '纳入面板管理', status: 'skipped', message: '已关闭自动纳管' });
+      }
+
+      if (nodeId) {
+        let probeOk = false;
+        let probeMessage = '';
+        let latency: number | null = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1000));
+          try {
+            const r = await monitor.refreshNode(nodeId, { broadcast: false });
+            probeOk = Boolean(r.ok);
+            probeMessage = String(r.message || '');
+            latency = r.node?.latencyMs ?? null;
+          } catch (err) {
+            probeOk = false;
+            probeMessage = errorMessage(err);
+            latency = null;
+          }
+          if (probeOk) break;
+        }
+        result.probe = { ok: probeOk, message: probeMessage, latencyMs: latency };
+        result.node = getNodeDto(db, nodeId) || undefined;
+        steps.push({
+          id: 'probe',
+          label: '探测管理接口',
+          status: probeOk ? 'ok' : 'failed',
+          message: probeOk
+            ? `管理接口可达${latency !== null ? `，延迟 ${latency} ms` : ''}`
+            : `服务已启动，但管理接口暂不可达：${probeMessage || '连接失败'}（请检查防火墙或 endpoint 地址）`,
+        });
+        result.message = probeOk
+          ? `${outcome.message}，已${result.adopted === 'updated' ? '更新' : '纳入'}面板管理`
+          : `${outcome.message}，节点已纳管；管理接口探测未通过：${probeMessage || '连接失败'}（请检查防火墙或 endpoint）`;
+        hub.broadcast('nodes');
+        hub.broadcast('overview');
+        hub.broadcast('topology');
+      }
+
+      writeAudit(db, {
+        ...auditBase,
+        resourceId: nodeId || undefined,
+        status: result.ok ? 'success' : 'failed',
+        detail: `SSH 部署 ${params.kind} v${params.version} 到 ${params.sshUser}@${params.sshHost}:${params.sshPort}（${params.binaryPath}，${params.configPath}，服务 ${params.serviceName}）${nodeId ? `，已${result.adopted === 'updated' ? '更新' : '接入'}面板节点` : ''}`,
+      });
+      res.json(result);
     }),
   );
 

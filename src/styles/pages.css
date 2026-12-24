@@ -740,6 +740,33 @@
 .new-user-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .about-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; font-size: 12px; color: var(--text-muted); }
 
+/* SSH 一键部署 */
+.deploy-result-wrap { display: flex; flex-direction: column; gap: 2px; }
+.deploy-node-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elevated); }
+.deploy-node-card-title { font-size: 12.5px; font-weight: 600; margin-bottom: 10px; color: var(--teal); }
+.deploy-kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
+.deploy-kv-grid > div { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; word-break: break-all; }
+.deploy-kv-grid > div > span:first-child { font-size: 11px; }
+.deploy-steps { display: flex; flex-direction: column; gap: 8px; }
+.deploy-step { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elevated); }
+.deploy-step-ok { border-color: var(--teal-border); }
+.deploy-step-failed { border-color: var(--danger-border); background: var(--danger-soft); }
+.deploy-step-skipped { opacity: 0.62; }
+.deploy-step-icon { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.deploy-step-ok .deploy-step-icon { color: var(--teal); }
+.deploy-step-failed .deploy-step-icon { color: var(--danger); }
+.deploy-step-skip { color: var(--text-muted); font-family: var(--font-mono); }
+.deploy-step-main { flex: 1; min-width: 0; }
+.deploy-step-label { font-size: 12.5px; font-weight: 600; }
+.deploy-step-msg { margin-top: 2px; font-size: 11.5px; color: var(--text-secondary); line-height: 1.5; word-break: break-word; }
+.deploy-plan-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin-bottom: 4px; }
+.deploy-plan-meta > div { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; word-break: break-all; }
+.deploy-plan-meta > div > span:first-child { font-size: 11px; }
+.deploy-plan-warnings { margin: 0; padding-left: 18px; line-height: 1.65; font-size: 12px; }
+.deploy-output { border: 1px solid var(--border); border-radius: 8px; background: var(--bg-code); overflow: hidden; }
+.deploy-output summary { padding: 9px 14px; cursor: pointer; font-size: 12px; color: var(--text-secondary); user-select: none; }
+.deploy-output .guide-code-pre { max-height: 220px; overflow: auto; border-top: 1px solid var(--border); font-size: 11.5px; }
+
 /* 拓扑卡片微调 */
 .topo-node-card.topo-frps-card { box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.4); }
 
@@ -750,6 +777,7 @@
   .params-split-grid { grid-template-columns: minmax(0, 1fr); }
   .payload-preview-col { position: static; }
   .strategy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deploy-kv-grid, .deploy-plan-meta { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1100px) {
   .overview-mid-grid, .overview-bottom-grid, .settings-grid { grid-template-columns: minmax(0, 1fr); }

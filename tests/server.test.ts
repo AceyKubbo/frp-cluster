@@ -2,10 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import https from 'node:https';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
+import { Server as SshServer } from 'ssh2';
 
 import { encryptSecret, decryptSecret, hashPassword, verifyPassword, signToken, verifyToken } from '../server/security';
 import { parseToml, stringifyToml, deepMergeToml, validateToml } from '../server/toml';
@@ -21,6 +23,13 @@ import {
   upgradeNodeService,
 } from '../server/frp/upgrade';
 import { createApp, type AppHandle } from '../server/app';
+import {
+  buildDeployConfigToml,
+  buildDeployPlan,
+  buildSshDeployDetectCommand,
+  buildSshDeployInstallCommand,
+  resolveSshDeployParams,
+} from '../server/frp/deploy';
 import { TEST_PFX_BASE64, TEST_PFX_PASSPHRASE } from './fixtures/selfsigned-pfx';
 
 function sleep(ms: number) {
@@ -57,6 +66,56 @@ async function closeServer(server: http.Server | https.Server): Promise<void> {
     // ignore
   }
   await new Promise<void>((resolve) => server.close(() => resolve())).catch(() => {});
+}
+
+async function startMockSshServer(opts: { username: string; sshPassword: string }) {
+  const { privateKey } = crypto.generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs1', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  });
+  const commands: string[] = [];
+  const server = new SshServer({ hostKeys: [privateKey] }, (client: any) => {
+    client.on('authentication', (ctx: any) => {
+      if (ctx.method === 'password' && ctx.username === opts.username && ctx.password === opts.sshPassword) {
+        ctx.accept();
+      } else {
+        ctx.reject();
+      }
+    });
+    client.on('ready', () => {
+      client.on('session', (accept: any) => {
+        const session = accept();
+        session.on('exec', (acceptExec: any, _reject: any, info: any) => {
+          const stream = acceptExec();
+          const cmd = String(info?.command || '');
+          commands.push(cmd);
+          if (cmd.includes('FRP_SYSTEMD')) {
+            stream.write('FRP_OS=Linux\nFRP_ARCH=x86_64\nFRP_SYSTEMD=1\n');
+          } else if (cmd.includes('FRP_STEP=download')) {
+            stream.write(
+              'FRP_BINARY_VERSION=frps version 0.62.0\nFRP_BACKUP=\nFRP_CONFIG_BACKUP=\nFRP_UNIT_BACKUP=\nFRP_STEP=done\nFRP_DONE=1\n',
+            );
+          } else {
+            stream.stderr.write('unexpected mock ssh command');
+            stream.exit(1);
+            stream.end();
+            return;
+          }
+          stream.exit(0);
+          stream.end();
+        });
+      });
+    });
+    client.on('error', () => {});
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
+  });
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  return { server, port, commands };
 }
 
 function readBody(req: http.IncomingMessage): Promise<string> {
@@ -207,6 +266,189 @@ test('单元：批量升级 frp 参数校验、架构映射与远端脚本构建
         useSudo: false,
       }),
     /二进制/,
+  );
+});
+
+test('单元：SSH 一键部署参数解析、TOML 配置生成与安装脚本', () => {
+  const baseFrps = {
+    kind: 'frps',
+    sshHost: '203.0.113.20',
+    sshUser: 'root',
+    sshAuthType: 'password',
+    sshPassword: 'ssh-secret',
+    webServerPort: 7500,
+  };
+  const frps = resolveSshDeployParams(baseFrps);
+  assert.equal(frps.version, '0.62.0');
+  assert.equal(frps.binaryPath, '/usr/local/bin/frps');
+  assert.equal(frps.configPath, '/etc/frp/frps.toml');
+  assert.equal(frps.serviceName, 'frps');
+  assert.equal(frps.webServerPort, 7500);
+  assert.equal(frps.webServerUser, 'admin');
+  assert.equal(frps.webServerPasswordGenerated, true);
+  assert.ok(frps.webServerPassword.length >= 12);
+  assert.equal(frps.endpoint, 'http://203.0.113.20:7500');
+  assert.equal(frps.name, 'frps-203.0.113.20');
+  const frpsCfg = parseToml(frps.configToml);
+  assert.equal(frpsCfg.bindPort, 7000);
+  assert.equal(frpsCfg.webServer.addr, '0.0.0.0');
+  assert.equal(frpsCfg.webServer.port, 7500);
+  assert.equal(frpsCfg.webServer.user, 'admin');
+  assert.equal(frpsCfg.webServer.password, frps.webServerPassword);
+  assert.equal(frpsCfg.auth, undefined);
+  assert.ok(frps.warnings.some((w) => w.includes('auth.token')));
+  assert.ok(frps.warnings.some((w) => w.includes('0.0.0.0')));
+
+  const explicit = resolveSshDeployParams({
+    ...baseFrps,
+    version: 'v0.61.0',
+    arch: 'arm64',
+    webServerPassword: 'fixed-pass',
+    authToken: 'tok-1',
+    bindPort: 7001,
+    useSudo: true,
+    endpoint: 'https://frps.example.com:8443/',
+    tags: ['a', 'b', 'a'],
+  });
+  assert.equal(explicit.version, '0.61.0');
+  assert.equal(explicit.arch, 'arm64');
+  assert.equal(explicit.webServerPasswordGenerated, false);
+  assert.equal(explicit.useSudo, true);
+  assert.equal(explicit.endpoint, 'https://frps.example.com:8443');
+  assert.deepEqual(explicit.tags, ['a', 'b']);
+  const explicitCfg = parseToml(explicit.configToml);
+  assert.equal(explicitCfg.bindPort, 7001);
+  assert.equal(explicitCfg.webServer.password, 'fixed-pass');
+  assert.deepEqual(explicitCfg.auth, { method: 'token', token: 'tok-1' });
+
+  const planAuto = buildDeployPlan(frps);
+  assert.equal(planAuto.arch, 'auto');
+  assert.equal(planAuto.webServerPasswordGenerated, true);
+  assert.equal(planAuto.authTokenConfigured, false);
+  assert.match(planAuto.downloadUrl, /fatedier\/frp\/releases\/download/);
+  const planExplicit = buildDeployPlan(explicit);
+  assert.equal(planExplicit.arch, 'arm64');
+  assert.equal(planExplicit.downloadUrl, 'https://github.com/fatedier/frp/releases/download/v0.61.0/frp_0.61.0_linux_arm64.tar.gz');
+
+  const frpc = resolveSshDeployParams({
+    kind: 'frpc',
+    sshHost: '10.0.0.5',
+    sshUser: 'deploy',
+    sshAuthType: 'key',
+    sshPrivateKey: '-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----',
+    serverAddr: '203.0.113.20',
+    serverPort: 7000,
+    authToken: 'tok-1',
+    webServerPassword: 'fixed-pass',
+  });
+  assert.equal(frpc.binaryPath, '/usr/local/bin/frpc');
+  assert.equal(frpc.configPath, '/etc/frp/frpc.toml');
+  assert.equal(frpc.endpoint, 'http://10.0.0.5:7400');
+  assert.equal(frpc.clientId, 'frpc-10.0.0.5');
+  assert.equal(frpc.storePath, '/var/lib/frp/store.json');
+  const frpcCfg = parseToml(frpc.configToml);
+  assert.equal(frpcCfg.serverAddr, '203.0.113.20');
+  assert.equal(frpcCfg.serverPort, 7000);
+  assert.equal(frpcCfg.clientID, 'frpc-10.0.0.5');
+  assert.equal(frpcCfg.webServer.port, 7400);
+  assert.equal(frpcCfg.webServer.password, 'fixed-pass');
+  assert.deepEqual(frpcCfg.auth, { method: 'token', token: 'tok-1' });
+  assert.equal(frpcCfg.store.path, '/var/lib/frp/store.json');
+
+  const directToml = buildDeployConfigToml({
+    kind: 'frps',
+    bindPort: 7002,
+    webServerAddr: '127.0.0.1',
+    webServerPort: 7501,
+    webServerUser: 'u',
+    webServerPassword: 'p',
+    authToken: '',
+    serverAddr: '',
+    serverPort: 7000,
+    clientId: '',
+    storeEnabled: false,
+    storePath: '',
+  });
+  assert.equal(parseToml(directToml).bindPort, 7002);
+
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, kind: 'other' }), /frps|frpc/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, sshPassword: '' }), /SSH/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, sshAuthType: 'key', sshPrivateKey: '' }), /私钥/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, binaryPath: '/etc/passwd' }), /二进制/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, configPath: '/etc/frp/../passwd' }), /配置/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, serviceName: 'frps; rm -rf /' }), /服务/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, bindPort: 7500, webServerPort: 7500 }), /webServer/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, arch: 'mips64' }), /架构/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, downloadBaseUrl: 'ftp://example.com/frp' }), /http/);
+  assert.throws(() => resolveSshDeployParams({ ...baseFrps, endpoint: 'ftp://example.com:7500' }));
+  assert.throws(
+    () => resolveSshDeployParams({ kind: 'frpc', sshHost: '1.2.3.4', sshUser: 'root', sshAuthType: 'password', sshPassword: 'x' }),
+    /serverAddr/,
+  );
+
+  const detect = buildSshDeployDetectCommand();
+  assert.match(detect, /FRP_OS=/);
+  assert.match(detect, /FRP_ARCH=/);
+  assert.match(detect, /FRP_SYSTEMD=/);
+
+  const script = buildSshDeployInstallCommand({
+    version: '0.62.0',
+    arch: 'amd64',
+    kind: 'frps',
+    url: 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_amd64.tar.gz',
+    binaryPath: '/opt/frp/frps',
+    configPath: '/etc/frp/frps.toml',
+    configToml: explicit.configToml,
+    serviceName: 'frps-prod',
+    useSudo: true,
+  });
+  assert.match(script, /BIN='\/opt\/frp\/frps'/);
+  assert.match(script, /CONFIG='\/etc\/frp\/frps\.toml'/);
+  assert.match(script, /UNIT="\/etc\/systemd\/system\/frps-prod\.service"/);
+  assert.match(script, /systemctl daemon-reload/);
+  assert.match(script, /systemctl restart "\$SERVICE"/);
+  assert.match(script, /base64 -d/);
+  assert.match(script, /FRP_DONE=1/);
+
+  const scriptFrpc = buildSshDeployInstallCommand({
+    version: '0.62.0',
+    arch: 'arm64',
+    kind: 'frpc',
+    url: 'https://github.com/fatedier/frp/releases/download/v0.62.0/frp_0.62.0_linux_arm64.tar.gz',
+    binaryPath: '/usr/local/bin/frpc',
+    configPath: '/etc/frp/frpc.toml',
+    configToml: frpc.configToml,
+    serviceName: 'frpc',
+    useSudo: false,
+    storePath: '/var/lib/frp/store.json',
+  });
+  assert.match(scriptFrpc, /STORE='\/var\/lib\/frp\/store\.json'/);
+  assert.match(scriptFrpc, /mkdir -p -- "\$\(dirname -- "\$STORE"\)"/);
+  assert.throws(() =>
+    buildSshDeployInstallCommand({
+      version: '0.62.0',
+      arch: 'amd64',
+      kind: 'frps',
+      url: "https://example.com/a';rm -rf /",
+      binaryPath: '/opt/frp/frps',
+      configPath: '/etc/frp/frps.toml',
+      configToml: '',
+      serviceName: 'frps',
+      useSudo: false,
+    }),
+  );
+  assert.throws(() =>
+    buildSshDeployInstallCommand({
+      version: '0.62.0',
+      arch: 'amd64',
+      kind: 'frps',
+      url: 'https://example.com/a.tgz',
+      binaryPath: '/opt/frp/frps',
+      configPath: '/etc/frp/frps.toml',
+      configToml: '',
+      serviceName: 'frps;rm',
+      useSudo: false,
+    }),
   );
 });
 
@@ -982,6 +1224,162 @@ test('真实第三方适配：本地 mock frps/frpc 直连、旧版包装、Stor
     assert.equal(fileStcpAfter.localPort, 3389, '按名合并代理时未指定的 localPort 必须保留');
     assert.ok(mergedTomlObj.proxies.some((p: any) => p.name === 'merge-new-stcp'));
     assert.ok(mergedTomlObj.proxies.length >= 2, '原有其他代理不得丢失');
+
+    // 10. SSH 一键部署 frps / frpc 并自动纳管（本机 mock SSH + mock frps HTTP）
+    const sshDeployUser = 'deployer';
+    const sshDeploySecret = 'deploy-ssh-pass';
+    const sshDeployWrongSecret = 'wrong-ssh-pass';
+    const deployAuthToken = '{{SECRET_qxbmxf2g}}';
+    const sshMock = await startMockSshServer({ username: sshDeployUser, sshPassword: sshDeploySecret });
+    const deployedFrpsSrv = http.createServer(handler('frps'));
+    const deployedFrpsPort = await listenServer(deployedFrpsSrv);
+    try {
+      const deployBase = {
+        kind: 'frps',
+        sshHost: '127.0.0.1',
+        sshPort: sshMock.port,
+        sshUser: sshDeployUser,
+        sshAuthType: 'password',
+        sshPassword: sshDeploySecret,
+        useSudo: true,
+        version: '0.62.0',
+        bindPort: 7001,
+        webServerAddr: '127.0.0.1',
+        webServerPort: deployedFrpsPort,
+        webServerUser: frpsUser,
+        webServerPassword: frpsPass,
+        authToken: deployAuthToken,
+        name: 'ssh-deployed-frps',
+        clusterId,
+        tags: ['SSH部署'],
+        endpoint: `http://127.0.0.1:${deployedFrpsPort}`,
+        autoAdopt: true,
+      };
+
+      // 非法参数应被 400 拦截
+      const badPlan1 = await call('POST', '/nodes/deploy/plan', { ...deployBase, binaryPath: '/etc/passwd' });
+      assert.equal(badPlan1.status, 400, badPlan1.text);
+      const badPlan2 = await call('POST', '/nodes/deploy/plan', { ...deployBase, sshPassword: '' });
+      assert.equal(badPlan2.status, 400, badPlan2.text);
+      const badPlan3 = await call('POST', '/nodes/deploy/plan', {
+        kind: 'frpc',
+        sshHost: '127.0.0.1',
+        sshUser: sshDeployUser,
+        sshAuthType: 'password',
+        sshPassword: sshDeploySecret,
+      });
+      assert.equal(badPlan3.status, 400, badPlan3.text);
+
+      // 预览部署配置
+      const deployPlan = await call('POST', '/nodes/deploy/plan', deployBase);
+      assert.equal(deployPlan.status, 200, deployPlan.text);
+      assert.equal(deployPlan.data.kind, 'frps');
+      assert.equal(deployPlan.data.version, '0.62.0');
+      assert.equal(deployPlan.data.arch, 'auto');
+      assert.equal(deployPlan.data.endpoint, `http://127.0.0.1:${deployedFrpsPort}`);
+      assert.equal(deployPlan.data.webServerPasswordGenerated, false);
+      assert.equal(deployPlan.data.authTokenConfigured, true);
+      const deployPlanCfg = parseToml(deployPlan.data.configToml);
+      assert.equal(deployPlanCfg.bindPort, 7001);
+      assert.equal(deployPlanCfg.webServer.port, deployedFrpsPort);
+      assert.equal(deployPlanCfg.webServer.password, frpsPass);
+      assert.equal(deployPlanCfg.auth.token, deployAuthToken);
+
+      // 执行 SSH 部署并自动纳管
+      const deployRes = await call('POST', '/nodes/deploy', deployBase);
+      assert.equal(deployRes.status, 200, deployRes.text);
+      assert.equal(deployRes.data.ok, true, JSON.stringify(deployRes.data));
+      assert.equal(deployRes.data.adopted, 'created');
+      assert.ok(deployRes.data.node?.id, '部署成功后应返回纳管节点');
+      assert.equal(deployRes.data.node.sshEnabled, true);
+      assert.equal(deployRes.data.node.hasSshSecret, true);
+      assert.equal(deployRes.data.node.hasPassword, true);
+      assert.equal(deployRes.data.node.sshHost, '127.0.0.1');
+      assert.equal(deployRes.data.node.sshPort, sshMock.port);
+      assert.equal(deployRes.data.node.configPath, '/etc/frp/frps.toml');
+      assert.equal(deployRes.data.node.serviceName, 'frps');
+      assert.deepEqual(deployRes.data.node.tags, ['SSH部署']);
+      assert.equal(deployRes.data.probe.ok, true, JSON.stringify(deployRes.data.probe));
+      assert.equal(deployRes.data.generatedWebServerPassword, undefined);
+      const deployStepIds = deployRes.data.steps.map((s: any) => s.id);
+      for (const id of ['detect', 'download', 'extract', 'verify', 'binary', 'config', 'systemd', 'start', 'adopt', 'probe']) {
+        assert.ok(deployStepIds.includes(id), `部署步骤缺少 ${id}`);
+      }
+      assert.ok(deployRes.data.steps.every((s: any) => s.status === 'ok' || s.status === 'skipped'));
+      assert.equal(sshMock.commands.length, 2);
+      assert.match(sshMock.commands[0], /FRP_SYSTEMD/);
+      assert.match(sshMock.commands[1], /frp_0\.62\.0_linux_amd64\.tar\.gz/);
+      assert.match(sshMock.commands[1], /systemctl restart/);
+
+      const deployedNodeId = deployRes.data.node.id;
+      const deployedDetail = await call('GET', `/nodes/${deployedNodeId}`);
+      assert.equal(deployedDetail.status, 200);
+      assert.equal(deployedDetail.data.node.id, deployedNodeId);
+      assert.ok(!deployedDetail.text.includes(sshDeploySecret), '节点详情不得回显 SSH 密码');
+      assert.ok(!deployedDetail.text.includes(frpsPass), '节点详情不得回显管理密码');
+
+      // frpc 通过上游 frps 自动填充 serverAddr；关闭纳管并返回自动生成的 webServer 密码
+      const frpcDeployBody = {
+        kind: 'frpc',
+        sshHost: '127.0.0.1',
+        sshPort: sshMock.port,
+        sshUser: sshDeployUser,
+        sshAuthType: 'password',
+        sshPassword: sshDeploySecret,
+        version: '0.62.0',
+        upstreamNodeId: frpsId,
+        clientId: 'ssh-frpc-1',
+        authToken: deployAuthToken,
+        autoAdopt: false,
+      };
+      const frpcPlan = await call('POST', '/nodes/deploy/plan', frpcDeployBody);
+      assert.equal(frpcPlan.status, 200, frpcPlan.text);
+      assert.equal(frpcPlan.data.serverAddr, '127.0.0.1');
+      assert.equal(frpcPlan.data.clientId, 'ssh-frpc-1');
+      assert.equal(frpcPlan.data.webServerPasswordGenerated, true);
+      const frpcPlanCfg = parseToml(frpcPlan.data.configToml);
+      assert.equal(frpcPlanCfg.serverAddr, '127.0.0.1');
+      assert.equal(frpcPlanCfg.clientID, 'ssh-frpc-1');
+      assert.equal(frpcPlanCfg.store.path, '/var/lib/frp/store.json');
+
+      const frpcDeploy = await call('POST', '/nodes/deploy', frpcDeployBody);
+      assert.equal(frpcDeploy.status, 200, frpcDeploy.text);
+      assert.equal(frpcDeploy.data.ok, true, JSON.stringify(frpcDeploy.data));
+      assert.equal(frpcDeploy.data.adopted, undefined);
+      assert.equal(frpcDeploy.data.node, undefined);
+      assert.ok(
+        typeof frpcDeploy.data.generatedWebServerPassword === 'string' &&
+          frpcDeploy.data.generatedWebServerPassword.length >= 12,
+      );
+      const frpcAdoptStep = frpcDeploy.data.steps.find((s: any) => s.id === 'adopt');
+      assert.equal(frpcAdoptStep?.status, 'skipped');
+
+      // SSH 认证失败：返回 ok=false 与失败步骤，不写入节点
+      const beforeFailList = await call('GET', '/nodes');
+      const failDeploy = await call('POST', '/nodes/deploy', {
+        ...deployBase,
+        endpoint: `http://127.0.0.1:${frpsPort}`,
+        name: 'should-not-adopt',
+        sshPassword: sshDeployWrongSecret,
+      });
+      assert.equal(failDeploy.status, 200, failDeploy.text);
+      assert.equal(failDeploy.data.ok, false);
+      assert.equal(failDeploy.data.adopted, undefined);
+      assert.equal(failDeploy.data.steps[0].id, 'detect');
+      assert.equal(failDeploy.data.steps[0].status, 'failed');
+      const afterFailList = await call('GET', '/nodes');
+      assert.equal(afterFailList.data.length, beforeFailList.data.length, '部署失败不得写入节点');
+
+      const deployAudit = await call('GET', '/audit?limit=100');
+      assert.ok(deployAudit.data.items.some((a: any) => a.action === 'node.deploy' && a.status === 'success'));
+      assert.ok(deployAudit.data.items.some((a: any) => a.action === 'node.deploy' && a.status === 'failed'));
+      const deployAuditText = JSON.stringify(deployAudit.data.items);
+      assert.ok(!deployAuditText.includes(sshDeploySecret), '审计日志不得泄露 SSH 密码');
+      assert.ok(!deployAuditText.includes(deployAuthToken), '审计日志不得泄露 auth.token');
+    } finally {
+      await new Promise<void>((resolve) => sshMock.server.close(() => resolve())).catch(() => {});
+      await closeServer(deployedFrpsSrv);
+    }
 
     // 清理测试创建的代理/Visitor 与 TOML 项，避免影响后续可能的全局断言
     await call('POST', `/nodes/${frpcId}/batch-clean-noop`.replace('/batch-clean-noop', '/config/restore'), { backupId: cfgVUpsert.data.backupId, reload: true });

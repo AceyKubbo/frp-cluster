@@ -16,6 +16,7 @@ import {
   ArrowUpRight,
   Search,
   RotateCcw,
+  Terminal,
 } from 'lucide-react';
 import type { ClusterDto, NodeDto, NodeKind, NodeStatus } from '../../shared/types';
 import type { BatchAction } from '../../shared/types';
@@ -34,6 +35,7 @@ import {
 } from '../components/ui';
 import { BatchImportModal } from '../components/nodes/BatchImportModal';
 import { DiscoverClientsModal } from '../components/nodes/DiscoverClientsModal';
+import { SshDeployModal } from '../components/nodes/SshDeployModal';
 import { BatchLaunchPanel } from '../components/batch/BatchLauncher';
 import { useAuth, useToast, useUI } from '../context/AppContext';
 import { errMsg, formatBps, formatBytes, timeAgo, statusLabel } from '../utils/format';
@@ -70,6 +72,7 @@ export function NodesPage() {
 
   const [importOpen, setImportOpen] = useState(false);
   const [discoverOpen, setDiscoverOpen] = useState(false);
+  const [deployOpen, setDeployOpen] = useState(false);
   const [batchModal, setBatchModal] = useState<{ action?: BatchAction; targetIds: string[]; label?: string } | null>(null);
   const [probeBusy, setProbeBusy] = useState<string | null>(null);
 
@@ -320,9 +323,14 @@ export function NodesPage() {
             <SlidersHorizontal size={15} /> 批量操作{selected.size > 0 ? ` (${selected.size})` : ''}
           </button>
           {canOperate && (
-            <button type="button" className="btn btn-primary" onClick={() => openNodeForm({ onSaved: () => void loadNodes(true) })}>
-              <Plus size={15} /> 接入节点
-            </button>
+            <>
+              <button type="button" className="btn btn-outline" onClick={() => setDeployOpen(true)}>
+                <Terminal size={15} /> SSH 部署
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => openNodeForm({ onSaved: () => void loadNodes(true) })}>
+                <Plus size={15} /> 接入节点
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -596,6 +604,7 @@ export function NodesPage() {
 
       {importOpen && <BatchImportModal onClose={() => setImportOpen(false)} onDone={() => void loadNodes(true)} />}
       {discoverOpen && <DiscoverClientsModal onClose={() => setDiscoverOpen(false)} onDone={() => void loadNodes(true)} />}
+      {deployOpen && <SshDeployModal onClose={() => setDeployOpen(false)} onDone={() => void loadNodes(true)} />}
 
       {batchModal && (
         <Modal
