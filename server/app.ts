@@ -13,6 +13,9 @@ import type {
   NodeKind,
   NodeUpsertInput,
   OverviewDto,
+  PanelConfigFormat,
+  PanelConfigImportItem,
+  PanelConfigImportResult,
   ProxyDto,
   VisitorDto,
   Role,
@@ -77,6 +80,15 @@ import {
   resolveFrpsDialHost,
 } from '../shared/frpcAdmin.js';
 import { ensureAdminUser, resetDemoData, seedDemoData, seedDemoIfNeeded, clearDemoData } from './seed.js';
+import {
+  formatPanelConfig,
+  normalizePanelConfigEnvelope,
+  normalizePanelConfigSettings,
+  panelConfigFilename,
+  parsePanelConfigText,
+  serializePanelConfig,
+  type PanelConfigEnvelope,
+} from './panelConfig.js';
 import { assertSafeConfigPath, assertSafeServiceName } from './ssh.js';
 import {
   assertSafeEndpoint,
@@ -472,6 +484,334 @@ function mapAliases(item: Record<string, any>, defaultCluster?: string): NodeUps
 // 若传入的 cluster 是 UUID 形式则作为 clusterId，否则交给名称解析/自动创建
 function getClusterCandidateIdSafe(clusterStr: string): string {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(clusterStr) ? clusterStr : '';
+}
+
+function panelConfigBoolField(raw: Record<string, any>, key: string): boolean | undefined {
+  if (!Object.prototype.hasOwnProperty.call(raw, key) || raw[key] === undefined || raw[key] === null) return undefined;
+  const v = raw[key];
+  if (typeof v === 'boolean') return v;
+  if (v === 1 || v === '1' || v === 'true') return true;
+  if (v === 0 || v === '0' || v === 'false') return false;
+  throw new HttpError(400, `字段 ${key} 需为布尔值`);
+}
+
+function panelConfigNumberField(raw: Record<string, any>, key: string, allowNull = false): number | null | undefined {
+  if (!Object.prototype.hasOwnProperty.call(raw, key) || raw[key] === undefined) return undefined;
+  const v = raw[key];
+  if (v === null || v === '') {
+    if (allowNull) return null;
+    throw new HttpError(400, `字段 ${key} 需为数字`);
+  }
+  const n = Number(v);
+  if (!Number.isFinite(n)) throw new HttpError(400, `字段 ${key} 需为数字`);
+  return n;
+}
+
+function panelConfigStringField(raw: Record<string, any>, key: string): string | undefined {
+  if (!Object.prototype.hasOwnProperty.call(raw, key) || raw[key] === undefined) return undefined;
+  const v = raw[key];
+  return (v === null ? '' : String(v)).trim();
+}
+
+function panelConfigSecretField(raw: Record<string, any>, key: string): string | undefined {
+  if (!Object.prototype.hasOwnProperty.call(raw, key) || raw[key] === undefined || raw[key] === null) return undefined;
+  const v = String(raw[key]);
+  return v ? v : undefined;
+}
+
+function applyPanelConfigImport(
+  db: DatabaseSync,
+  envelope: PanelConfigEnvelope,
+  opts: { format: PanelConfigFormat; role: Role; dryRun: boolean; includeSettings: boolean },
+): PanelConfigImportResult {
+  const result: PanelConfigImportResult = {
+    dryRun: opts.dryRun,
+    format: opts.format,
+    clusters: { created: 0, updated: 0, failed: 0 },
+    nodes: { created: 0, updated: 0, failed: 0 },
+    settingsApplied: false,
+    warnings: [],
+    items: [],
+  };
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    // ---------- 分组（clusters 表） ----------
+    for (let i = 0; i < envelope.clusters.length; i++) {
+      const rawItem = envelope.clusters[i];
+      const fallbackName = rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem) && String((rawItem as any).name ?? '').trim()
+        ? String((rawItem as any).name).trim()
+        : `分组 #${i + 1}`;
+      try {
+        if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) throw new HttpError(400, '分组条目需为对象');
+        const raw = rawItem as Record<string, any>;
+        const name = String(raw.name ?? '').trim();
+        if (!name) throw new HttpError(400, '缺少分组名称 name');
+        if (name.length > 80) throw new HttpError(400, '分组名称过长（最多 80 字符）');
+        const existing = getSql<any>(db, 'SELECT * FROM clusters WHERE name = ?', name);
+        if (existing) {
+          const description = raw.description !== undefined && raw.description !== null ? String(raw.description) : existing.description;
+          const color = raw.color !== undefined && raw.color !== null && /^#[0-9a-fA-F]{6}$/.test(String(raw.color)) ? String(raw.color) : existing.color;
+          const tagsJson = raw.tags !== undefined ? JSON.stringify(parseTags(raw.tags)) : existing.tags_json;
+          runSql(
+            db,
+            'UPDATE clusters SET description = ?, color = ?, tags_json = ? WHERE id = ?',
+            description,
+            color,
+            tagsJson,
+            existing.id,
+          );
+          result.clusters.updated++;
+          result.items.push({ type: 'cluster', name, status: 'updated', id: existing.id });
+        } else {
+          const count = Number(getSql<any>(db, 'SELECT COUNT(*) AS c FROM clusters')?.c || 0);
+          const id = uuid();
+          const color = raw.color !== undefined && raw.color !== null && /^#[0-9a-fA-F]{6}$/.test(String(raw.color)) ? String(raw.color) : PALETTE[count % PALETTE.length];
+          const description = raw.description !== undefined && raw.description !== null ? String(raw.description) : '';
+          const tags = parseTags(raw.tags);
+          runSql(
+            db,
+            `INSERT INTO clusters (id, name, code, environment, region, description, color, tags_json, is_demo, created_at)
+             VALUES (?, ?, '', '', '', ?, ?, ?, 0, ?)`,
+            id,
+            name,
+            description,
+            color,
+            JSON.stringify(tags),
+            nowIso(),
+          );
+          result.clusters.created++;
+          result.items.push({ type: 'cluster', name, status: 'created', id });
+        }
+      } catch (err) {
+        result.clusters.failed++;
+        result.items.push({ type: 'cluster', name: fallbackName, status: 'failed', error: errorMessage(err) });
+      }
+    }
+
+    // ---------- 节点 ----------
+    const pendingUpstream: Array<{ nodeId: string; nodeName: string; ref: string | null; clusterId: string }> = [];
+    for (let i = 0; i < envelope.nodes.length; i++) {
+      const rawItem = envelope.nodes[i];
+      const rawName = rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem) ? String((rawItem as any).name ?? '').trim() : '';
+      const fallback = rawName || `节点 #${i + 1}`;
+      const sp = `panel_node_${i}`;
+      let autoCreatedClusterItem: PanelConfigImportItem | null = null;
+      try {
+        db.exec(`SAVEPOINT ${sp}`);
+        if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) throw new HttpError(400, '节点条目需为对象');
+        const raw = rawItem as Record<string, any>;
+        const kindRaw = String(raw.kind ?? raw.type ?? '').trim().toLowerCase();
+        const kind: NodeKind | null = kindRaw === 'frps' ? 'frps' : kindRaw === 'frpc' ? 'frpc' : null;
+        if (!kind) throw new HttpError(400, '节点类型 kind 必须为 frps 或 frpc');
+        const name = String(raw.name ?? '').trim();
+        if (!name) throw new HttpError(400, '缺少节点名称 name');
+        if (name.length > 120) throw new HttpError(400, '节点名称过长（最多 120 字符）');
+        const endpointRaw = String(raw.endpoint ?? raw.url ?? raw.adminUrl ?? '').trim();
+        if (!endpointRaw) throw new HttpError(400, '缺少管理地址 endpoint');
+        const endpoint = safeEndpointOr400(endpointRaw);
+        const clusterRef = String(raw.group ?? raw.groupName ?? raw.cluster ?? raw.clusterName ?? raw.clusterId ?? raw.groupId ?? '').trim();
+
+        const username = panelConfigStringField(raw, 'username');
+        const adminPassword = panelConfigSecretField(raw, 'password');
+        const tlsSkipVerify = panelConfigBoolField(raw, 'tlsSkipVerify');
+        const timeoutMs = panelConfigNumberField(raw, 'timeoutMs');
+        const serverAddr = panelConfigStringField(raw, 'serverAddr');
+        const serverPort = panelConfigNumberField(raw, 'serverPort', true);
+        const clientId = panelConfigStringField(raw, 'clientId');
+        const tags = raw.tags !== undefined ? parseTags(raw.tags) : undefined;
+        const sshEnabled = panelConfigBoolField(raw, 'sshEnabled');
+        const sshHost = panelConfigStringField(raw, 'sshHost');
+        const sshPort = panelConfigNumberField(raw, 'sshPort');
+        const sshUser = panelConfigStringField(raw, 'sshUser');
+        const sshAuthTypeRaw = panelConfigStringField(raw, 'sshAuthType');
+        let sshAuthType: 'password' | 'key' | undefined;
+        if (sshAuthTypeRaw !== undefined) {
+          if (sshAuthTypeRaw !== 'password' && sshAuthTypeRaw !== 'key') throw new HttpError(400, 'sshAuthType 必须为 password 或 key');
+          sshAuthType = sshAuthTypeRaw;
+        }
+        const sshPassword = panelConfigSecretField(raw, 'sshPassword');
+        const sshPrivateKey = panelConfigSecretField(raw, 'sshPrivateKey');
+        const configPath = panelConfigStringField(raw, 'configPath');
+        const serviceName = panelConfigStringField(raw, 'serviceName');
+        const useSudo = panelConfigBoolField(raw, 'useSudo');
+
+        // 查找已有节点：优先按 (endpoint, kind)，其次按 (分组, 名称)
+        let clusterRow = clusterRef ? getSql<any>(db, 'SELECT * FROM clusters WHERE name = ? OR id = ?', clusterRef, clusterRef) : undefined;
+        let existing = getSql<any>(db, 'SELECT * FROM nodes WHERE endpoint = ? AND kind = ?', endpoint, kind);
+        if (!existing && clusterRow) {
+          const byName = getSql<any>(db, 'SELECT * FROM nodes WHERE cluster_id = ? AND name = ?', clusterRow.id, name);
+          if (byName) {
+            if (byName.kind !== kind) throw new HttpError(400, `节点「${name}」已存在且类型为 ${byName.kind}，与导入配置的 ${kind} 不一致`);
+            existing = byName;
+          }
+        }
+
+        // 在自动创建分组前先校验 SSH 路径/服务名，避免失败后遗留空分组
+        const effectiveSshEnabled = sshEnabled !== undefined ? sshEnabled : existing ? Boolean(existing.ssh_enabled) : false;
+        if (effectiveSshEnabled) {
+          const effectiveConfigPath = configPath !== undefined ? configPath : existing ? String(existing.config_path || '') : '';
+          const effectiveServiceName = serviceName !== undefined ? serviceName : existing ? String(existing.service_name || '') : '';
+          validateSshConfigPath(effectiveConfigPath, kind);
+          validateServiceName(effectiveServiceName, kind);
+        }
+
+        let clusterId: string;
+        if (clusterRef) {
+          if (clusterRow) {
+            clusterId = clusterRow.id;
+          } else {
+            clusterId = resolveClusterForNode(db, { cluster: clusterRef }, { allowCreateByName: true });
+            clusterRow = getSql<any>(db, 'SELECT * FROM clusters WHERE id = ?', clusterId);
+            result.clusters.created++;
+            autoCreatedClusterItem = { type: 'cluster', name: clusterRef, status: 'created', id: clusterId };
+            result.items.push(autoCreatedClusterItem);
+          }
+        } else if (existing) {
+          clusterId = existing.cluster_id;
+        } else {
+          throw new HttpError(400, '缺少所属分组 cluster');
+        }
+
+        let nodeId: string;
+        if (existing) {
+          const updateInput: Record<string, any> = { name, endpoint, clusterId };
+          if (username !== undefined) updateInput.username = username;
+          if (adminPassword !== undefined) updateInput.password = adminPassword;
+          if (tlsSkipVerify !== undefined) updateInput.tlsSkipVerify = tlsSkipVerify;
+          if (timeoutMs !== undefined && timeoutMs !== null) updateInput.timeoutMs = timeoutMs;
+          if (serverAddr !== undefined) updateInput.serverAddr = serverAddr;
+          if (serverPort !== undefined) updateInput.serverPort = serverPort;
+          if (clientId !== undefined) updateInput.clientId = clientId;
+          if (tags !== undefined) updateInput.tags = tags;
+          if (sshEnabled !== undefined) updateInput.sshEnabled = sshEnabled;
+          if (sshHost !== undefined) updateInput.sshHost = sshHost;
+          if (sshPort !== undefined && sshPort !== null) updateInput.sshPort = sshPort;
+          if (sshUser !== undefined) updateInput.sshUser = sshUser;
+          if (sshAuthType !== undefined) updateInput.sshAuthType = sshAuthType;
+          if (sshPassword !== undefined) updateInput.sshPassword = sshPassword;
+          if (sshPrivateKey !== undefined) updateInput.sshPrivateKey = sshPrivateKey;
+          if (configPath !== undefined) updateInput.configPath = configPath;
+          if (serviceName !== undefined) updateInput.serviceName = serviceName;
+          if (useSudo !== undefined) updateInput.useSudo = useSudo;
+          updateNodeRecord(db, existing, updateInput);
+          nodeId = existing.id;
+          result.nodes.updated++;
+          result.items.push({ type: 'node', name, status: 'updated', id: nodeId });
+        } else {
+          const created = insertNodeRecord(
+            db,
+            {
+              kind,
+              name,
+              endpoint,
+              clusterId,
+              username: username ?? '',
+              password: adminPassword ?? '',
+              tlsSkipVerify: tlsSkipVerify ?? false,
+              timeoutMs: timeoutMs ?? 6000,
+              serverAddr: serverAddr ?? '',
+              serverPort: serverPort ?? null,
+              clientId: clientId ?? '',
+              tags: tags ?? [],
+              sshEnabled: sshEnabled ?? false,
+              sshHost: sshHost ?? '',
+              sshPort: sshPort ?? 22,
+              sshUser: sshUser ?? '',
+              sshAuthType: sshAuthType ?? 'password',
+              sshPassword: sshPassword ?? '',
+              sshPrivateKey: sshPrivateKey ?? '',
+              configPath: configPath ?? '',
+              serviceName: serviceName ?? '',
+              useSudo: useSudo ?? false,
+            },
+            { allowAutoCluster: false, fallbackClusterId: clusterId },
+          );
+          nodeId = created.id;
+          result.nodes.created++;
+          result.items.push({ type: 'node', name, status: 'created', id: nodeId });
+        }
+
+        if (Object.prototype.hasOwnProperty.call(raw, 'upstreamNode') || Object.prototype.hasOwnProperty.call(raw, 'upstreamNodeId')) {
+          const src = Object.prototype.hasOwnProperty.call(raw, 'upstreamNode') ? raw.upstreamNode : raw.upstreamNodeId;
+          const ref = src === null || src === undefined ? null : String(src).trim() || null;
+          pendingUpstream.push({ nodeId, nodeName: name, ref, clusterId });
+        }
+        db.exec(`RELEASE SAVEPOINT ${sp}`);
+      } catch (err) {
+        try {
+          db.exec(`ROLLBACK TO SAVEPOINT ${sp}`);
+          db.exec(`RELEASE SAVEPOINT ${sp}`);
+        } catch {
+          // ignore savepoint rollback failure
+        }
+        if (autoCreatedClusterItem) {
+          const idx = result.items.indexOf(autoCreatedClusterItem);
+          if (idx >= 0) result.items.splice(idx, 1);
+          result.clusters.created = Math.max(0, result.clusters.created - 1);
+        }
+        result.nodes.failed++;
+        result.items.push({ type: 'node', name: fallback, status: 'failed', error: errorMessage(err) });
+      }
+    }
+
+    // 解析上游 frps 引用（同名优先同分组）
+    for (const pending of pendingUpstream) {
+      if (pending.ref === null) {
+        const cur = getSql<any>(db, 'SELECT upstream_node_id FROM nodes WHERE id = ?', pending.nodeId);
+        if (cur?.upstream_node_id) runSql(db, 'UPDATE nodes SET upstream_node_id = NULL, updated_at = ? WHERE id = ?', nowIso(), pending.nodeId);
+        continue;
+      }
+      let target = getSql<any>(db, "SELECT id FROM nodes WHERE kind = 'frps' AND name = ? AND cluster_id = ? AND id != ? ORDER BY created_at ASC LIMIT 1", pending.ref, pending.clusterId, pending.nodeId);
+      if (!target) target = getSql<any>(db, "SELECT id FROM nodes WHERE kind = 'frps' AND name = ? AND id != ? ORDER BY created_at ASC LIMIT 1", pending.ref, pending.nodeId);
+      if (!target) target = getSql<any>(db, "SELECT id FROM nodes WHERE kind = 'frps' AND id = ? AND id != ?", pending.ref, pending.nodeId);
+      if (!target) {
+        const wrongKind = getSql<any>(db, 'SELECT id, kind FROM nodes WHERE name = ? AND id != ? LIMIT 1', pending.ref, pending.nodeId);
+        result.warnings.push(
+          wrongKind
+            ? `节点「${pending.nodeName}」引用的上游节点「${pending.ref}」不是 frps 类型，已忽略`
+            : `节点「${pending.nodeName}」引用的上游节点「${pending.ref}」不存在，已忽略`,
+        );
+        continue;
+      }
+      runSql(db, 'UPDATE nodes SET upstream_node_id = ?, updated_at = ? WHERE id = ?', target.id, nowIso(), pending.nodeId);
+    }
+
+    // ---------- 系统设置 ----------
+    if (envelope.settings) {
+      if (!opts.includeSettings) {
+        result.items.push({ type: 'settings', name: '系统设置', status: 'skipped', error: '已选择不导入系统设置' });
+      } else if (opts.role !== 'admin') {
+        result.items.push({ type: 'settings', name: '系统设置', status: 'skipped', error: '仅管理员可导入系统设置，已跳过' });
+        result.warnings.push('当前账号非管理员，系统设置未导入');
+      } else {
+        try {
+          const partial = normalizePanelConfigSettings(envelope.settings);
+          if (Object.keys(partial).length === 0) {
+            result.items.push({ type: 'settings', name: '系统设置', status: 'skipped', error: '未包含可识别的系统设置字段' });
+          } else {
+            saveSettings(db, partial);
+            result.settingsApplied = true;
+            result.items.push({ type: 'settings', name: '系统设置', status: 'updated' });
+          }
+        } catch (err) {
+          result.items.push({ type: 'settings', name: '系统设置', status: 'failed', error: errorMessage(err) });
+          result.warnings.push(`系统设置导入失败：${errorMessage(err)}`);
+        }
+      }
+    }
+
+    if (opts.dryRun) db.exec('ROLLBACK');
+    else db.exec('COMMIT');
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore rollback failure
+    }
+    throw err;
+  }
+  return result;
 }
 
 function buildOverview(db: DatabaseSync, hoursRaw: string): OverviewDto {
@@ -1589,6 +1929,84 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       hub.broadcast('alerts');
       hub.broadcast('overview');
       res.json({ ok: true, removed: result.removed });
+    }),
+  );
+
+  // ---------- 面板数据配置导入导出（JSON / YAML） ----------
+  api.get('/panel-config/export', (req, res) => {
+    const formatRaw = qstr(req.query.format).toLowerCase() || 'json';
+    if (formatRaw !== 'json' && formatRaw !== 'yaml' && formatRaw !== 'yml') {
+      throw new HttpError(400, '导出格式仅支持 json 或 yaml');
+    }
+    const format: PanelConfigFormat = formatRaw === 'json' ? 'json' : 'yaml';
+    const secretsRaw = qstr(req.query.includeSecrets).toLowerCase();
+    const includeSecrets = secretsRaw === 'true' || secretsRaw === '1';
+    if (includeSecrets && req.authUser?.role !== 'admin') {
+      throw new HttpError(403, '仅管理员可导出包含密码/SSH 凭据的配置');
+    }
+    const doc = serializePanelConfig(db, { includeSecrets });
+    const content = formatPanelConfig(doc, format);
+    const filename = panelConfigFilename(format);
+    writeAudit(db, {
+      userId: req.authUser?.id,
+      username: req.authUser!.username,
+      action: 'panel_config.export',
+      resourceType: 'panel_config',
+      targetName: filename,
+      detail: `导出 ${format.toUpperCase()} 面板数据配置：${doc.clusters.length} 个分组 / ${doc.nodes.length} 个节点${includeSecrets ? '（含凭据明文）' : '（不含凭据）'}`,
+      ip: clientIp(req),
+    });
+    res.setHeader('Content-Type', format === 'json' ? 'application/json; charset=utf-8' : 'application/yaml; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(content);
+  });
+
+  api.post(
+    '/panel-config/import',
+    asyncHandler((req, res) => {
+      const body = bodyObj(req);
+      const dryRun = body.dryRun === true || body.dryRun === 'true';
+      const includeSettings = body.includeSettings !== false;
+
+      let parsed: { format: PanelConfigFormat; document: unknown };
+      if (body.content !== undefined && body.content !== null && body.content !== '') {
+        parsed = parsePanelConfigText(body.content, body.format, body.filename);
+      } else if (body.document !== undefined || body.data !== undefined) {
+        const formatRaw = String(body.format || 'json').trim().toLowerCase();
+        if (formatRaw && formatRaw !== 'json' && formatRaw !== 'yaml' && formatRaw !== 'yml') {
+          throw new HttpError(400, '导入格式仅支持 json 或 yaml');
+        }
+        parsed = { format: formatRaw === 'yaml' || formatRaw === 'yml' ? 'yaml' : 'json', document: body.document ?? body.data };
+      } else {
+        throw new HttpError(400, '请提供导入配置内容 content 或 document');
+      }
+
+      const envelope = normalizePanelConfigEnvelope(parsed.document);
+      const result = applyPanelConfigImport(db, envelope, {
+        format: parsed.format,
+        role: req.authUser!.role,
+        dryRun,
+        includeSettings,
+      });
+
+      if (!dryRun) {
+        const changedNodes = result.nodes.created + result.nodes.updated;
+        const changedClusters = result.clusters.created + result.clusters.updated;
+        const failed = result.nodes.failed + result.clusters.failed;
+        writeAudit(db, {
+          userId: req.authUser?.id,
+          username: req.authUser!.username,
+          action: 'panel_config.import',
+          resourceType: 'panel_config',
+          targetName: `导入面板数据配置（${parsed.format.toUpperCase()}）`,
+          status: failed > 0 ? 'info' : 'success',
+          detail: `分组 新增 ${result.clusters.created}/更新 ${result.clusters.updated}/失败 ${result.clusters.failed}；节点 新增 ${result.nodes.created}/更新 ${result.nodes.updated}/失败 ${result.nodes.failed}${result.settingsApplied ? '；已导入系统设置' : ''}`,
+          ip: clientIp(req),
+        });
+        if (changedNodes > 0 || changedClusters > 0) hub.broadcast('nodes');
+        if (changedNodes > 0 || changedClusters > 0 || result.settingsApplied) hub.broadcast('overview');
+      }
+      res.json(result);
     }),
   );
 

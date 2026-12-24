@@ -19,6 +19,7 @@ import {
 import type { NodeDto, Role, SettingsDto, UserDto } from '../../shared/types';
 import { get, post, put, patch } from '../api/client';
 import { Tabs, Toggle, Field, Badge, CopyButton, ConfirmDialog, Spinner, EmptyState, SkeletonRows } from '../components/ui';
+import { PanelConfigCard } from '../components/settings/PanelConfigCard';
 import { useAuth, useToast, useUI, changePassword } from '../context/AppContext';
 import { errMsg, formatTime, roleLabel } from '../utils/format';
 
@@ -436,6 +437,13 @@ export function SettingsPage() {
           )}
           </div>
         </div>
+
+        <PanelConfigCard
+          onImported={() => {
+            loadSettings();
+            loadNodes();
+          }}
+        />
 
         {/* 4. Change own password + role card */}
         <div className="panel-card">

@@ -534,3 +534,71 @@ export interface ConfigBackupDto {
   size: number;
   createdAt: string;
 }
+
+// ---------- 面板数据配置导入导出 ----------
+export type PanelConfigFormat = 'json' | 'yaml';
+
+export interface PanelConfigCluster {
+  name: string;
+  code?: string;
+  environment?: string;
+  region?: string;
+  description?: string;
+  color?: string;
+  tags?: string[];
+}
+
+export interface PanelConfigNode {
+  cluster: string;
+  kind: NodeKind;
+  name: string;
+  endpoint: string;
+  username?: string;
+  password?: string;
+  tlsSkipVerify?: boolean;
+  timeoutMs?: number;
+  serverAddr?: string;
+  serverPort?: number | null;
+  clientId?: string;
+  /** 上游 frps 节点名称（可移植引用，导入时按名称解析） */
+  upstreamNode?: string;
+  tags?: string[];
+  sshEnabled?: boolean;
+  sshHost?: string;
+  sshPort?: number;
+  sshUser?: string;
+  sshAuthType?: 'password' | 'key';
+  sshPassword?: string;
+  sshPrivateKey?: string;
+  configPath?: string;
+  serviceName?: string;
+  useSudo?: boolean;
+}
+
+export interface PanelConfigDocument {
+  schema: 'frpcluster.panel-config';
+  version: 1;
+  exportedAt: string;
+  includeSecrets: boolean;
+  clusters: PanelConfigCluster[];
+  nodes: PanelConfigNode[];
+  settings?: SettingsDto;
+}
+
+export interface PanelConfigImportItem {
+  type: 'cluster' | 'node' | 'settings';
+  name: string;
+  status: 'created' | 'updated' | 'skipped' | 'failed';
+  id?: string;
+  error?: string;
+}
+
+export interface PanelConfigImportResult {
+  dryRun: boolean;
+  format: PanelConfigFormat;
+  clusters: { created: number; updated: number; failed: number };
+  nodes: { created: number; updated: number; failed: number };
+  settingsApplied: boolean;
+  warnings: string[];
+  items: PanelConfigImportItem[];
+}

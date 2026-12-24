@@ -774,3 +774,17 @@
   .strategy-grid { grid-template-columns: minmax(0, 1fr); }
   .login-card { padding: 26px 20px 22px; }
 }
+
+/* ============ 面板数据配置导入导出 ============ */
+.settings-panel-config-card { grid-column: 1 / -1; }
+.panel-config-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.panel-config-box { border: 1px solid var(--border); border-radius: 9px; padding: 17px 19px; background: var(--bg-elevated); min-width: 0; }
+.panel-config-box-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.panel-config-issue-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+.panel-config-issue { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 12px; background: var(--bg-panel); line-height: 1.55; }
+.panel-config-issue.failed { border-color: var(--danger-border); background: var(--danger-soft); }
+.panel-config-issue.skipped { border-color: var(--border-strong); background: var(--amber-soft); }
+.import-result-banner.has-fail { border-color: var(--danger-border); background: var(--amber-soft); }
+@media (max-width: 900px) {
+  .panel-config-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -109,6 +109,20 @@
   - 每个 frpc（纳管或发现）对应一个聚合服务节点 `kind:'service'`（id `svc-<frpcGraphNodeId>`），label 如 `12 个内网映射`，sublabel 展示代表端口（如 `:22 :8080 :3306`），`proxies` 字段带该客户端相关 ProxyDto[]（最多 50 个）
   - entry -> 每个 frps 连线，展示入口流量或连接信息
 
+## 面板数据配置 `/panel-config`
+- `GET /panel-config/export?format=json|yaml&includeSecrets=true|false` -> 附件下载（`Content-Disposition: attachment; filename="frpcluster-panel-config-<时间戳>.<json|yaml>"`，JSON 为 `application/json`，YAML 为 `application/yaml`）。
+  - 导出当前面板自身的数据配置（`PanelConfigDocument`，`schema: "frpcluster.panel-config"`、`version: 1`）：`clusters[]`（分组，含内置默认资源池，字段 `name/description/color/tags`）、`nodes[]`（非演示节点接入配置，`cluster` 使用分组名称、`upstreamNode` 使用上游 frps 节点名称，便于跨面板导入）、`settings`（`SettingsDto`）。
+  - 不导出演示沙箱数据（`is_demo`）、用户账号、审计日志、告警、指标与运行态缓存。
+  - 默认 `includeSecrets=false`，不包含节点管理密码、SSH 密码与私钥；`includeSecrets=true` 仅 `admin` 可用（其他角色 403），凭据以明文导出，调用方需妥善保管。
+  - 写入审计日志 `panel_config.export`。
+- `POST /panel-config/import` body `{ content?: string, format?: 'json'|'yaml'|'yml', filename?: string, dryRun?: boolean, includeSettings?: boolean, document?: PanelConfigDocument }` -> `PanelConfigImportResult`。
+  - 支持 `content` 文本（JSON/YAML 自动识别或按 `format`/`filename` 解析，最大 2MB）或直接传 `document`/`data` 对象；顶层必须满足 `schema` 与 `version: 1`。
+  - 导入采用增量合并（upsert，不删除现有节点/分组）：分组按 `name` 匹配，已存在则更新 `description/color/tags`，不存在则创建（默认资源池受保护）；节点先按 `(endpoint, kind)`、再按 `(分组, name)` 匹配，已存在则局部更新（导入中未提供的字段保留原值，空密码/私钥不会清空已有凭据），不存在则创建（引用不存在的分组时自动创建）。
+  - `upstreamNode`（或 `upstreamNodeId`）在全部节点处理后统一解析：优先同分组同名 frps，其次任意同名 frps，最后按节点 ID 匹配；解析不到时忽略并写入 `warnings`，不中断其他条目。
+  - `settings` 仅 `admin` 且 `includeSettings !== false` 时导入（字段校验同 `PUT /settings`）；非管理员导入时自动跳过并给出 warning。
+  - `dryRun=true` 时在事务内执行后回滚，返回同样的统计/明细但不写入数据库、不写审计、不广播 SSE，可用于导入前预演校验。
+  - 单条失败不影响其他条目，失败/跳过明细见 `items[]`（`status: 'created'|'updated'|'skipped'|'failed'`），`warnings[]` 给出上游引用、权限跳过等提示。正式导入写入审计日志 `panel_config.import`，节点/分组变化时广播 SSE `nodes` / `overview`。
+
 ## 审计 / 告警 / 设置 / 用户 / 事件
 - `GET /audit?limit=50&offset=0&status=&action=&q=` -> `{ items: AuditLogDto[], total: number }`
 - `GET /alerts?status=` -> `AlertDto[]`（status 为空返回 active+acked 优先排序）
