@@ -12,6 +12,7 @@ html[data-theme="dark"] {
   --bg-code: #0b131d;
   --border: #223044;
   --border-strong: #30435c;
+  --select-arrow-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238fa2ba' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --text-primary: #e7eef7;
   --text-secondary: #8fa2ba;
@@ -78,6 +79,7 @@ html[data-theme="light"] {
   --bg-code: #f3f7fb;
   --border: #d8e2ee;
   --border-strong: #b9c9dc;
+  --select-arrow-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352657d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --text-primary: #152235;
   --text-secondary: #52657d;
