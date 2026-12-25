@@ -145,6 +145,7 @@ impl AppCore {
             self.config.clone(),
         )
         .await?;
+        crate::frp::service::install_default_services(&rt);
         // Bridge runtime events into AppCore's lifetime-stable channel so Tauri event forwarding
         // continues across Bootstrap -> Running transitions and subsequent re-openings.
         {
