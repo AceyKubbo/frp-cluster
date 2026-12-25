@@ -46,7 +46,7 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/nodes', label: '节点管理', title: '节点管理', eyebrow: 'NODE FLEET', icon: <Server size={17} />, group: '资源管理', keywords: 'nodes 节点 frps frpc 接入' },
   { to: '/batch', label: '批量作业', title: '批量编排', eyebrow: 'BATCH ORCHESTRATION', icon: <Workflow size={17} />, group: '运维编排', keywords: 'batch 批量 编排 任务' },
   { to: '/audit', label: '审计日志', title: '审计日志', eyebrow: 'AUDIT TRAIL', icon: <History size={17} />, group: '运维编排', keywords: 'audit 审计 日志 留痕' },
-  { to: '/settings', label: '系统设置', title: '系统设置', eyebrow: 'SYSTEM CONFIG', icon: <Settings size={17} />, group: '系统', keywords: 'settings 设置 用户 权限 沙箱' },
+  { to: '/settings', label: '系统设置', title: '系统设置', eyebrow: 'SYSTEM CONFIG', icon: <Settings size={17} />, group: '系统', keywords: 'settings 设置 用户 权限 沙箱 接入 导入 导出 密码' },
 ];
 
 const GROUPS = ['监控中心', '资源管理', '运维编排', '系统'];

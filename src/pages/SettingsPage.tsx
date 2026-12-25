@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Settings,
   Shield,
@@ -40,6 +40,14 @@ webServer.password = "请修改为强密码"
 [store]
 path = "./store.json"`;
 
+type SettingsTabKey = 'general' | 'guide' | 'data' | 'account';
+
+const SETTINGS_TAB_KEYS: SettingsTabKey[] = ['general', 'guide', 'data', 'account'];
+
+function parseSettingsTab(raw: string | null): SettingsTabKey {
+  return raw && (SETTINGS_TAB_KEYS as string[]).includes(raw) ? (raw as SettingsTabKey) : 'general';
+}
+
 function CodeBox({ code, id }: { code: string; id: string }) {
   return (
     <div className="guide-code-box">
@@ -57,8 +65,13 @@ export function SettingsPage() {
   const toast = useToast();
   const { bumpNodesVersion } = useUI();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isAdmin = hasRole('admin');
   const canOperate = hasRole('operator');
+
+  // Top-level settings category tab (synced with ?tab=...)
+  const urlTab = searchParams.get('tab');
+  const [tab, setTab] = useState<SettingsTabKey>(() => parseSettingsTab(urlTab));
 
   // Settings form
   const [pollIntervalSec, setPollIntervalSec] = useState(15);
@@ -126,6 +139,19 @@ export function SettingsPage() {
     loadNodes();
     loadUsers();
   }, [loadSettings, loadNodes, loadUsers]);
+
+  useEffect(() => {
+    setTab(parseSettingsTab(urlTab));
+  }, [urlTab]);
+
+  const switchTab = (key: string) => {
+    const nextTab = parseSettingsTab(key);
+    setTab(nextTab);
+    const next = new URLSearchParams(searchParams);
+    if (nextTab === 'general') next.delete('tab');
+    else next.set('tab', nextTab);
+    setSearchParams(next, { replace: true });
+  };
 
   const demoStats = useMemo(() => {
     const demoNodes = nodes.filter((n) => n.isDemo);
@@ -280,6 +306,18 @@ export function SettingsPage() {
         </div>
       </div>
 
+      <Tabs
+        active={tab}
+        onChange={switchTab}
+        items={[
+          { key: 'general', label: '基础设置', icon: <Settings size={15} /> },
+          { key: 'guide', label: '接入指南', icon: <Server size={15} /> },
+          { key: 'data', label: '配置导入导出', icon: <Database size={15} /> },
+          { key: 'account', label: '账户与权限', count: isAdmin ? users.length : undefined, icon: <Users size={15} /> },
+        ]}
+      />
+
+      {tab === 'general' && (
       <div className="settings-grid">
         {/* 1. Collection & Storage */}
         <div className="panel-card">
@@ -374,8 +412,11 @@ export function SettingsPage() {
           </div>
           </div>
         </div>
+      </div>
+      )}
 
-        {/* 3. Guide card */}
+      {tab === 'guide' && (
+        /* 3. Guide card */
         <div className="panel-card settings-guide-card">
           <div className="panel-card-head">
             <div className="flex items-center gap-8">
@@ -437,14 +478,20 @@ export function SettingsPage() {
           )}
           </div>
         </div>
+      )}
 
+      {tab === 'data' && (
         <PanelConfigCard
           onImported={() => {
             loadSettings();
             loadNodes();
           }}
         />
+      )}
 
+      {tab === 'account' && (
+        <>
+        <div className="settings-grid">
         {/* 4. Change own password + role card */}
         <div className="panel-card">
           <div className="panel-card-head">
@@ -484,10 +531,10 @@ export function SettingsPage() {
           </form>
           </div>
         </div>
-      </div>
+        </div>
 
-      {/* 5. User management (admin only) */}
-      {isAdmin && (
+        {/* 5. User management (admin only) */}
+        {isAdmin && (
         <div className="panel-card">
           <div className="panel-card-head">
             <div className="flex items-center gap-8">
@@ -557,6 +604,8 @@ export function SettingsPage() {
           )}
           </div>
         </div>
+        )}
+        </>
       )}
 
       <div className="about-bar">
