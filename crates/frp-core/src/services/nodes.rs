@@ -912,10 +912,50 @@ async fn delete_node(
     Ok(ApiResponse::ok(json!({ "ok": true })))
 }
 
+async fn fetch_node_config(
+    core: Arc<RuntimeCore>,
+    _ctx: RequestContext,
+    req: ApiRequest,
+) -> CoreResult<ApiResponse> {
+    let sec = core.security.clone();
+    let body = req.body.clone();
+    let conn_input = core
+        .db
+        .run(move |conn| build_conn_input_for_test(conn, &body, &sec))
+        .await?;
+    if conn_input.kind != "frpc" {
+        return Err(CoreError::bad_request("仅支持读取 frpc 配置进行拓扑关联"));
+    }
+
+    let cfg = crate::frp::service::read_node_config_service(&core, &conn_input).await?;
+    let content = str_or_empty(cfg.get("content")).to_string();
+    let source = str_or_empty(cfg.get("source")).to_string();
+    let info = crate::frp::toml::parse_frpc_topology_config(&content);
+    if info.server_addr.trim().is_empty() {
+        return Err(CoreError::unprocessable(
+            "frpc 配置中未找到 serverAddr（server_addr），无法自动关联上游 frps",
+        ));
+    }
+    let server_port = if info.server_port >= 1 && info.server_port <= 65535 {
+        info.server_port
+    } else {
+        7000
+    };
+
+    Ok(ApiResponse::ok(json!({
+        "ok": true,
+        "source": source,
+        "serverAddr": info.server_addr,
+        "serverPort": server_port,
+        "clientId": info.client_id,
+    })))
+}
+
 pub fn routes() -> Vec<(&'static str, &'static str, crate::api::HandlerFn)> {
     vec![
         ("GET", "/nodes", boxed_handler(list_nodes)),
         ("POST", "/nodes/test", boxed_handler(test_node)),
+        ("POST", "/nodes/fetch-config", boxed_handler(fetch_node_config)),
         ("POST", "/nodes", boxed_handler(create_node)),
         ("PATCH", "/nodes/:id", boxed_handler(update_node)),
         ("DELETE", "/nodes/:id", boxed_handler(delete_node)),

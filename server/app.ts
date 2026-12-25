@@ -74,6 +74,7 @@ import {
   setSessionCookie,
 } from './auth.js';
 import { HttpError, asyncHandler, errorMessage } from './errors.js';
+import { extractFrpcTopologyFromConfig } from './toml.js';
 import { SseHub } from './events.js';
 import { MonitorService } from './monitor.js';
 import { BatchRunner, BATCH_ACTIONS, preflightBatch } from './batch.js';
@@ -1276,6 +1277,21 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
           message: errorMessage(err),
         });
       }
+    }),
+  );
+
+  api.post(
+    '/nodes/fetch-config',
+    asyncHandler(async (req, res) => {
+      const conn = buildConnInputForTest(db, bodyObj(req));
+      if (conn.kind !== 'frpc') throw new HttpError(400, '仅支持读取 frpc 配置进行拓扑关联');
+      const cfg = await readNodeConfigService(db, conn);
+      const info = extractFrpcTopologyFromConfig(cfg.content);
+      if (!info.serverAddr) {
+        throw new HttpError(422, 'frpc 配置中未找到 serverAddr（server_addr），无法自动关联上游 frps');
+      }
+      const port = info.serverPort >= 1 && info.serverPort <= 65535 ? info.serverPort : 7000;
+      res.json({ ok: true, source: cfg.source, serverAddr: info.serverAddr, serverPort: port, clientId: info.clientId });
     }),
   );
 

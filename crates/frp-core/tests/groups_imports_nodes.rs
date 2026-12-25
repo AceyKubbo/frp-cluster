@@ -1532,6 +1532,7 @@ async fn rbac_viewer_readonly_operator_full_access() {
         ("DELETE", format!("/clusters/{gid}"), Value::Null),
         ("POST", "/nodes".to_string(), json!({ "kind": "frps", "name": "v-n", "endpoint": "http://127.0.0.1:29002" })),
         ("POST", "/nodes/test".to_string(), json!({ "kind": "frps", "endpoint": "http://127.0.0.1:29001" })),
+        ("POST", "/nodes/fetch-config".to_string(), json!({ "kind": "frpc", "endpoint": "http://127.0.0.1:29001" })),
         ("PATCH", format!("/nodes/{nid}"), json!({ "name": "v-renamed" })),
         ("DELETE", format!("/nodes/{nid}"), Value::Null),
         ("POST", "/nodes/import".to_string(), json!({ "items": [{ "kind": "frps", "name": "vi", "endpoint": "http://127.0.0.1:29003" }] })),

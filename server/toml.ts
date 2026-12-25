@@ -137,3 +137,125 @@ export function validateToml(content: string): Record<string, any> {
     throw new Error(`TOML 解析失败：${msg}`);
   }
 }
+
+export interface FrpcTopologyConfigInfo {
+  serverAddr: string;
+  serverPort: number;
+  clientId: string;
+}
+
+function topologyStrFromObj(obj: Record<string, any> | undefined, keys: string[]): string {
+  if (!obj) return '';
+  for (const key of keys) {
+    const v = obj[key];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+    if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  }
+  return '';
+}
+
+function topologyPortFromObj(obj: Record<string, any> | undefined, keys: string[]): number {
+  if (!obj) return 0;
+  for (const key of keys) {
+    const v = obj[key];
+    const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v.trim()) : NaN;
+    if (Number.isInteger(n) && n >= 1 && n <= 65535) return n;
+  }
+  return 0;
+}
+
+function stripIniComment(line: string): string {
+  let quote: string | null = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if ((ch === '#' || ch === ';') && (i === 0 || /\s/.test(line[i - 1]))) {
+      return line.slice(0, i).trimEnd();
+    }
+  }
+  return line;
+}
+
+function unquoteIniValue(v: string): string {
+  const t = v.trim();
+  if (t.length >= 2 && ((t[0] === '"' && t.endsWith('"')) || (t[0] === "'" && t.endsWith("'")))) {
+    return t.slice(1, -1);
+  }
+  return t;
+}
+
+function iniLookup(map: Map<string, string>, keys: string[]): string {
+  for (const key of keys) {
+    const v = map.get(key);
+    if (v) return v;
+  }
+  return '';
+}
+
+function parseFrpcTopologyIni(content: string): FrpcTopologyConfigInfo {
+  let section = '';
+  const root = new Map<string, string>();
+  const common = new Map<string, string>();
+  for (const rawLine of String(content || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#') || line.startsWith(';')) continue;
+    if (line.startsWith('[') && line.endsWith(']')) {
+      section = line.slice(1, -1).trim().toLowerCase();
+      continue;
+    }
+    const cleaned = stripIniComment(line);
+    const eq = cleaned.indexOf('=');
+    if (eq < 0) continue;
+    const key = unquoteIniValue(cleaned.slice(0, eq)).toLowerCase();
+    const val = unquoteIniValue(cleaned.slice(eq + 1));
+    if (!section) root.set(key, val);
+    else if (section === 'common') common.set(key, val);
+  }
+  const pickStr = (keys: string[]) => iniLookup(root, keys) || iniLookup(common, keys);
+  const serverAddr = pickStr(['serveraddr', 'server_addr']);
+  const portRaw = iniLookup(root, ['serverport', 'server_port']) || iniLookup(common, ['serverport', 'server_port']);
+  const portNum = Number(portRaw);
+  const serverPort = portRaw && Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535 ? portNum : 0;
+  return { serverAddr, serverPort, clientId: pickStr(['clientid', 'client_id']) };
+}
+
+function extractFrpcTopologyFromPlainObject(obj: Record<string, any>): FrpcTopologyConfigInfo | null {
+  if (!isPlainObject(obj)) return null;
+  const common = isPlainObject(obj.common) ? obj.common : undefined;
+  const pickStr = (keys: string[]) => topologyStrFromObj(obj, keys) || topologyStrFromObj(common, keys);
+  const serverAddr = pickStr(['serverAddr', 'server_addr']);
+  const serverPort =
+    topologyPortFromObj(obj, ['serverPort', 'server_port']) || topologyPortFromObj(common, ['serverPort', 'server_port']);
+  const clientId = pickStr(['clientID', 'clientId', 'client_id']);
+  return serverAddr || serverPort || clientId ? { serverAddr, serverPort, clientId } : null;
+}
+
+export function extractFrpcTopologyFromConfig(content: string): FrpcTopologyConfigInfo {
+  const raw = String(content || '');
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const jsonObj = JSON.parse(trimmed);
+      if (isPlainObject(jsonObj)) {
+        if (typeof jsonObj.content === 'string') {
+          const nested = extractFrpcTopologyFromConfig(jsonObj.content);
+          if (nested.serverAddr || nested.serverPort || nested.clientId) return nested;
+        }
+        const direct = extractFrpcTopologyFromPlainObject(jsonObj);
+        if (direct) return direct;
+      }
+    } catch {
+      // not valid JSON, fall through to TOML / INI
+    }
+  }
+  try {
+    const direct = extractFrpcTopologyFromPlainObject(parseToml(raw));
+    if (direct) return direct;
+  } catch {
+    // fall back to legacy INI parsing
+  }
+  return parseFrpcTopologyIni(raw);
+}

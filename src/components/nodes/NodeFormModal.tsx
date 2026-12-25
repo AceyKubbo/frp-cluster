@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Server, Monitor, ChevronDown, ChevronRight, ShieldCheck, Terminal, Plus, Zap, CheckCircle2, XCircle } from 'lucide-react';
-import type { ClusterDto, NodeCapabilities, NodeKind, NodeUpsertInput, NodeDto } from '../../../shared/types';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Server, Monitor, ChevronDown, ChevronRight, ShieldCheck, Terminal, Plus, Zap, CheckCircle2, XCircle, Link2 } from 'lucide-react';
+import type { ClusterDto, NodeCapabilities, NodeDetailDto, NodeKind, NodeUpsertInput, NodeDto } from '../../../shared/types';
 import { get, post, patch } from '../../api/client';
 import { Modal, Field, Toggle, TagInput, Spinner, Badge } from '../ui';
 import { useAuth, useToast, useUI } from '../../context/AppContext';
@@ -14,7 +14,49 @@ interface TestResult {
   message: string;
 }
 
+interface FetchFrpcConfigResult {
+  ok: boolean;
+  source: string;
+  serverAddr: string;
+  serverPort: number;
+  clientId: string;
+}
+
 const TAG_SUGGESTIONS = ['生产', '核心业务', '华东', '边缘站点', '已直管', 'SSH托管'];
+const FRPS_ADDR_LIST_ID = 'node-form-frps-addr-options';
+
+function hostnameOfEndpoint(endpoint: string): string {
+  try {
+    return new URL(endpoint).hostname.replace(/^\[|\]$/g, '');
+  } catch {
+    return '';
+  }
+}
+
+function frpsHostOf(node: NodeDto): string {
+  return (node.serverAddr || '').trim() || hostnameOfEndpoint(node.endpoint) || (node.sshEnabled ? (node.sshHost || '').trim() : '');
+}
+
+function frpsCandidateHosts(node: NodeDto): string[] {
+  return [node.serverAddr, hostnameOfEndpoint(node.endpoint), node.sshEnabled ? node.sshHost : '']
+    .map((x) => String(x || '').trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function frpsDefaultPort(node: NodeDto): number {
+  return node.serverPort && node.serverPort > 0 ? node.serverPort : 7000;
+}
+
+function normalizeAddrHost(raw: string): string {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const clean = (h: string) => h.replace(/^\[|\]$/g, '').toLowerCase();
+  try {
+    return clean(new URL(s.includes('://') ? s : `http://${s}`).hostname);
+  } catch {
+    return clean(s.split('/')[0]);
+  }
+}
 
 export function NodeFormModal({
   node,
@@ -46,6 +88,10 @@ export function NodeFormModal({
   const [serverPort, setServerPort] = useState(String(node?.serverPort ?? initialValues?.serverPort ?? 7000));
   const [clientId, setClientId] = useState(node?.clientId || initialValues?.clientId || '');
   const [upstreamNodeId, setUpstreamNodeId] = useState(node?.upstreamNodeId || initialValues?.upstreamNodeId || '');
+  const serverPortRef = useRef(serverPort);
+  const portFetchSeqRef = useRef(0);
+  const [bindPortLoading, setBindPortLoading] = useState(false);
+  const [configLinking, setConfigLinking] = useState(false);
 
   const [sshEnabled, setSshEnabled] = useState(node?.sshEnabled ?? initialValues?.sshEnabled ?? false);
   const [sshOpen, setSshOpen] = useState(Boolean(node?.sshEnabled ?? initialValues?.sshEnabled ?? false));
@@ -86,8 +132,94 @@ export function NodeFormModal({
       .catch(() => {});
     return () => {
       mounted = false;
+      portFetchSeqRef.current += 1;
     };
   }, []);
+
+  const applyUpstreamFrps = (frpsId: string, opts?: { preserveAddr?: boolean }) => {
+    const seq = ++portFetchSeqRef.current;
+    setUpstreamNodeId(frpsId);
+    if (!frpsId) {
+      setBindPortLoading(false);
+      return;
+    }
+    const up = frpsNodes.find((n) => n.id === frpsId);
+    if (!up) return;
+
+    const host = frpsHostOf(up);
+    if (host && !opts?.preserveAddr) setServerAddr(host);
+
+    const fallbackPort = frpsDefaultPort(up);
+    const fallbackPortStr = String(fallbackPort);
+    serverPortRef.current = fallbackPortStr;
+    setServerPort(fallbackPortStr);
+
+    if (!clientId.trim() && name.trim()) {
+      setClientId(name.trim());
+    }
+
+    setBindPortLoading(true);
+    get<NodeDetailDto>(`/nodes/${encodeURIComponent(up.id)}`)
+      .then((detail) => {
+        if (portFetchSeqRef.current !== seq) return;
+        const si = detail?.serverInfo || {};
+        const bp = Number(si.bindPort ?? si.bind_port);
+        if (Number.isInteger(bp) && bp >= 1 && bp <= 65535 && serverPortRef.current === fallbackPortStr) {
+          serverPortRef.current = String(bp);
+          setServerPort(String(bp));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (portFetchSeqRef.current === seq) setBindPortLoading(false);
+      });
+  };
+
+  const handleServerAddrChange = (raw: string) => {
+    setServerAddr(raw);
+    portFetchSeqRef.current += 1;
+    setBindPortLoading(false);
+
+    const normalized = raw.trim().toLowerCase();
+    if (!normalized) {
+      if (upstreamNodeId) setUpstreamNodeId('');
+      return;
+    }
+
+    const matched = frpsNodes.filter((n) => n.id !== node?.id && frpsCandidateHosts(n).includes(normalized));
+    if (matched.length > 0) {
+      const target = matched.find((n) => n.id === upstreamNodeId) || (matched.length === 1 ? matched[0] : null);
+      if (target) {
+        if (target.id !== upstreamNodeId) {
+          applyUpstreamFrps(target.id, { preserveAddr: true });
+        }
+        return;
+      }
+    }
+
+    if (upstreamNodeId) {
+      const cur = frpsNodes.find((n) => n.id === upstreamNodeId);
+      const curHosts = cur ? frpsCandidateHosts(cur) : [];
+      if (!cur || !curHosts.includes(normalized)) {
+        setUpstreamNodeId('');
+      }
+    }
+  };
+
+  const frpsAddrOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ value: string; label: string }> = [];
+    for (const n of frpsNodes) {
+      if (n.id === node?.id) continue;
+      const host = frpsHostOf(n);
+      if (!host) continue;
+      const key = host.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({ value: host, label: `${n.name}（端口 ${frpsDefaultPort(n)}）` });
+    }
+    return list;
+  }, [frpsNodes, node?.id]);
 
   const payload = useMemo((): Partial<NodeUpsertInput> & { nodeId?: string } => {
     const body: Partial<NodeUpsertInput> & { nodeId?: string } = {
@@ -170,6 +302,60 @@ export function NodeFormModal({
       setTestResult({ ok: false, latencyMs: null, capabilities: {}, message: errMsg(err) });
     } finally {
       setTesting(false);
+    }
+  };
+
+  const handleFetchConfigLink = async () => {
+    setFormError('');
+    if (!endpoint.trim()) {
+      setFormError('请先填写管理端地址再读取 frpc 配置');
+      return;
+    }
+    if (!hasRole('operator')) {
+      toast.error('当前角色为只读权限，无法读取 frpc 配置');
+      return;
+    }
+    setConfigLinking(true);
+    try {
+      const res = await post<FetchFrpcConfigResult>('/nodes/fetch-config', payload);
+      const cfgHost = normalizeAddrHost(res.serverAddr);
+      const cfgPort = Number(res.serverPort) > 0 ? Number(res.serverPort) : 7000;
+
+      // Invalidate in-flight bindPort lookups from earlier upstream selection so config values win.
+      portFetchSeqRef.current += 1;
+      setBindPortLoading(false);
+      setServerAddr(res.serverAddr);
+      serverPortRef.current = String(cfgPort);
+      setServerPort(String(cfgPort));
+      if (res.clientId && res.clientId.trim()) setClientId(res.clientId.trim());
+
+      const candidates = frpsNodes.filter((n) => {
+        if (n.id === node?.id) return false;
+        return frpsCandidateHosts(n).some((h) => normalizeAddrHost(h) === cfgHost);
+      });
+      const samePort = candidates.filter((n) => frpsDefaultPort(n) === cfgPort);
+      const pool = samePort.length > 0 ? samePort : candidates;
+      const best =
+        pool.find((n) => n.id === upstreamNodeId) ||
+        pool.find((n) => Boolean(clusterId) && n.clusterId === clusterId) ||
+        pool[0] ||
+        null;
+
+      setUpstreamNodeId(best ? best.id : '');
+      if (best) {
+        toast.success('已读取配置并关联上游 frps', `${best.name} · ${res.serverAddr}:${cfgPort}`);
+      } else {
+        toast.warning(
+          '已读取 frpc 配置，未匹配到已纳管 frps',
+          `目标 ${res.serverAddr}:${cfgPort}，可在「上游 frps 节点」中手动选择`,
+        );
+      }
+    } catch (err) {
+      const msg = errMsg(err);
+      setFormError(msg);
+      toast.error('读取 frpc 配置失败', msg);
+    } finally {
+      setConfigLinking(false);
     }
   };
 
@@ -411,28 +597,67 @@ export function NodeFormModal({
 
       {kind === 'frpc' && (
         <div className="form-section">
-          <div className="form-section-title">拓扑关联（可选，用于精确对齐 frps）</div>
+          <div className="form-section-title" style={{ justifyContent: 'space-between' }}>
+            <span>拓扑关联（可选，用于精确对齐 frps）</span>
+            <button
+              type="button"
+              className="btn btn-outline btn-xs"
+              onClick={handleFetchConfigLink}
+              disabled={configLinking || testing || saving || !hasRole('operator')}
+              title={endpoint.trim() ? '连接 frpc 管理接口读取 config 中的 serverAddr / serverPort / clientID 并自动关联已纳管 frps' : '请先填写管理端地址 endpoint'}
+            >
+              {configLinking ? <Spinner size={12} /> : <Link2 size={12} />}
+              {configLinking ? '正在读取 frpc 配置…' : '读取 frpc 配置自动关联'}
+            </button>
+          </div>
           <div className="grid-2">
-            <Field label="目标 frps 地址 serverAddr">
-              <input className="input font-mono" value={serverAddr} onChange={(e) => setServerAddr(e.target.value)} placeholder="frps.example.com 或内网 IP" />
-            </Field>
-            <Field label="服务端口 serverPort">
-              <input type="number" className="input font-mono" value={serverPort} onChange={(e) => setServerPort(e.target.value)} placeholder="7000" />
-            </Field>
-            <Field label="客户端标识 clientId" hint="对应 frpc.toml 中 clientID，用于与 frps 上报客户端精确对齐">
-              <input className="input font-mono" value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="store-shanghai-001" />
-            </Field>
-            <Field label="上游 frps 节点">
-              <select className="select" value={upstreamNodeId} onChange={(e) => setUpstreamNodeId(e.target.value)}>
-                <option value="">自动匹配</option>
+            <Field label="上游 frps 节点" hint="选择已纳管 frps 后自动带出 serverAddr / serverPort，并写入拓扑关联">
+              <select className="select" value={upstreamNodeId} onChange={(e) => applyUpstreamFrps(e.target.value)}>
+                <option value="">手动填写 / 自动匹配</option>
+                {upstreamNodeId && !frpsNodes.some((n) => n.id === upstreamNodeId) && (
+                  <option value={upstreamNodeId}>已关联节点（{upstreamNodeId}）</option>
+                )}
                 {frpsNodes
                   .filter((n) => n.id !== node?.id)
                   .map((n) => (
                     <option key={n.id} value={n.id}>
-                      {n.name}（{n.endpoint}）
+                      {n.name}（{frpsHostOf(n) || n.endpoint}:{frpsDefaultPort(n)}）
                     </option>
                   ))}
               </select>
+            </Field>
+            <Field label="目标 frps 地址 serverAddr" hint={frpsNodes.length > 0 ? '可直接选择下拉候选中的已有 frps，也可手动输入地址' : undefined}>
+              <input
+                className="input font-mono"
+                list={FRPS_ADDR_LIST_ID}
+                value={serverAddr}
+                onChange={(e) => handleServerAddrChange(e.target.value)}
+                placeholder="frps.example.com 或内网 IP"
+              />
+              <datalist id={FRPS_ADDR_LIST_ID}>
+                {frpsAddrOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </datalist>
+            </Field>
+            <Field label="服务端口 serverPort" hint={bindPortLoading ? '正在获取目标 frps 实际监听端口…' : undefined}>
+              <input
+                type="number"
+                className="input font-mono"
+                value={serverPort}
+                onChange={(e) => {
+                  portFetchSeqRef.current += 1;
+                  setBindPortLoading(false);
+                  serverPortRef.current = e.target.value;
+                  setServerPort(e.target.value);
+                }}
+                placeholder="7000"
+              />
+            </Field>
+            <Field label="客户端标识 clientId" hint="对应 frpc.toml 中 clientID，用于与 frps 上报客户端精确对齐">
+              <input className="input font-mono" value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="store-shanghai-001" />
             </Field>
           </div>
         </div>

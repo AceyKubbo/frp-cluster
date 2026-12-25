@@ -152,6 +152,215 @@ pub fn toml_to_json(value: &toml::Value) -> JsonValue {
 }
 
 // ---------------------------------------------------------------------------
+// Frpc topology fields (serverAddr / serverPort / clientID)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FrpcTopologyConfig {
+    pub server_addr: String,
+    pub server_port: i64,
+    pub client_id: String,
+}
+
+fn topology_str_from_toml(tbl: &toml::Table, keys: &[&str]) -> String {
+    for key in keys {
+        match tbl.get(*key) {
+            Some(toml::Value::String(s)) => {
+                let t = s.trim();
+                if !t.is_empty() {
+                    return t.to_string();
+                }
+            }
+            Some(toml::Value::Integer(n)) => return n.to_string(),
+            _ => {}
+        }
+    }
+    String::new()
+}
+
+fn topology_port_from_toml(tbl: &toml::Table, keys: &[&str]) -> i64 {
+    for key in keys {
+        match tbl.get(*key) {
+            Some(toml::Value::Integer(n)) if (1..=65535).contains(n) => return *n,
+            Some(toml::Value::String(s)) => {
+                if let Ok(n) = s.trim().parse::<i64>() {
+                    if (1..=65535).contains(&n) {
+                        return n;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    0
+}
+
+fn strip_ini_comment(line: &str) -> &str {
+    let bytes = line.as_bytes();
+    let mut quote: Option<u8> = None;
+    let mut i = 0;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'"' || b == b'\'' {
+            quote = Some(b);
+        } else if (b == b'#' || b == b';') && (i == 0 || bytes[i - 1].is_ascii_whitespace()) {
+            return line[..i].trim_end();
+        }
+        i += 1;
+    }
+    line
+}
+
+fn unquote_ini_value(v: &str) -> String {
+    let t = v.trim();
+    let bytes = t.as_bytes();
+    if bytes.len() >= 2
+        && ((bytes[0] == b'"' && bytes[bytes.len() - 1] == b'"')
+            || (bytes[0] == b'\'' && bytes[bytes.len() - 1] == b'\''))
+    {
+        return t[1..t.len() - 1].to_string();
+    }
+    t.to_string()
+}
+
+fn ini_lookup<'a>(map: &'a std::collections::HashMap<String, String>, keys: &[&str]) -> &'a str {
+    for key in keys {
+        if let Some(v) = map.get(*key) {
+            if !v.is_empty() {
+                return v.as_str();
+            }
+        }
+    }
+    ""
+}
+
+fn parse_frpc_topology_ini(content: &str) -> FrpcTopologyConfig {
+    let mut section = String::new();
+    let mut root = std::collections::HashMap::<String, String>::new();
+    let mut common = std::collections::HashMap::<String, String>::new();
+
+    for raw_line in content.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            section = line[1..line.len() - 1].trim().to_ascii_lowercase();
+            continue;
+        }
+        let cleaned = strip_ini_comment(line);
+        let Some((raw_k, raw_v)) = cleaned.split_once('=') else {
+            continue;
+        };
+        let key = unquote_ini_value(raw_k).to_ascii_lowercase();
+        let val = unquote_ini_value(raw_v);
+        if section.is_empty() {
+            root.insert(key, val);
+        } else if section == "common" {
+            common.insert(key, val);
+        }
+    }
+
+    let pick_str = |keys: &[&str]| {
+        let v = ini_lookup(&root, keys);
+        if !v.is_empty() {
+            v.to_string()
+        } else {
+            ini_lookup(&common, keys).to_string()
+        }
+    };
+    let server_addr = pick_str(&["serveraddr", "server_addr"]);
+    let port_raw = {
+        let v = ini_lookup(&root, &["serverport", "server_port"]);
+        if v.is_empty() {
+            ini_lookup(&common, &["serverport", "server_port"])
+        } else {
+            v
+        }
+    };
+    let server_port = port_raw.parse::<i64>().ok().filter(|p| (1..=65535).contains(p)).unwrap_or(0);
+    let client_id = pick_str(&["clientid", "client_id"]);
+
+    FrpcTopologyConfig {
+        server_addr,
+        server_port,
+        client_id,
+    }
+}
+
+fn parse_frpc_topology_toml_value(val: &toml::Value) -> Option<FrpcTopologyConfig> {
+    let tbl = val.as_table()?;
+    let common = tbl.get("common").and_then(|v| v.as_table());
+    let pick_str = |keys: &[&str]| {
+        let v = topology_str_from_toml(tbl, keys);
+        if !v.is_empty() {
+            v
+        } else {
+            common.map(|c| topology_str_from_toml(c, keys)).unwrap_or_default()
+        }
+    };
+    let pick_port = |keys: &[&str]| {
+        let p = topology_port_from_toml(tbl, keys);
+        if p != 0 {
+            p
+        } else {
+            common.map(|c| topology_port_from_toml(c, keys)).unwrap_or(0)
+        }
+    };
+    let server_addr = pick_str(&["serverAddr", "server_addr"]);
+    let server_port = pick_port(&["serverPort", "server_port"]);
+    let client_id = pick_str(&["clientID", "clientId", "client_id"]);
+    if server_addr.is_empty() && server_port == 0 && client_id.is_empty() {
+        return None;
+    }
+    Some(FrpcTopologyConfig {
+        server_addr,
+        server_port,
+        client_id,
+    })
+}
+
+/// Parse `serverAddr`, `serverPort` and `clientID` from frpc TOML (or legacy INI / JSON) config text.
+/// Mirrors `extractFrpcTopologyFromConfig` in `server/toml.ts`.
+pub fn parse_frpc_topology_config(content: &str) -> FrpcTopologyConfig {
+    let trimmed = content.trim();
+    if trimmed.starts_with('{') {
+        if let Ok(json_val) = serde_json::from_str::<JsonValue>(trimmed) {
+            if let Some(inner) = json_val.get("content").and_then(|v| v.as_str()) {
+                if let Some(nested) = parse_frpc_topology_config(inner).into_non_empty() {
+                    return nested;
+                }
+            }
+            if let Some(tbl_val) = json_to_toml(&json_val) {
+                if let Some(cfg) = parse_frpc_topology_toml_value(&tbl_val) {
+                    return cfg;
+                }
+            }
+        }
+    }
+    if let Ok(val) = parse_toml(content) {
+        if let Some(cfg) = parse_frpc_topology_toml_value(&val) {
+            return cfg;
+        }
+    }
+    parse_frpc_topology_ini(content)
+}
+
+impl FrpcTopologyConfig {
+    fn into_non_empty(self) -> Option<Self> {
+        if self.server_addr.is_empty() && self.server_port == 0 && self.client_id.is_empty() {
+            None
+        } else {
+            Some(self)
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Merge
 // ---------------------------------------------------------------------------
 
@@ -899,4 +1108,91 @@ fn collect_aot_element_chunks(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod frpc_topology_tests {
+    use super::{parse_frpc_topology_config, FrpcTopologyConfig};
+
+    #[test]
+    fn parses_toml_server_fields_and_client_id() {
+        let cfg = parse_frpc_topology_config(
+            "serverAddr = \"101.42.18.21\"\nserverPort = 31000\nclientID = \"store-sh-01\"\n\n[[proxies]]\nname = \"ssh\"\n",
+        );
+        assert_eq!(
+            cfg,
+            FrpcTopologyConfig {
+                server_addr: "101.42.18.21".into(),
+                server_port: 31000,
+                client_id: "store-sh-01".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn defaults_port_and_supports_snake_case_keys() {
+        let cfg = parse_frpc_topology_config("server_addr = 'frps.example.com'\n");
+        assert_eq!(cfg.server_addr, "frps.example.com");
+        assert_eq!(cfg.server_port, 0);
+        assert_eq!(cfg.client_id, "");
+
+        let legacy_keys = parse_frpc_topology_config("server_addr = \"10.0.0.8\"\nserver_port = 8000\nclient_id = \"c-legacy\"\n");
+        assert_eq!(legacy_keys.server_addr, "10.0.0.8");
+        assert_eq!(legacy_keys.server_port, 8000);
+        assert_eq!(legacy_keys.client_id, "c-legacy");
+    }
+
+    #[test]
+    fn parses_unquoted_legacy_ini_with_common_section_and_comments() {
+        let ini = "# frpc legacy ini\n[common]\nserver_addr = frps2.example.com ; inline comment\nserver_port = 7000 # bind port\nclient_id = ini-client\nuser = ignored-user\n\n[[proxies]]\nname = web\n";
+        // Note: [[proxies]] isn't INI [common] — keys after section stay in that section; common keys already collected.
+        let cfg = parse_frpc_topology_config(ini);
+        assert_eq!(cfg.server_addr, "frps2.example.com");
+        assert_eq!(cfg.server_port, 7000);
+        assert_eq!(cfg.client_id, "ini-client");
+    }
+
+    #[test]
+    fn parses_root_level_unquoted_ini_without_section() {
+        let ini = "serverAddr = 192.168.1.50\nserverPort = \"32000\"\nclientID = root-client # comment\n";
+        let cfg = parse_frpc_topology_config(ini);
+        assert_eq!(
+            cfg,
+            FrpcTopologyConfig {
+                server_addr: "192.168.1.50".into(),
+                server_port: 32000,
+                client_id: "root-client".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn invalid_port_falls_back_and_json_config_also_supported() {
+        let cfg = parse_frpc_topology_config("serverAddr = \"1.2.3.4\"\nserverPort = 99999\n");
+        assert_eq!(cfg.server_addr, "1.2.3.4");
+        assert_eq!(cfg.server_port, 0);
+
+        let json_cfg = parse_frpc_topology_config(
+            r#"{"content":"serverAddr = \"10.1.1.1\"\nserverPort = 17000\nclientID = \"jc\""}"#,
+        );
+        assert_eq!(
+            json_cfg,
+            FrpcTopologyConfig {
+                server_addr: "10.1.1.1".into(),
+                server_port: 17000,
+                client_id: "jc".into(),
+            }
+        );
+
+        let direct_json = parse_frpc_topology_config(r#"{"serverAddr":"10.2.2.2","serverPort":27000,"clientId":"j2"}"#);
+        assert_eq!(direct_json.server_addr, "10.2.2.2");
+        assert_eq!(direct_json.server_port, 27000);
+        assert_eq!(direct_json.client_id, "j2");
+    }
+
+    #[test]
+    fn ignores_frps_bind_addr_and_user_only_fields() {
+        let cfg = parse_frpc_topology_config("bindAddr = \"0.0.0.0\"\nuser = \"only-user\"\n");
+        assert_eq!(cfg, FrpcTopologyConfig::default());
+    }
 }

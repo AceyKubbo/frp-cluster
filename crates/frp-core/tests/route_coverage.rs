@@ -7,9 +7,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
-/// Authoritative list of all 60 Express `/api/v1` routes in server/app.ts.
+/// Authoritative list of all 61 Express `/api/v1` routes in server/app.ts.
 /// `/api/healthz` is handled by a middleware short-circuit and is intentionally NOT in this table.
-const EXPRESS_ROUTES: [(&str, &str); 60] = [
+const EXPRESS_ROUTES: [(&str, &str); 61] = [
     ("POST", "/auth/login"),
     ("POST", "/auth/logout"),
     ("GET", "/auth/me"),
@@ -21,6 +21,7 @@ const EXPRESS_ROUTES: [(&str, &str); 60] = [
     ("DELETE", "/clusters/:id"),
     ("GET", "/nodes"),
     ("POST", "/nodes/test"),
+    ("POST", "/nodes/fetch-config"),
     ("GET", "/nodes/import/template"),
     ("POST", "/nodes/import"),
     ("POST", "/nodes/discover"),
@@ -123,13 +124,13 @@ fn is_route_miss(body: &Value) -> bool {
 }
 
 #[test]
-fn all_60_routes_registered() {
-    assert_eq!(EXPRESS_ROUTES.len(), 60, "test table must contain exactly 60 routes");
+fn all_61_routes_registered() {
+    assert_eq!(EXPRESS_ROUTES.len(), 61, "test table must contain exactly 61 routes");
 
     let expected_set: HashSet<(&str, &str)> = EXPRESS_ROUTES.iter().copied().collect();
     assert_eq!(
         expected_set.len(),
-        60,
+        61,
         "EXPRESS_ROUTES contains duplicate (method, pattern) entries: {:?}",
         EXPRESS_ROUTES
     );
@@ -141,7 +142,7 @@ fn all_60_routes_registered() {
 
     let mut problems: Vec<String> = Vec::new();
 
-    // 1. Every one of the 60 routes must be registered in global_router().patterns().
+    // 1. Every one of the 61 routes must be registered in global_router().patterns().
     let mut missing: Vec<String> = Vec::new();
     for (method, pattern) in EXPRESS_ROUTES {
         let found = patterns
@@ -153,7 +154,7 @@ fn all_60_routes_registered() {
     }
     if !missing.is_empty() {
         problems.push(format!(
-            "{} of 60 routes are NOT registered (missing):\n  - {}",
+            "{} of 61 routes are NOT registered (missing):\n  - {}",
             missing.len(),
             missing.join("\n  - ")
         ));
@@ -177,15 +178,15 @@ fn all_60_routes_registered() {
         ));
     }
 
-    // 3. Total route count sanity: all_routes() and global_router() match, and once all 60 are present
-    //    there should be exactly 60 entries (/events is inside the 60; /api/healthz is not in router).
+    // 3. Total route count sanity: all_routes() and global_router() match, and once all 61 are present
+    //    there should be exactly 61 entries (/events is inside the 61; /api/healthz is not in router).
     let patterns_len = patterns.len();
     if patterns_len != all_len {
         problems.push(format!(
             "global_router().patterns() has {patterns_len} entries but routes::all_routes() has {all_len}"
         ));
     }
-    if missing.is_empty() && all_len != 60 {
+    if missing.is_empty() && all_len != 61 {
         let extras: Vec<String> = patterns
             .iter()
             .filter(|(m, p)| {
@@ -196,7 +197,7 @@ fn all_60_routes_registered() {
             .map(|(m, p)| format!("{m} {p}"))
             .collect();
         problems.push(format!(
-            "expected all_routes() to register exactly 60 routes, got {all_len}; extra entries: {extras:?}"
+            "expected all_routes() to register exactly 61 routes, got {all_len}; extra entries: {extras:?}"
         ));
     }
 
@@ -354,6 +355,7 @@ async fn path_matching_conflicts() {
 
     check_find("static before param", "GET", "/nodes/import/template", &[]);
     check_find("static /nodes/test", "POST", "/nodes/test", &[]);
+    check_find("static /nodes/fetch-config", "POST", "/nodes/fetch-config", &[]);
     check_find("static /nodes/deploy/plan", "POST", "/nodes/deploy/plan", &[]);
     check_find("static /nodes/deploy", "POST", "/nodes/deploy", &[]);
     // Note: Express only registers PUT and DELETE on `/nodes/:id/store/proxies/:name` (no GET on the
