@@ -45,28 +45,30 @@ import {
 const PROTO_COLORS = ['#35d6c1', '#62a8ff', '#ffb454', '#8b7cf6', '#4ade80', '#f472b6', '#94a3b8'];
 
 function ScoreRing({ score }: { score: number }) {
-  const r = 18;
+  const r = 19;
   const c = 2 * Math.PI * r;
-  const pct = Math.max(0, Math.min(100, score));
+  const value = Math.round(Math.max(0, Math.min(100, score)));
+  const text = String(value);
+  const fontSize = text.length >= 3 ? 14 : text.length === 2 ? 16 : 17;
   const color = score >= 90 ? '#35d6c1' : score >= 70 ? '#ffb454' : '#ff647c';
   return (
-    <div className="score-ring-wrap" title={`健康分 ${score}`}>
-      <svg width="46" height="46" viewBox="0 0 46 46">
-        <circle cx="23" cy="23" r={r} fill="none" stroke="var(--border)" strokeWidth="3.5" />
+    <div className="score-ring-wrap" title={`健康分 ${value}`}>
+      <svg className="score-ring-svg" width="50" height="50" viewBox="0 0 50 50" aria-hidden="true">
+        <circle cx="25" cy="25" r={r} fill="none" stroke="var(--border)" strokeWidth="3.5" />
         <circle
-          cx="23"
-          cy="23"
+          cx="25"
+          cy="25"
           r={r}
           fill="none"
           stroke={color}
           strokeWidth="3.5"
           strokeLinecap="round"
-          strokeDasharray={`${(pct / 100) * c} ${c}`}
-          transform="rotate(-90 23 23)"
+          strokeDasharray={`${(value / 100) * c} ${c}`}
+          transform="rotate(-90 25 25)"
         />
       </svg>
       <div className="score-ring-text">
-        <span className="score-ring-num mono" style={{ color }}>{Math.round(score)}</span>
+        <span className="score-ring-num" style={{ color, fontSize }}>{text}</span>
       </div>
     </div>
   );
