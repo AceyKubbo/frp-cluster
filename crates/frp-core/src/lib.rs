@@ -25,7 +25,7 @@ pub use app_core::AppCore;
 pub use error::{CoreError, CoreResult};
 
 pub fn version() -> &'static str {
-    "1.0.0"
+    env!("CARGO_PKG_VERSION")
 }
 
 #[cfg(test)]
