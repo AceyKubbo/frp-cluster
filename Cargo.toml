@@ -6,7 +6,7 @@ members = ["crates/frp-core", "src-tauri"]
 version = "1.2.0"
 edition = "2021"
 rust-version = "1.92"
-license = "MIT"
+license-file = "LICENSE"
 
 # Speed up pure-Rust scrypt in debug tests without changing release settings.
 [profile.dev.package.scrypt]

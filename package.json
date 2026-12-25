@@ -2,7 +2,8 @@
   "name": "frpcluster",
   "version": "1.2.0",
   "private": true,
-  "description": "FrpCluster - 第三方 FRP 集群管理、批量运维与网络拓扑面板",
+  "license": "SEE LICENSE IN LICENSE",
+  "description": "FrpCluster - 第三方 FRP 集群管理、批量运维与网络拓扑桌面端（Tauri 2 + Rust）",
   "type": "module",
   "packageManager": "bun@1.4.4",
   "engines": {

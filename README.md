@@ -1,203 +1,312 @@
-﻿# FrpCluster 路 闆嗙兢鎺у埗闈㈡澘
+# FrpCluster · FRP 集群控制面板（桌面版）
 
-鐢ㄤ簬缁熶竴绠＄悊**绗笁鏂?frps / frpc 闆嗙兢**鐨?Web 闈㈡澘锛屾敮鎸佺洿鎺?API 鎺ュ叆銆佹壒閲忕撼绠°€佹壒閲忚繍缁寸紪鎺掍笌鍏ㄩ摼璺綉缁滄嫇鎵戝彲瑙嗗寲銆?
-閲囩敤 **Bun 鍏ㄦ爤涓€浣撳寲鏋舵瀯**锛氬墠鍚庣鍏辩敤涓€涓?`package.json`銆佷竴浠?`bun.lock`锛涘紑鍙戜笌鐢熶骇閮芥槸**鍗曡繘绋嬨€佸崟绔彛**锛堥粯璁?`18765`锛夛紝鍚庣 Express 鍚屾椂鎻愪緵 `/api/v1` 涓庢墭绠″墠绔〉闈€?
-![Runtime](https://img.shields.io/badge/Bun-1.4+-fbf0df) ![Frontend](https://img.shields.io/badge/React-18-61dafb) ![Storage](https://img.shields.io/badge/Storage-SQLite(WAL)-044a64)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+![Version](https://img.shields.io/badge/Version-1.2.0-2563eb)
+![Tauri](https://img.shields.io/badge/Tauri-2-24c8db)
+![Rust](https://img.shields.io/badge/Rust-1.92%2B-orange)
+![React](https://img.shields.io/badge/React-18-61dafb)
+
+FrpCluster 是一款面向**第三方 FRP 集群**的跨平台桌面管理工具，用于统一纳管外部已有的 `frps` 服务端与 `frpc` 客户端，提供原生 API 直连、自动发现、SSH 托管部署、批量运维编排、全链路网络拓扑与实时监控告警能力。
+
+当前版本采用 **Tauri 2 + 纯 Rust 本地内核 + React 18** 架构：业务逻辑、数据库、HTTP 采集与 SSH 会话全部在本地 Rust 内核中执行，通过 Tauri IPC 与前端通信，**不依赖 Bun/Node 后端服务，也不开放本地 HTTP 监听端口**。
 
 ---
 
-## 鍔熻兘鎬昏
+## 特性总览
 
-### 1. 绗笁鏂?frps / frpc 鐩存帴鎺ュ叆锛堟贩鍚堟帴鍏ユā寮忥級
-- **绾師鐢?API 鐩磋繛锛堥粯璁わ紝鏃犱镜鍏ワ級**锛氬彧闇€鐩爣 frp 宸插紑鍚?`webServer`锛圖ashboard / Admin锛夛紝濉啓绠＄悊鍦板潃銆佺敤鎴峰悕涓庡瘑鐮佸嵆鍙紝鍚庣浠ｄ负璇锋眰锛堜笉鍙楁祻瑙堝櫒璺ㄥ煙闄愬埗锛夛紝鏀寔 HTTPS 鑷鍚嶈烦杩囨牎楠屼笌璇锋眰瓒呮椂銆?- **鑷姩鍏煎 FRP 鏂版棫鎺ュ彛**锛?  - 鍏煎鏃х増 `{ code: 200, msg: "..." }` 鍖呰鍜屾柊鐗堢洿鎺ヨ繑鍥?JSON / 鏂囨湰銆?  - 鍏煎 `snake_case` 涓?`camelCase` 瀛楁銆乣v1` 浠ｇ悊鎸夌被鍨嬫煡璇笌 `v2` 鍒嗛〉鎺ュ彛锛坄pageSize=200` 鑷姩缈婚〉锛屽吋瀹规柊鐗?`spec`/`status.phase` 缁撴瀯涓?V1 `conf` 缁撴瀯锛夈€?  - 鍏煎 `clientID` 瀹㈡埛绔爣璇嗭紙FRP v0.67+锛夊強瀹㈡埛绔湪绾?鍗忚淇℃伅銆?- **frps 鍘熺敓渚ц兘鍔?*锛氭湇鍔¤繍琛屽弬鏁般€佽繛鎺ユ暟銆佺疮璁℃祦閲忋€佸叏閮?8 绉嶅崗璁紙鍚?`stcp` / `sudp` / `xtcp` / `tcpmux`锛変唬鐞嗗垪琛ㄤ笌涓婁笅琛屾祦閲忋€佸鎴风鍒楄〃锛堝湪绾?绂荤嚎/IP/涓绘満鍚?鐗堟湰/鍗忚锛夈€佹竻鐞嗙绾夸唬鐞嗭紙`DELETE /api/proxies?status=offline`锛夈€?- **frpc 鍘熺敓渚ц兘鍔?*锛氫唬鐞嗚繍琛岀姸鎬併€佽鍙?鍐欏叆 `frpc.toml`銆佺儹鍔犺浇锛坄/api/reload`锛夈€佷紭闆呭仠姝紙`/api/stop`锛夛紝浠ュ強 **Store 鍔ㄦ€佷唬鐞?*锛堝/鏌?鏀?鍒?`/api/store/proxies`锛屾敮鎸佸叏閮?8 绉嶅崗璁紝鍚?`stcp`/`sudp`/`xtcp` 鐨?`secretKey` 涓?`allowUsers`锛屾棤闇€閲嶅惎锛夈€?- **STCP / SUDP / XTCP 涓?Visitor锛堣闂锛夊畬鏁存敮鎸?*锛?  - **鍗忚瀛楁鍏煎**锛氬畬鏁磋瘑鍒笌涓嬪彂 `stcp`锛堝姞瀵?TCP锛夈€乣sudp`锛堝姞瀵?UDP锛夈€乣xtcp`锛圥2P 鎵撴礊锛夊強 `tcpmux`锛涜嚜鍔ㄤ粠 `frpc.toml` 琛ラ綈 `/api/status` 涓嶈繑鍥炵殑 `secretKey`/`allowUsers`/`customDomains` 绛夊瓧娈靛苟鍚堝苟 Store 閰嶇疆锛堜笌 frp 鍘熺敓 Aggregator 涓€鑷达細鍚屽悕 Store 浼樺厛浜庢枃浠堕厤缃級銆?  - **Visitor 鍙岄€氶亾绠＄悊**锛堣妭鐐硅鎯呮柊澧炪€孷isitor 璁块棶绔€嶉〉绛撅紝鎷撴墤 Inspector 鍚屾灞曠ず锛夛細
-    1. **Store 鍔ㄦ€佷笅鍙?*锛氶€氳繃 `/api/store/visitors` 鍦ㄧ嚎澧?鏌?鏀?鍒狅紝鍏嶉噸杞藉嵆鏃剁敓鏁堬紙鏀寔鏂扮増 frp锛夈€?    2. **鍐欏叆閰嶇疆鏂囦欢 TOML**锛氱粨鏋勫寲鍐欏叆 `frpc.toml` 鐨?`[[visitors]]`锛堣嚜鍔ㄦ媿骞充负 TOML 瑕佹眰鐨勬墎骞冲瓧娈碉級锛屽啓鍏ュ墠鑷姩澶囦唤骞惰Е鍙?`/api/reload` 鐑姞杞解€斺€?*鏃犻渶寮€鍚?Store锛屽吋瀹规墍鏈?frpc 鐗堟湰**銆?  - **涓€閿厤瀵?*锛氬湪鍔犲瘑浠ｇ悊琛岀偣鍑婚挜鍖欏浘鏍囧嵆鍙敓鎴愰濉ソ `type`銆乣serverName`锛堣嚜鍔ㄥ墺绂?濉厖 `serverUser`锛変笌 `secretKey` 鐨?Visitor 琛ㄥ崟锛涘瘑閽ュ湪鍒楄〃涓粯璁ゆ帺鐮佹樉绀猴紝鏀寔鏌ョ湅涓庡鍒讹紝瀹¤鏃ュ織缁濅笉璁板綍瀵嗛挜鏄庢枃銆?- **鍙€?SSH 鎵樼锛堣ˉ榻?frps 鍐欒兘鍔涳級**锛氶厤缃?SSH 涓绘満銆佸瘑鐮?绉侀挜銆侀厤缃矾寰勩€乻ystemd 鏈嶅姟鍚嶅悗锛屽彲瀹夊叏璇诲彇/淇敼 `frps.toml`銆佽嚜鍔ㄥ浠借繙绔枃浠躲€侀噸鍚?`frps` / `frpc` 鏈嶅姟銆傚懡浠ゆā鏉夸弗鏍肩櫧鍚嶅崟鏍￠獙锛屼笉鍋氫换鎰忓懡浠ら€忎紶銆?- **SSH 涓€閿儴缃?frps / frpc 骞惰嚜鍔ㄧ撼绠?*锛氬湪銆岃妭鐐硅祫婧愭睜 鈫?SSH 閮ㄧ讲銆嶄腑濉啓 SSH 杩炴帴銆佺洰鏍囩増鏈€佺鍙ｄ笌 webServer 鍑嵁锛屽彲鍏堥瑙?TOML 涓庝笅杞藉湴鍧€锛屽啀涓€閿湪杩滅 Linux锛坰ystemd锛変富鏈哄畬鎴愬彂甯冨寘涓嬭浇鏍￠獙銆佷簩杩涘埗瀹夎銆侀厤缃啓鍏ワ紙鏃ф枃浠惰嚜鍔ㄥ浠斤級銆乻ystemd 鍗曞厓娉ㄥ唽涓庢湇鍔″惎鍔紱閮ㄧ讲鎴愬姛鍚庤嚜鍔ㄦ帰娴嬬鐞嗘帴鍙ｅ苟鎸?endpoint 鍐欏叆/鏇存柊闈㈡澘鑺傜偣锛堝姞瀵嗕繚瀛?SSH 涓?API 鍑嵁锛沠rpc 鍙€夋嫨涓婃父 frps 鑷姩濉厖 `serverAddr`/`serverPort`锛屼篃鍙叧闂嚜鍔ㄧ撼绠′粎鎵ц閮ㄧ讲锛夈€傛敮鎸佽嚜瀹氫箟鐗堟湰銆丆PU 鏋舵瀯涓庝笅杞藉湴鍧€妯℃澘銆?
-### 2. 鎵归噺鎺ュ叆
-- **CSV / JSON 鎵归噺瀵煎叆**锛氭敮鎸佹枃浠朵笂浼犳垨鐩存帴绮樿创锛涘垎缁勶紙`group`锛夊彲閫夛紝鐣欑┖褰掑叆榛樿璧勬簮姹狅紝涔熷彲鑷姩鎸夊悕绉板垱寤轰笉瀛樺湪鐨勫垎缁勶紱鏀寔鎸?endpoint 鎴?`(鍒嗙粍, 鍚嶇О)` upsert銆佸苟鍙戦鎺㈡祴杩為€氭€с€佽烦杩囦笉鍙揪鏂拌妭鐐癸紱鎻愪緵 CSV锛堝甫 Excel BOM锛変笌 JSON 妯℃澘涓嬭浇銆?- **浠?frps 鑷姩鍙戠幇 frpc 骞舵壒閲忕撼绠★紙闅ч亾鐩磋繛浼樺厛锛?*锛氶粯璁?*涓嶅啀鍙栧鎴风涓婃姤鐨勫姩鎬佸叕缃?IP锛坄clientIP`锛?*鎷肩鐞嗗湴鍧€锛岃€屾槸璇嗗埆璇ュ鎴风鍦?frps 涓婃寚鍚戞湰鍦?webServer锛堥粯璁?`:7400` 鎴栬嚜瀹氫箟绔彛锛屾垨鏄庣‘鍛藉悕涓?`frpc-admin`/`webserver`锛夌殑 `tcp`/`http`/`https` 闅ч亾锛岀敓鎴?`http://<frps鍏ュ彛>:<remotePort>` 鎴?`http(s)://<鍩熷悕>[:vhost绔彛]` 鐩磋繛鍦板潃锛涙敮鎸佽鐩?frps 瀵瑰鍏ュ彛鍦板潃銆佹湰鍦?webServer 绔彛銆傞粯璁ゅ彧鍕鹃€夈€屽湪绾?+ 闅ч亾鍦ㄧ嚎 + 缁?frps 鐩磋繛銆嶇殑瀹㈡埛绔紱鏅€?SSH/RDP/涓氬姟闅ч亾涓嶄細琚璁ゆ垚绠＄悊绔紱鎵句笉鍒扮鐞嗛毀閬撶殑瀹㈡埛绔湴鍧€鐣欑┖銆佷笉榛樿鍕鹃€夛紙鍙墜鍔ㄥ～鍐呯綉/VPN 鍦板潃锛夈€備篃鍙樉寮忓垏鎹€岃嚜瀹氫箟鍦板潃妯℃澘銆嶏紙鏀寔 `{{frpsHost}}`銆乣{{adminPort}}`銆乣{{clientIP}}`銆乣{{hostname}}`銆乣{{clientID}}`銆乣{{webServerPort}}`锛夛紝鍚?`{{clientIP}}` 鐨勮涓嶉粯璁ゅ嬀閫夊苟缁欏嚭鍏綉椋庨櫓鎻愮ず銆傛敮鎸佹帴鍏ュ墠銆岄妫€鎵€閫夎繛閫氭€с€嶃€侀粯璁ゅ紑鍚€屼笉鍙揪鏂拌妭鐐硅嚜鍔ㄨ烦杩囥€嶏紙`skipUnreachable`锛岃嚜鍔ㄦ竻鐞嗘帰娴嬪け璐ョ殑鏂拌妭鐐癸級锛屽苟鑷姩閫忎紶 `upstreamNodeId` 鍏宠仈涓婃父 frps銆?
-### 3. 鎵归噺杩愮淮缂栨帓锛?5 绉嶅姩浣滐級
-| 鍔ㄤ綔 | 閫傜敤瀵硅薄 | 閫氶亾 | 椋庨櫓 |
-| --- | --- | --- | --- |
-| `node.check` 杩為€氬贰妫€ | frps / frpc | API | 浣?|
-| `node.sync` 鐘舵€佷笌鎷撴墤鍚屾 | frps / frpc | API | 浣?|
-| `frpc.reload` 鐑姞杞介厤缃?| frpc | Admin API | 涓?|
-| `frpc.stop` 浼橀泤鍋滄 frpc | frpc | Admin API | 楂?|
-| `proxy.create` 鎵归噺涓嬪彂 Store 浠ｇ悊锛堟敮鎸佸叏閮?8 绉嶅崗璁級 | frpc (Store) | Store API | 涓?|
-| `proxy.update` 鎵归噺鏇存柊 Store 浠ｇ悊锛堝惈瀵嗛挜/allowUsers锛?| frpc (Store) | Store API | 涓?|
-| `proxy.delete` 鎵归噺鍒犻櫎 Store 浠ｇ悊 | frpc (Store) | Store API | 楂?|
-| `visitor.create` 鎵归噺涓嬪彂 Store Visitor锛坰tcp/sudp/xtcp锛?| frpc (Store) | Store Visitor API | 涓?|
-| `visitor.update` 鎵归噺鏇存柊 Store Visitor | frpc (Store) | Store Visitor API | 涓?|
-| `visitor.delete` 鎵归噺鍒犻櫎 Store Visitor | frpc (Store) | Store Visitor API | 楂?|
-| `config.merge` TOML 鐗囨娣卞悎骞朵笅鍙戯紙proxies/visitors 鎸夊悕鍚堝苟锛?| frps (SSH) / frpc (API) | TOML 鍚堝苟 + 鍐欓厤缃?| 楂?|
-| `config.replace` 鏁翠唤 TOML 閰嶇疆鏇挎崲 | frps (SSH) / frpc (API) | 鍐欏墠澶囦唤 | 楂?|
-| `service.restart` 閲嶅惎 systemd 鏈嶅姟 | 寮€鍚?SSH 鐨勮妭鐐?| SSH | 楂?|
-| `frp.upgrade` 鎵归噺鍗囩骇 frp 鐗堟湰 | 宸茬撼绠′笖寮€鍚?SSH 鐨?frps / frpc | SSH 涓嬭浇鍙戝竷鍖?+ 鏇挎崲浜岃繘鍒?| 楂?|
-| `frps.clearOffline` 娓呯悊绂荤嚎浠ｇ悊 | frps | API | 浣?|
+### 1. 第三方 frps / frpc 混合接入与自动发现
+- **原生 API 直连（零侵入）**：直接对接 frps Dashboard（`webServer`）与 frpc Admin API，支持 HTTP/HTTPS、自签名证书跳过校验开关与请求超时设置，由 Rust 内核代为请求，不受浏览器 CORS 限制。
+- **Store 动态编排**：开启 frpc `[store]` 后，可直接通过 Store API 在线增删改动态代理，无需重启 frpc。
+- **TOML 配置管理**：查看、合并或替换远端 TOML 配置文件（写盘与服务重启配合 SSH 托管执行）。
+- **从 frps 自动发现客户端**：拉取 frps `/api/clients` 客户端列表，优先复用已通过 frps 暴露的 `webServer` 管理隧道进行直连纳管（不默认使用动态公网出口 IP），支持批量连通性预检与一键纳管。
+- **CSV / JSON 批量导入**：支持文件上传或文本粘贴，单次最多 200 条，自动创建不存在的分组，提供 CSV 模板下载与预检报告。
+- **分组与标签体系**：支持资源分组（Cluster）、自定义标签、多维度筛选（类型/分组/状态/关键词）、排序、分页与批量勾选操作。
 
-鎵归噺寮曟搸鑳藉姏锛?- **鑳藉姏棰勬锛圥reflight锛?*锛氭彁鍓嶆爣鍑哄洜绫诲瀷涓嶇銆丼tore 鏈紑鍚€佹湭閰?SSH銆乀OML/妯℃澘璇硶閿欒鑰屼笉鍙墽琛岀殑鐩爣鍙婂師鍥犮€?- **鎵归噺鍗囩骇 frp锛坄frp.upgrade`锛?*锛氫粎瀵归潰鏉垮凡绾崇涓斿紑鍚?SSH 鎵樼鐨勮妭鐐圭敓鏁堬紙鏈撼绠＄殑鍙戠幇瀹㈡埛绔垨鏈紑鍚?SSH 鐨勮妭鐐规棤娉曞鐞嗭紝棰勬鑷姩璺宠繃锛夈€傞€氳繃 SSH 鑷姩鎺㈡祴 Linux 涓?CPU 鏋舵瀯銆佸畾浣?systemd `ExecStart` 鎴?PATH 涓殑 frpc/frps 浜岃繘鍒讹紝涓嬭浇瀵瑰簲鐗堟湰鍙戝竷鍖咃紙鏀寔 `downloadBaseUrl` 闀滃儚妯℃澘锛夛紝鍦ㄧ洰鏍囩洰褰曟牎楠屾柊鐗?`--version` 鍚庡浠芥棫鏂囦欢骞跺師瀛愭浛鎹紱寮€鍚?`restart` 鏃堕噸鍚湇鍔″苟妫€鏌?active锛岄噸鍚垨鐗堟湰鏍￠獙澶辫触鑷姩鍥炴粴鏃т簩杩涘埗銆?- **Dry-run 棰勬紨**锛氫笉鍙戦€佷换浣曞啓璇锋眰锛屽彧杩斿洖姣忓彴鐩爣瀹為檯娓叉煋鍚庣殑浠ｇ悊鍙傛暟/閰嶇疆琛ヤ竵渚涚‘璁ゃ€?- **鍙傛暟鍖栨ā鏉?*锛氬悕绉般€乣serverName`銆乣secretKey` 鏀寔 `{{nodeName}}`銆乣{{clientId}}`銆乣{{index}}`銆乣{{index0}}`锛涗唬鐞?`remotePort` 鏀寔鎸夌洰鏍囬€掑锛坄portStep`锛夛紝Visitor 鐨?`bindPort` 榛樿 `portStep=0`锛堝悇鏈哄櫒鐩戝惉鐩稿悓鏈湴绔彛锛屼篃鍙姝ラ暱閫掑锛夛紱鑷姩鐢熸垚涓ユ牸鍗曞崗璁潡宓屽 `ProxyDefinition` / `VisitorDefinition`銆?- **瀹夊叏鐨?`config.merge` 鏁扮粍鍚堝苟**锛歚proxies` 涓?`visitors` 榛樿鎸?`name` 閫愰」鍚堝苟鏇存柊锛堜繚鐣欐湭淇敼瀛楁涓庡叾浣欐潯鐩紝涓嶄細鍙啓涓€涓?`[[proxies]]` 灏辨妸鐜版湁闅ч亾鍏ㄩ儴鍐叉帀锛夛紱鏀寔鏉＄洰鍐呭啓 `__delete = true` 鎸夊悕鍒犻櫎锛屾垨 `mergeListByName: false` 鎭㈠鏁寸粍瑕嗙洊銆傛湭寮€鍚?Store 鐨?frpc 涔熷彲閫氳繃瀹冩壒閲忎笅鍙?`[[proxies]]`锛坰tcp锛夋垨 `[[visitors]]`銆?- **鎵ц鎺у埗**锛氬苟鍙戞睜锛?鈥?0锛夈€佽秴鏃躲€佸け璐ラ噸璇曪紙0鈥? 娆★級銆侀亣閿欏嵆鍋溿€佷腑閫斿彇娑堛€佸け璐ラ」涓€閿噸璇曘€?- **澶囦唤涓庡洖婊?*锛氭瘡娆″啓閰嶇疆鍓嶈惤 SQLite 澶囦唤锛岃妭鐐硅鎯呭彲涓€閿洖婊氾紱杩滅 SSH 鍐欏叆鍚屾椂鐢熸垚 `.bak-<鏃堕棿鎴?` 鏂囦欢銆?
-### 4. 缃戠粶鎷撴墤鍥?- 鎸夊彲閫夊垎缁勶紙鍚粯璁よ祫婧愭睜锛夋吵閬撳睍绀?**鍏綉鍏ュ彛 鈫?frps 鏈嶅姟绔?鈫?frpc 瀹㈡埛绔?鈫?鍐呯綉鏄犲皠鏈嶅姟** 鍥涘眰鎷撴墤锛涜法鍒嗙粍 frpc 鑷姩璺熼殢鐪熷疄涓婃父 frps 鎵€鍦ㄦ吵閬撹繛绾裤€?- **鏈洿绠″鎴风鑷姩琛ュ叏**锛氬嵆浣垮彧鎺ュ叆浜?frps锛屼篃浼氶€氳繃 `/api/clients` 鎶婅 frps 涓嬭繛鐫€鐨勭涓夋柟 frpc 鐢诲埌鍥句笂锛堟爣鈥滄湭鐩寸鈥濓紝鍙毀閬撶洿杩炵殑闄勨€滈毀閬撳彲鐩磋繛鈥濆窘鏍囷級锛屽彲鍦ㄥ浘涓婄洿鎺ヤ竴閿濉撼绠★紙鍚屾牱鍙濉?frps 绠＄悊闅ч亾鍦板潃锛屾棤闅ч亾鏃朵笉棰勫～鍔ㄦ€佸叕缃?IP锛夈€?- 瀹炴椂鐘舵€侀厤鑹层€佹祦閲忛€熺巼鏍囩銆侀摼璺祦鍔ㄥ姩鐢汇€侀摼璺仛鐒︼紙涓婁笅娓搁珮浜€佸叾浣欐贰鍑猴級銆佷粎鐪嬪紓甯搞€侀殣钘忔湇鍔¤妭鐐广€佹悳绱㈠畾浣嶃€佹嫋鎷借嚜瀹氫箟甯冨眬銆丮iniMap 涓?**PNG 瀵煎嚭**銆?- 鐐瑰嚮鑺傜偣鎵撳紑渚ц竟 Inspector 鏌ョ湅闅ч亾绔彛涓庣姸鎬侊紙鍚?STCP/鍔犲瘑鍏变韩璇存槑銆乂isitor 鎽樿鍒楄〃涓庣洿鎺ユ柊澧?Visitor锛夛紝鍙洿鎺ョ儹鍔犺浇銆佹竻鐞嗙绾夸唬鐞嗐€佸揩閫熸柊澧炴槧灏勬垨鎵撳紑瀹屾暣鑺傜偣璇︽儏銆?
-### 6. 闈㈡澘鏁版嵁閰嶇疆瀵煎叆瀵煎嚭锛圝SON / YAML锛?- 鍦ㄣ€岀郴缁熻缃?鈫?闈㈡澘鏁版嵁閰嶇疆瀵煎叆瀵煎嚭銆嶅彲灏嗛潰鏉胯嚜韬殑**鍒嗙粍銆佽妭鐐规帴鍏ラ厤缃笌绯荤粺璁剧疆**瀵煎嚭涓?JSON 鎴?YAML 鏂囦欢锛屼篃鍙笂浼犳枃浠舵垨绮樿创鍐呭瀵煎叆锛涗笉鍖呭惈婕旂ず娌欑鏁版嵁銆佺敤鎴疯处鍙枫€佸璁℃棩蹇椼€佸憡璀︿笌杩愯鎸囨爣銆?- 瀵煎嚭榛樿涓嶅寘鍚妭鐐圭鐞嗗瘑鐮佷笌 SSH 鍑嵁锛涚鐞嗗憳鍙樉寮忓嬀閫夈€屽寘鍚瘑鐮佷笌 SSH 绉侀挜銆嶄互鏄庢枃瀵煎嚭锛堝墠绔笌鍚庣鍧囨牎楠屼粎 admin 鍙敤锛夛紝渚夸簬璺ㄩ潰鏉垮畬鏁磋縼绉汇€?- 瀵煎叆閲囩敤澧為噺鍚堝苟锛氬垎缁勬寜鍚嶇О銆佽妭鐐规寜 `(endpoint, kind)` 鎴?`(鍒嗙粍, 鍚嶇О)` 鍖归厤鏇存柊锛屼笉瀛樺湪鍒欐柊寤猴紙寮曠敤涓嶅瓨鍦ㄧ殑鍒嗙粍鑷姩鍒涘缓锛宍upstreamNode` 鎸夊悕绉拌В鏋愪笂娓?frps锛夛紝涓嶄細鍒犻櫎鐜版湁鑺傜偣锛涙湭鎻愪緵鐨勫瓧娈典笌宸叉湁鍑嵁淇濇寔涓嶅彉銆傛敮鎸併€岄婕旀牎楠屻€嶏紙dry-run 浜嬪姟鍥炴粴锛屼粎杩斿洖缁熻涓庢槑缁嗭級鍚庡啀姝ｅ紡瀵煎叆锛岀郴缁熻缃粎绠＄悊鍛樺彲瀵煎叆銆?- 瀵煎叆缁撴灉灞曠ず鍒嗙粍/鑺傜偣鏂板銆佹洿鏂般€佸け璐ョ粺璁″強閫愭潯澶辫触/璺宠繃鍘熷洜锛屽苟鍐欏叆瀹¤鏃ュ織 `panel_config.export` / `panel_config.import`銆?
-### 7. 杩愮淮瀹夊叏涓庝紒涓氱壒鎬?- 瑙掕壊鏉冮檺锛歚admin`锛堢鐞嗗憳锛? `operator`锛堣繍缁达級/ `viewer`锛堝彧璇伙級銆?- 瀵嗙爜浣跨敤 `scrypt` 鍔犵洂鍝堝笇锛涚櫥褰曚护鐗?HMAC-SHA256 绛惧悕锛汬ttpOnly Cookie + SameSite + 鑷畾涔夎姹傚ご CSRF 鏍￠獙锛屽吋瀹?Bearer Token锛涚櫥褰曞け璐ラ檺娴併€?- 鑺傜偣绠＄悊瀵嗙爜涓?SSH 绉侀挜鍧囦娇鐢?**AES-256-GCM 鍔犲瘑钀藉簱**锛孉PI 鍝嶅簲鍙繑鍥?`hasPassword` / `hasSshSecret`銆?- SSRF 闃叉姢锛氫粎鍏佽 HTTP/HTTPS锛屾嫤鎴簯鍏冩暟鎹湴鍧€ `169.254.169.254`锛岀姝㈣窡闅?HTTP 閲嶅畾鍚戯紝瓒呮椂涓庡搷搴斾綋闄愬埗銆?- 鍚庡彴瀹氭椂閲囬泦锛堥粯璁?15 绉掞級銆丼QLite 鏃跺簭鎸囨爣鐣欏瓨銆佺绾?闄嶇骇鍛婅鑷姩鐢熸垚涓庢仮澶嶃€佸憡璀︾‘璁ゃ€佸叏閲忔搷浣滃璁℃棩蹇椼€丼SE 瀹炴椂鎺ㄩ€併€?
+### 2. 全协议隧道与 Visitor 管理
+- 支持全部 8 种 FRP 代理类型：`tcp`、`udp`、`http`、`https`、`tcpmux`（支持多路复用协议设置）、`stcp`、`sudp`、`xtcp`。
+- 支持加密、压缩、自定义域名 `customDomains`、子域名 `subdomain`、连接池及高级参数编辑。
+- 完整的 **Visitor 管理**：支持访客端（Visitor）的创建、编辑与删除（含 `stcp` / `sudp` / `xtcp` 访问端场景）。
+
+### 3. SSH 托管、一键部署与版本升级
+- 内置纯 Rust SSH 客户端（`russh`），支持密码认证与私钥认证，可配置自定义 SSH 端口、配置路径（如 `/etc/frp/frps.toml`）、systemd 服务名与 `sudo` 提权。
+- **一键部署 frps / frpc**：通过 SSH 自动下载指定版本与架构（`amd64` / `arm64` / `loong64` 等）的 FRP 发行包，生成 TOML 配置与 systemd 服务并自动注册到面板。
+- **远程运维与批量升级**：支持远程服务重启、配置写盘，以及批量升级（`frp.upgrade`）至指定 FRP 版本。
+
+### 4. 批量作业编排
+内置 **15 类批量动作**，覆盖日常巡检与高危变更：
+- **状态巡检**：节点巡检（连通性与延迟探测）、状态同步。
+- **配置运维**：frpc 热加载（`/api/reload` 平滑重建变更隧道）、TOML 配置合并 / 替换。
+- **Store 编排**：批量创建 / 更新 / 删除代理（支持名称前缀匹配、端口步进递增与命名模板）、批量创建 / 更新 / 删除 Visitor。
+- **高危运维**：frps 离线代理清理、重启远端服务、停止 frpc、FRP 批量升级。
+
+作业机制支持：**Dry-Run 预演**、执行前预检、并发度控制、失败自动重试、任务取消、失败项单独重试、实时进度追踪与作业详情抽屉，并支持在任务页直接进行 CSV/JSON 节点导入联动。
+
+### 5. 全局态势、网络拓扑与告警
+- **总览看板**：在线/离线节点统计、实时上下行速率、隧道数、分组健康度与趋势图表（基于 `recharts`）。
+- **全链路网络拓扑**：基于 `@xyflow/react` + `dagre` 自动分层布局，可视化呈现 `frps → frpc → 代理隧道` 拓扑关系；支持节点/边检查器、按 `clientID` 精确对齐客户端，以及 **2x 高清 PNG 导出**。
+- **实时刷新与告警中心**：指标采集周期可调（5~300 秒），指标保留时长可配（1~720 小时）；通过 Tauri Event 实时推送节点/批量/告警变更，顶部告警铃铛支持查看、筛选与确认告警，支持深色 / 浅色主题与全局快捷搜索命令面板（`Ctrl+K` / `Cmd+K`）。
+
+### 6. 安全、RBAC 权限与审计
+- **本地账号认证**：基于 `scrypt` 的密码哈希存储、登录限流与会话令牌管理。
+- **三级角色权限（RBAC）**：
+  - `admin`：全部权限，含用户管理、密码重置、系统参数修改、含明文凭据的面板配置导出。
+  - `operator`：节点接入与编辑、SSH 部署升级、Store/配置管理、发起与控制批量任务。
+  - `viewer`：只读查看总览、拓扑与节点状态。
+- **凭据保护**：节点与 SSH 凭据使用 **AES-256-GCM** 加密后落盘；支持在面板内修改自身密码。
+- **SSRF 防护**：仅允许 HTTP/HTTPS 管理地址，拦截云元数据服务地址（`169.254.169.254`、`metadata.google.internal` 等），不影响正常管理内网 IP 节点。
+- **审计日志**：登录、节点增删改、配置下发、批量作业等敏感操作自动留痕，支持检索与导出。
+
+### 7. 桌面原生体验与数据可移植
+- **首次引导与旧库无损迁移**：自动扫描历史版本（v1.1 Bun 版）的 `data` 目录，支持将旧库迁移到新位置或全新初始化；迁移仅在临时副本上操作，**不修改源数据库文件**；若旧库凭据使用了自定义 `PANEL_SECRET` 加密，引导页会提示输入密钥解密迁移。
+- **自定义数据目录与记忆**：可在引导页选择任意数据目录，并通过 `data-dir.json` 指针文件跨重启记忆。
+- **面板配置导入导出**：支持将分组、节点接入配置与系统设置导出为 **JSON / YAML**，导入时支持 **Dry-Run 预演校验**与按 `endpoint + kind` / `分组 + 名称` 的增量合并（不删除现有节点）。
+- **演示沙箱**：内置多分组模拟拓扑与可写 Store/配置模拟器，无需真实机器即可体验完整功能，支持一键重置或清理演示节点。
+- **桌面细节**：单实例运行（重复启动自动聚焦已有窗口）、原生文件/目录选择对话框、按日滚动日志、退出时优雅停机。
+
 ---
 
-## 蹇€熷紑濮嬶紙鏈湴锛?
-鐜瑕佹眰锛?*Bun >= 1.2**锛堟帹鑽?Bun 1.4+锛岀洿鎺ヤ娇鐢?Bun 鍘熺敓鎵ц TypeScript 涓庡唴缃?`node:sqlite`锛屾棤闇€瀹夎 Node銆丟o 鎴栫嫭绔嬫暟鎹簱锛夈€?
+## 界面导航一览
+
+| 路由 | 菜单 | 用途 |
+| --- | --- | --- |
+| `#/overview` | 总览 | 全局态势、核心指标、流量趋势与快捷入口 |
+| `#/topology` | 网络拓扑 | 可视化链路拓扑、节点检查与 PNG 导出 |
+| `#/nodes` | 节点管理 | frps/frpc 接入、自动发现、CSV/JSON 导入、SSH 部署、代理与 Visitor 编辑 |
+| `#/batch` | 批量作业 | 创建批量编排任务、查看历史作业与详情、取消或重试 |
+| `#/audit` | 审计日志 | 操作审计检索与导出 |
+| `#/settings` | 系统设置 | `基础设置` / `接入指南` / `配置导入导出` / `账户与权限`（含改密、用户管理、演示沙箱） |
+
+---
+
+## 安装与使用
+
+### 方式一：下载预编译安装包（推荐）
+
+项目的 GitHub Actions 工作流 **Build Desktop**（`.github/workflows/build-desktop.yml`）会自动构建以下产物：
+
+| 平台 | 安装包 / 可执行文件 | 使用说明 |
+| --- | --- | --- |
+| Windows x64 | `FrpCluster_*_x64-setup.exe` | NSIS 安装包（推荐），缺少 WebView2 时会静默下载安装 |
+| Windows x64 | `FrpCluster_*_windows-x64-portable.exe` | 免安装便携版，需系统已装 WebView2（Win10/11 一般自带） |
+| macOS (Apple Silicon) | `FrpCluster_*_aarch64.dmg` | M 系列芯片安装镜像 |
+| macOS (Intel) | `FrpCluster_*_x64.dmg` | Intel 芯片安装镜像 |
+| Linux x86_64 | `FrpCluster_*.AppImage` | 免安装：`chmod +x FrpCluster_*.AppImage && ./FrpCluster_*.AppImage` |
+| Linux x86_64 | `FrpCluster_*.deb` | Debian / Ubuntu：`sudo apt install ./FrpCluster_*.deb` |
+
+- 每个正式 Release 均附带 `SHA256SUMS.txt`，可用于核对文件完整性。
+- **未签名提示**：当前构建未配置代码签名证书。Windows 若弹出 SmartScreen，请点击「更多信息 → 仍要运行」；macOS 首次打开请右键「打开」，若提示“已损坏”可执行：
+  ```bash
+  sudo xattr -cr /Applications/FrpCluster.app
+  ```
+
+### 方式二：从源码开发与运行
+
+#### 环境准备
+- **Bun**：`>= 1.2.0`（`package.json` 声明 `packageManager: bun@1.4.4`）。前端工具链使用 Bun；`package.json` 中的 `express`/`ssh2` 等仅为 v1.1 遗留依赖，桌面版运行不需要启动 Express 服务。
+- **Rust**：stable 工具链，最低支持版本 `1.92`（见 `Cargo.toml` 的 `rust-version`）。
+- **Tauri 2 平台系统依赖**：
+  - **Windows**：Visual Studio C++ 生成工具（MSVC Build Tools）与 WebView2 Runtime。
+  - **macOS**：Xcode Command Line Tools（`xcode-select --install`）。
+  - **Linux（Debian / Ubuntu 22.04+）**：
+    ```bash
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends \
+      libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+      librsvg2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev \
+      libxdo-dev libssl-dev patchelf file build-essential
+    ```
+
+#### 常用命令
 ```bash
-bun install
+# 1. 安装前端依赖
+bun install --frozen-lockfile
+
+# 2. 开发模式启动桌面应用（自动启动 Vite 开发服务器 127.0.0.1:5173 并编译运行 Rust 内核）
 bun run dev
+
+# 3. 构建当前平台的发布安装包（默认读取 src-tauri/tauri.conf.json 的 bundle.targets）
+bun run build
 ```
 
-- 鎵撳紑 **`http://localhost:18765`** 鍗冲彲锛堝墠绔〉闈€乂ite HMR 鐑洿鏂般€乣/api/v1` 鎺ュ彛涓?SSE 鍏ㄩ儴鍦ㄥ悓涓€涓繘绋嬨€佸悓涓€涓鍙ｏ級銆?- Bun 浼氳嚜鍔ㄨ鍙栭」鐩牴鐩綍鐨?`.env` 鏂囦欢锛堝彲澶嶅埗 `.env.example` 涓?`.env` 淇敼閰嶇疆锛夈€?
-鏈湴棣栨鍚姩榛樿璐﹀彿锛?- 鐢ㄦ埛鍚嶏細`admin`
-- 瀵嗙爜锛歚admin123`锛堝彲鍦ㄥ惎鍔ㄥ墠閫氳繃鐜鍙橀噺 `ADMIN_USER` / `ADMIN_PASSWORD` 鎸囧畾锛屼粎棣栨寤哄簱鐢熸晥锛涚櫥褰曞悗鍙湪銆岀郴缁熻缃?鈫?淇敼瀵嗙爜銆嶄慨鏀癸級
-
-### 鐢熶骇妯″紡杩愯
-
+指定打包格式示例：
 ```bash
-bun run build      # 浣跨敤 Vite 鏋勫缓鍓嶇鍒?dist/client
-bun run start      # 浠?NODE_ENV=production 鐢?Bun 鐩存帴杩愯鍚庣锛屽悓涓€杩涚▼鎵樼鍓嶇涓?API锛堢鍙?18765锛?```
+# Windows：NSIS 安装包
+bun ./node_modules/@tauri-apps/cli/tauri.js build --bundles nsis
 
-### 浣跨敤 Docker Compose
+# macOS：DMG
+bun ./node_modules/@tauri-apps/cli/tauri.js build --bundles dmg
 
-```bash
-# 鐢熶骇鐜璇峰厛璁剧疆寮哄瘑鐮佷笌瀵嗛挜锛堝彲鍐欏叆 .env锛?# PANEL_SECRET=<鑷冲皯 32 浣嶉殢鏈哄瓧绗︿覆>
-# ADMIN_PASSWORD=<绠＄悊鍛樺己瀵嗙爜>
-docker compose up -d --build
+# Linux：deb + AppImage
+bun ./node_modules/@tauri-apps/cli/tauri.js build --bundles deb,appimage
 ```
 
-璁块棶 `http://localhost:18765`銆係QLite 鏁版嵁淇濆瓨鍦?`frpcluster-data` 鍗蜂腑銆?
+构建产物位于仓库根目录的 `target/` 下：
+- 可执行文件：`target/release/frpcluster`（Windows 为 `frpcluster.exe`）
+- 安装包：`target/release/bundle/nsis/`、`target/release/bundle/dmg/`、`target/release/bundle/deb/`、`target/release/bundle/appimage/`
+
+#### 代码检查与测试
+与 CI 保持一致的前后端校验命令：
+```bash
+bunx tsc --noEmit -p tsconfig.json   # TypeScript 类型检查
+bunx vitest run                      # 前端单元测试
+bunx vite build                      # 前端生产构建（tauri 编译前需保证 dist/client 存在）
+cargo check --workspace --locked     # Rust 工作区编译检查
+cargo test --workspace --locked      # Rust 单元与集成测试
+```
+
+#### 触发 CI 打包与 GitHub Release
+- **提交 PR 到 `main`**：仅运行类型检查、前端测试、前端构建与 `cargo check`。
+- **手动触发工作流（`workflow_dispatch`）**：可填写可选输入 `release_tag`（如 `v1.2.1`），留空则仅上传 14 天有效期的构建 Artifacts；填写则自动发布 Release。
+- **推送 `v*` 标签**：自动跨平台打包并创建 GitHub Release（含 `SHA256SUMS.txt`），带 `-` 的标签（如 `v1.2.1-beta.1`）会标记为 Pre-release。
+
 ---
 
-## 绗笁鏂?frp 渚ч厤缃噯澶?
-### frps锛堟湇鍔＄锛?寮€鍚?Dashboard `webServer` 鍚庡嵆鍙闈㈡澘鐩存帴鐩戞帶涓庡彂鐜板鎴风锛?
+## 首次启动与上手流程
+
+### 1. 初始化或迁移数据
+首次启动且目标数据目录下没有数据库文件（`frpmesh.db`，沿用历史文件名以保证旧版兼容）时，应用会进入**初始化引导页**：
+- **迁移旧版数据**：若自动探测到历史 `data` 目录（或手动点击选择目录），系统会读取旧库中的节点数与用户数并校验；点击迁移即可导入至目标目录，原目录文件保持不变。
+- **全新初始化**：选择数据目录后直接点击「全新初始化」创建新库。
+
+### 2. 登录控制面
+全新数据目录首次初始化时会自动创建本地管理员账号：
+- 默认用户名：`admin`
+- 默认密码：`admin123`
+- 也可以在首次启动前通过环境变量 `ADMIN_USER` / `ADMIN_PASSWORD` 指定初始管理员凭据（仅用于初始化种子账号）。
+
+登录页提供「填入默认账号」快捷按钮。**首次登录后请立即前往「系统设置 → 账户与权限」修改密码**，需要多人协作时也在该页创建 `operator` / `viewer` 账号。
+
+### 3. 让目标 FRP 可被管理（接入前提）
+FrpCluster 直接管理**你自己部署的第三方 FRP 进程**，无需更换定制版 frps/frpc，只需开启原生管理接口。
+
+**frps（服务端）最小配置**（开启 `webServer` 即可监控、发现客户端、查看隧道与清理离线项；如需在线改 `frps.toml` 与重启服务请开启 SSH 托管）：
 ```toml
 bindPort = 7000
 
 webServer.addr = "0.0.0.0"
 webServer.port = 7500
 webServer.user = "admin"
-webServer.password = "your-strong-dashboard-password"
+password = "请修改为强密码"
 ```
 
-鑻ラ渶瑕侀潰鏉跨洿鎺ヤ慨鏀?`frps.toml` 鎴栭噸鍚?frps锛屽湪銆屾帴鍏ヨ妭鐐?鈫?SSH 鎵樼銆嶄腑棰濆濉啓璇ヤ富鏈虹殑 SSH 杩炴帴淇℃伅銆乣configPath`锛堝 `/etc/frp/frps.toml`锛変笌 `serviceName`锛堝 `frps`锛夈€備娇鐢?`useSudo` 鏃惰纭繚瀵瑰簲 SSH 鐢ㄦ埛宸查厤缃?`NOPASSWD` sudo銆?
-### frpc锛堝鎴风锛?寮€鍚?Admin `webServer`锛屽己鐑堝缓璁悓鏃堕厤缃?`clientID` 涓?`[store]`锛?
+**frpc（客户端）最小配置**（开启 `webServer` 可读取状态流量与热加载；开启 `[store].path` 后可在线批量增删改代理而无需重启）：
 ```toml
-serverAddr = "your-frps.example.com"
+serverAddr = "frps.example.com"
 serverPort = 7000
-clientID = "shop-shanghai-01"
+clientID = "store-shanghai-001"
 
-webServer.addr = "0.0.0.0"   # 鑻ヤ粎鏈満绠＄悊鍙繚鎸?127.0.0.1 骞堕€氳繃 SSH 闅ч亾/鏄犲皠鏆撮湶缁欓潰鏉?webServer.port = 7400
+webServer.addr = "0.0.0.0"
+webServer.port = 7400
 webServer.user = "admin"
-webServer.password = "your-strong-admin-password"
+password = "请修改为强密码"
 
 [store]
 path = "./store.json"
 ```
 
-> **瀹夊叏鎻愮ず**锛氫笉瑕佸皢 7500 / 7400 鐩存帴鏆撮湶鍒板叕缃戙€傛帹鑽愪娇鐢ㄥ唴缃戝湴鍧€銆乂PN銆佸牎鍨掓満鎴栧畨鍏ㄧ粍 IP 鐧藉悕鍗曡闈㈡澘鍚庣璁块棶銆傝嫢閫氳繃 frps 闅ч亾绾崇 frpc锛堜緥濡?`[[proxies]]` 鐢?`type = "tcp"` 鎶婃湰鍦?`127.0.0.1:7400` 鏄犲皠鍒?frps 鐨勬煇涓?`remotePort`锛夛紝闈㈡澘杩炴帴鐨勬槸 `http://<frps鍦板潃>:<remotePort>`鈥斺€旇涓?`webServer` 閰嶇疆寮哄瘑鐮侊紝骞跺湪 frps 瀹夊叏缁?闃茬伀澧欎腑浠呮斁琛岄潰鏉垮嚭鍙?IP 璁块棶璇ユ槧灏勭鍙ｏ紝閬垮厤绠＄悊绔彛瀵瑰叏缃戝紑鏀俱€俧rpc 鐨?Store锛堝惈 `/api/store/proxies` 涓?`/api/store/visitors`锛変粎鍦ㄩ厤缃簡 `store.path` 鏃跺紑鏀撅紙`store.json` 纾佺洏鏂囦欢鏈韩涓烘墎骞?JSON锛岃€?Store HTTP API 鏀跺彂宓屽 `ProxyDefinition`/`VisitorDefinition`锛岄潰鏉垮凡鑷姩澶勭悊杞崲锛夛紱鏂囦欢鍐呴潤鎬佷唬鐞嗘垨 Visitor 涔熷彲鐩存帴鍦ㄨ妭鐐硅鎯呫€屼唬鐞嗛毀閬?/ Visitor 璁块棶绔€嶉€夋嫨銆屽啓鍏ラ厤缃枃浠?TOML銆嶇鐞嗭紝鏃犻渶 Store銆?
-### STCP / SUDP / XTCP 鍔犲瘑浠ｇ悊涓?Visitor 閰嶇疆璇存槑
+> - 首次写入 `[store].path` 后需重启一次 frpc 使其生效，之后 Store 内的动态代理增删改立即生效。
+> - 填写 `clientID` 可让拓扑视图把 frpc 与 frps 上报的客户端精确对应起来。
+> - 以上配置模板也可以在应用的「系统设置 → 接入指南」中一键复制。
 
-`stcp` / `sudp` / `xtcp` 涓?`tcp`/`udp` 鏈€澶х殑鍖哄埆鏄細**涓嶅湪 frps 涓婂紑鏀惧叕缃戠鍙?*锛岃€屾槸鐢辨寔鏈夌浉鍚?`secretKey` 鐨?**Visitor锛堣繍琛屽湪鍙︿竴鍙?frpc 涓婏級**涓诲姩杩炴帴璁块棶銆傚吀鍨嬮儴缃插彧闇€涓ょ鍚勯厤涓€娈碉紙TOML 涓瓧娈靛繀椤?*骞抽摵**锛屼笉鑳藉祵濂?`[proxies.stcp]`锛夛細
+### 4. 四种方式把节点加入面板
+1. **手动单个接入**：在「节点管理 → 新建节点」填写节点名称、类型（`frps`/`frpc`）、管理地址（如 `http://127.0.0.1:7500`）与管理账密；按需开启「SSH 托管」填写 SSH 主机、端口与认证方式。
+2. **从 frps 自动发现**：在「节点管理 → 发现客户端」选择一个在线 frps 节点，自动拉取其下客户端列表，预检可达性后批量勾选纳管。
+3. **CSV / JSON 批量导入**：在「节点管理」或「批量作业」点击「批量导入」，下载模板或直接粘贴数据，预览预检后导入。
+4. **SSH 一键部署**：在「节点管理 → SSH 部署」填写目标机器 SSH 信息、FRP 版本、安装路径与 `webServer` 端口，自动完成安装部署并直接纳管。
 
-琚闂 frpc锛堟毚闇插唴缃戞湇鍔★紝濡?RDP 3389锛夛細
-```toml
-[[proxies]]
-name = "secret-rdp"
-type = "stcp"          # 鎴?sudp / xtcp
-localIP = "127.0.0.1"
-localPort = 3389
-secretKey = "{{SECRET_4obcwpm4}}"
-allowUsers = ["alice"] # 鍙€夛細闄愬埗鍏佽璁块棶鐨勭敤鎴?```
+### 5. 体验演示沙箱
+系统默认开启演示沙箱（`SEED_DEMO=true`），无需准备真实 FRP 服务器即可在总览、拓扑和批量作业中体验完整流程。接入真实生产节点后，可在「系统设置 → 基础设置」关闭演示开关，或重置/清理演示节点。
 
-璁块棶绔?frpc锛堝湪鏈満鐩戝惉 `13389`锛屼笟鍔¤繛鎺?`127.0.0.1:13389` 鍗冲彲璁块棶瀵圭 3389锛夛細
-```toml
-[[visitors]]
-name = "visit-secret-rdp"
-type = "stcp"          # 蹇呴』涓庡绔唬鐞?type 涓€鑷?serverName = "secret-rdp" # 瀵圭浠ｇ悊鍚嶏紙鑻ュ绔甫 user 鍓嶇紑鍙彟閰?serverUser锛?secretKey = "{{SECRET_4obcwpm4}}" # 蹇呴』涓庡绔?secretKey 瀹屽叏涓€鑷?bindAddr = "127.0.0.1"
-bindPort = 13389
-```
+> **安全建议**：切勿将 frps `7500` 或 frpc `7400` 等 `webServer` 管理端口直接暴露到公网。建议仅监听内网地址、通过 VPN/内网穿透隧道访问，或配置防火墙与安全组白名单。面板已内置 SSRF 防护（拦截云元数据地址），管理内网 IP 不受限制。
 
-XTCP 鐨?Visitor 杩樺彲閫夊～ `protocol = "quic"`锛堟垨 `"kcp"`锛夈€乣keepTunnelOpen = true`銆乣fallbackTo`銆乣maxRetriesAnHour` 绛夊瓧娈碉紝闈㈡澘琛ㄥ崟宸插唴缃繖浜涢€夐」銆傛帹鑽愬伐浣滄祦锛?1. 鍦ㄨ璁块棶绔?frpc銆屼唬鐞嗛毀閬?鈫?鏂板浠ｇ悊銆嶉€?`stcp`/`sudp`/`xtcp` 涓嬪彂鍔犲瘑浠ｇ悊锛圫tore 鎴栭厤缃枃浠跺潎鍙級銆?2. 鍒拌闂 frpc銆孷isitor 璁块棶绔?鈫?鏂板 Visitor銆嶏紙鎴栫敤鎵归噺涓績銆屾壒閲忎笅鍙?Store Visitor銆?銆屽悎骞朵笅鍙?TOML 鐗囨銆嶉璁句竴閿壒閲忎笅鍙戯級閰嶇疆瀵瑰簲 Visitor銆?3. 闈㈡澘浼氳嚜鍔ㄦ嫤鎴祵濂?`[proxies.<type>]` 瀛愯〃銆佺己澶?`serverName`/`bindPort` 绛夐潪娉?TOML锛岄伩鍏嶇儹鍔犺浇澶辫触銆?
 ---
 
-## 鎵归噺瀵煎叆瀛楁璇存槑
+## 数据目录、日志与环境变量
 
-CSV 琛ㄥご锛堝悓鏃跺吋瀹归儴鍒嗕腑鏂囧埆鍚嶏級锛?
-```csv
-kind,name,endpoint,username,password,group,serverAddr,serverPort,clientId,tags,tlsSkipVerify,sshHost,sshPort,sshUser,sshPassword,configPath,serviceName
-frps,hk-frps-01,http://203.0.113.10:7500,admin,pass123,娴峰鍔犻€?,,,"娴峰,楠ㄥ共",false,,,,,,
-frpc,hk-edge-01,http://10.1.1.11:7400,admin,pass123,,hk-frps.example.com,7000,edge-01,"闂ㄥ簵,Windows",false,,,,,,
-```
+### 数据目录优先级
+应用按以下优先级决定当前使用的数据目录：
+1. **环境变量 `FRPCLUSTER_DATA_DIR`**：显式指定时优先生效，且不会覆盖磁盘上的目录记忆文件（也不会被引导页修改记忆）。
+2. **已保存的自定义目录指针**：默认数据目录下的 `data-dir.json`（引导时选择非默认目录并成功初始化后写入；重新选回默认目录时自动清除该指针）。
+3. **默认根目录**：优先取环境变量 `FRPCLUSTER_DEFAULT_DATA_DIR`；未设置时使用系统应用本地数据目录 `app_local_data_dir()`（应用标识 `com.frpcluster.desktop`）：
+   - Windows：`%LOCALAPPDATA%\com.frpcluster.desktop`
+   - macOS：`~/Library/Application Support/com.frpcluster.desktop`
+   - Linux：`~/.local/share/com.frpcluster.desktop`（遵循 `$XDG_DATA_HOME`）
+   - 若以上均不可用则回退到 `./data`。
 
-`group` 鍒楀彲鏁村垪鐪佺暐鎴栫暀绌猴紙涓婁緥绗簩琛岀暀绌哄嵆褰掑叆銆岄粯璁よ祫婧愭睜銆嶏級锛屼篃鍏煎鏃ц〃澶?`cluster` 鎴栦腑鏂?`鍒嗙粍` / `闆嗙兢`銆備篃鍙洿鎺ュ鍏ヤ粎鍚?`kind,name,endpoint,username,password` 鐨勭簿绠€ CSV锛沠rpc 寤鸿琛ュ厖 `serverAddr` / `serverPort` / `clientId` 浠ヨ幏寰楁洿鍑嗙‘鐨勬嫇鎵戣繛绾裤€?
----
+### 数据目录内的文件
+- `frpmesh.db`：SQLite 数据库（WAL 模式），存储节点、分组、用户、审计、批量任务与指标数据。
+- `logs/frpcluster.log`：按日滚动的本地运行日志（开发模式下同时输出到终端 `stderr`）。
 
-## 鐜鍙橀噺
+### 常用环境变量
 
-瑙?`.env.example`锛?
-| 鍙橀噺 | 榛樿鍊?| 璇存槑 |
+| 变量名 | 默认值 | 说明 |
 | --- | --- | --- |
-| `PORT` / `HOST` | `18765` / `0.0.0.0` | 鏈嶅姟鐩戝惉鍦板潃 |
-| `PANEL_SECRET` | 鑷姩鐢熸垚骞舵寔涔呭寲鍒?`DATA_DIR/.panel-key` | 浼氳瘽绛惧悕瀵嗛挜锛涚敓浜у缓璁樉寮忚缃?|
-| `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / `admin123` | 棣栨鍒濆鍖栫鐞嗗憳璐﹀彿 |
-| `DATA_DIR` / `DB_PATH` | `./data` | SQLite 鏁版嵁搴撲笌瀵嗛挜鐩綍 |
-| `POLL_INTERVAL_SEC` | `15` | 榛樿閲囬泦鍛ㄦ湡锛堢锛夛紝杩愯涓彲鍦ㄨ缃〉淇敼 |
-| `METRICS_RETENTION_HOURS` | `72` | 鏃跺簭鏍锋湰淇濈暀灏忔椂鏁?|
-| `SEED_DEMO` | `true` | 棣栨鍚姩鏄惁鍐欏叆婕旂ず娌欑 |
+| `FRPCLUSTER_DATA_DIR` | 未设置 | 强制指定本次运行的数据目录，优先级最高，不写入目录记忆文件 |
+| `FRPCLUSTER_DEFAULT_DATA_DIR` | 系统应用数据目录 | 覆盖默认根目录（自定义目录记忆指针 `data-dir.json` 也保存在此目录下） |
+| `FRPCLUSTER_LEGACY_SCAN_DIR` | 未设置 | 额外指定一个用于自动探测旧版 `frpmesh.db` 的扫描目录 |
+| `ADMIN_USER` | `admin` | 初始化本地管理员账号时的默认用户名 |
+| `ADMIN_PASSWORD` | `admin123` | 初始化本地管理员账号时的默认密码（建议通过环境变量或登录后修改） |
+| `SEED_DEMO` | `true` | 是否在演示沙箱开启时注入演示节点；设为 `false` / `0` / `no` 可关闭默认注入 |
+| `RUST_LOG` | `frp_core=info,frpcluster=info,warn` | `tracing` 日志过滤级别（如 `info`、`debug` 或 `frp_core::frp=debug`） |
 
 ---
 
-## 璧勬簮姹犱笌鍙€夊垎缁?
-鎵€鏈夎妭鐐归粯璁ゅ綊鍏ュ悓涓€涓唴缃€?*榛樿璧勬簮姹?*銆嶏細鎺ュ叆鑺傜偣鏃?*鏃犻渶閫夋嫨鍒嗙粍**锛屾嫇鎵戙€佹€昏涓庡垪琛ㄧ洿鎺ュ洿缁曟暣浣撹祫婧愭睜鍜岀湡瀹炵殑 `frps 鈫?frpc` 杩炴帴鍏崇郴缁勭粐銆傚彧鏈夊湪闇€瑕佹寜涓氬姟鎴栫敤閫旂瓫閫夋椂锛屾墠鍙€夊垱寤恒€屽垎缁勩€嶏細
-
-- 鍒嗙粍鍙槸闈炲繀濉殑閫昏緫鏍囩锛?*涓嶅啀鍖哄垎鐢熶骇/棰勫彂/杈圭紭鎴栧湴鍩?*锛堢幆澧冦€佸湴鍩熺瓑淇℃伅鍙敤鑺傜偣 `tags` 琛ㄨ揪锛夈€?- 鍗曚釜鎺ュ叆銆佹壒閲忓鍏ユ椂鐣欑┖鍒嗙粍鍗冲綊鍏ラ粯璁よ祫婧愭睜锛涙寚瀹氱殑鏂板垎缁勫悕鍦ㄦ壒閲忓鍏ユ椂浼氳嚜鍔ㄥ垱寤恒€?- 榛樿璧勬簮姹犱笉鍙垹闄ゃ€佷笉鍙噸鍛藉悕锛涜В鏁ｈ嚜瀹氫箟鍒嗙粍鏃跺彲鐢?`DELETE /api/v1/clusters/:id?moveToDefault=true` 灏嗙粍鍐呰妭鐐硅嚜鍔ㄨ縼鍥為粯璁よ祫婧愭睜銆?
-## 婕旂ず娌欑璇存槑
-
-榛樿棣栨鍚姩鍐欏叆 3 涓彲閫夊垎缁勶紙鍗庝笢鏍稿績鍒嗙粍銆佸崕鍗楅棬搴楀垎缁勩€佹捣澶栧姞閫熷垎缁勶紝浠呯敤浜庢紨绀哄垎缁勭瓫閫変笌娉抽亾鏁堟灉锛夈€? 涓?frps銆?8 涓撼绠?frpc锛屽苟鍦?frps 瀹㈡埛绔笂鎶ヤ腑闄勫甫鑻ュ共鈥滄湭鐩寸鈥濆鎴风锛?
-- 鎵€鏈夋紨绀鸿妭鐐?endpoint 褰㈠ `demo://...` 骞跺甫 `婕旂ず娌欑` 鏍囪瘑锛?*缁濅笉鍙戝嚭澶栭儴缃戠粶璇锋眰**銆?- 婕旂ず鑺傜偣鏈夋寔缁彉鍖栫殑涓婁笅琛屾祦閲忎笌杩炴帴鏁般€佸巻鍙?6 灏忔椂鎸囨爣鏇茬嚎銆佺绾?闄嶇骇鏍锋湰銆丼tore 鍔ㄦ€佸鍒犳敼銆乀OML 璇诲啓澶囦唤銆佹壒閲忎换鍔℃墽琛岋紝鍧囧彲鍦ㄦ矙绠变腑鐪熷疄鎿嶄綔骞剁湅鍒扮姸鎬佸彉鍖栥€?- 鍦ㄣ€岀郴缁熻缃?鈫?婕旂ず娌欑绠＄悊銆嶄腑鍙竴閿噸缃紨绀虹姸鎬佹垨绉婚櫎鍏ㄩ儴婕旂ず鑺傜偣锛涗篃鍙缃?`SEED_DEMO=false` 鍏抽棴鍒濆婕旂ず鏁版嵁銆?
----
-
-## GitHub Actions 鏋勫缓涓庡彂鐗?
-宸ヤ綔娴佹枃浠讹細`.github/workflows/build-desktop.yml`锛岀敤浜庢瀯寤?Tauri 妗岄潰鍙墽琛屾枃浠朵笌瀹夎鍖咃細
-
-- **PR锛坄main`锛?*锛氳繍琛?`bun run typecheck`銆乣bun run test`銆乣bun run build:client` 涓?`cargo check --workspace --locked`锛屼粎鍋氱紪璇戞鏌ワ紝涓嶆墦鍖呫€佷笉鍙戠増銆?- **鎺ㄩ€?`v*` 鏍囩锛堝 `v1.0.0`锛?*锛氬厛閫氳繃缂栬瘧妫€鏌ワ紝鍐嶅苟琛屾瀯寤哄洓涓钩鍙颁骇鐗╋紝鑷姩鍒涘缓 GitHub Release 骞朵笂浼犲畨瑁呭寘銆丼HA-256 鏍￠獙鍜岋紱鍚屾椂鎵撳寘鐗堟湰鍙蜂細鍚屾涓烘爣绛剧増鏈紙`v1.0.0` 鈫?`1.0.0`锛夈€?- **Actions 椤甸潰鎵嬪姩瑙﹀彂锛坄Run workflow`锛?*锛?  - 涓嶅～ `release_tag`锛氬彧鏋勫缓骞舵妸浜х墿涓婁紶鍒版湰娆¤繍琛岀殑 **Artifacts**锛堜繚鐣?14 澶╋級銆?  - 濉啓 `release_tag`锛堝 `v1.0.1` 鎴?`1.0.1`锛夛細鏋勫缓瀹屾垚鍚庤嚜鍔ㄥ垱寤哄搴旀爣绛惧拰 GitHub Release 骞朵笂浼犱骇鐗┿€?
-鍚勫钩鍙版瀯寤轰骇鐗╋細
-
-| 骞冲彴 | 浜х墿 | 璇存槑 |
-| --- | --- | --- |
-| Windows x64 | `FrpCluster_<鐗堟湰>_x64-setup.exe` | NSIS 瀹夎鍖咃紙鎺ㄨ崘锛夛紝鑷姩寮曞瀹夎缂哄け鐨?WebView2 |
-| Windows x64 | `FrpCluster_<鐗堟湰>_windows-x64-portable.exe` | 鍏嶅畨瑁呭崟鏂囦欢鐗?`frpcluster.exe`锛岄渶绯荤粺宸叉湁 WebView2 Runtime |
-| macOS Apple Silicon | `FrpCluster_<鐗堟湰>_aarch64.dmg` | 鏈仛 Apple 寮€鍙戣€呯鍚?鍏瘉锛岄娆￠渶銆屽彸閿?鈫?鎵撳紑銆嶆垨鎵ц `sudo xattr -cr /Applications/FrpCluster.app` |
-| macOS Intel | `FrpCluster_<鐗堟湰>_x64.dmg` | 鍚屼笂锛圛ntel 鑺墖锛?|
-| Linux x86_64 | `FrpCluster_<鐗堟湰>_amd64.AppImage` | 鍗曟枃浠跺彲鎵ц绋嬪簭锛宍chmod +x` 鍚庣洿鎺ヨ繍琛?|
-| Linux x86_64 | `FrpCluster_<鐗堟湰>_amd64.deb` | Debian / Ubuntu 瀹夎鍖咃紝`sudo apt install ./<鏂囦欢>.deb` |
-
-鏈湴 Windows 鎵撳寘鍛戒护锛堥渶 Rust stable銆丮SVC Build Tools銆乄ebView2銆丅un 1.4+锛夛細
-
-```bash
-bun install --frozen-lockfile
-bun run build:desktop   # 绛変环浜?tauri build --bundles nsis
-# 浜х墿浣嶄簬 target/release/bundle/nsis/ 涓?target/release/frpcluster.exe
-```
-
-> 娉ㄦ剰锛歊ust workspace 涓?`src-tauri`銆乣crates`銆乣Cargo.lock` 鍧囧凡鎻愪氦鏃讹紝CI 鎵嶄細鏋勫缓妗岄潰鐗堬紱鎵撳寘鐗堟湰閰嶇疆浣嶄簬 `src-tauri/tauri.conf.json`銆?
-## 娴嬭瘯涓庨獙璇?
-```bash
-bun run typecheck   # 鍓嶅悗绔?TypeScript 绫诲瀷妫€鏌?bun run test        # bun test锛氬崟鍏冧笌 API 闆嗘垚娴嬭瘯锛堝唴缃湰鍦?mock 绗笁鏂?frps/frpc锛屾棤闇€鐪熷疄 frp 浜岃繘鍒讹級
-bun run build       # 鍓嶇鐢熶骇鏋勫缓
-bun run verify      # 浠ヤ笂鍏ㄩ儴渚濇鎵ц
-
-# 閽堝杩愯涓殑鏈嶅姟鍋氬啋鐑熸祴璇曪紙榛樿鎵?http://127.0.0.1:18765锛?bun run smoke
-
-# 娴忚鍣ㄧ鍒扮娴嬭瘯锛堜娇鐢ㄦ湰鏈?Chrome/Edge 涓?playwright-core锛屾棤闇€涓嬭浇娴忚鍣級
-# 浼氬厛妫€鏌ョ櫥褰曘€佹€昏銆佹嫇鎵戙€佽妭鐐硅鎯呫€佹壒閲忛妫€銆佷綔涓氬垪琛ㄣ€佸璁′笌娴呰壊涓婚锛屾埅鍥句繚瀛樺湪 test-results/
-bun run test:e2e
-```
-
-## 鐩綍缁撴瀯锛堝崟鍖呭叏鏍堬級
+## 项目结构与技术栈
 
 ```text
-shared/             鍓嶅悗绔叡浜?DTO 绫诲瀷
-server/             Express 鍚庣锛氳璇併€丼QLite銆丗RP 閫傞厤鍣ㄣ€丼SH銆佹壒閲忓紩鎿庛€佹嫇鎵戙€佺洃鎺т笌闈欐€佹墭绠?src/                React 鍓嶇锛氭€昏銆佹嫇鎵戙€佽妭鐐广€佹壒閲忎腑蹇冦€佸璁°€佽缃?scripts/dev.ts      涓€浣撳寲寮€鍙戝叆鍙ｏ紙鍗曡繘绋嬪崟绔彛鎸傝浇 Express API + Vite middlewareMode HMR锛?scripts/smoke.mjs   閽堝杩愯鏈嶅姟鐨勭鍒扮鍐掔儫娴嬭瘯
-docs/               璁捐鏂囨。銆佸疄鏂借鍒掍笌鍓嶅悗绔?API 濂戠害
-Dockerfile          鍩轰簬 oven/bun 鐨勫叏鏍堜竴浣撳寲闀滃儚鏋勫缓
-docker-compose.yml  涓€閿鍣ㄧ紪鎺?```
+.
+├── src/                    # React 18 + TypeScript 前端界面（Vite 构建，Tauri IPC 通信）
+│   ├── pages/              # 总览、拓扑、节点、批量、审计、设置、登录与初始化引导页
+│   ├── components/         # 拓扑画布、批量启动器、代理/Visitor 编辑器、SSH 部署弹窗等
+│   └── api/                # 封装 Tauri invoke('core_request') 与 frp:event 事件订阅
+├── src-tauri/              # Tauri 2 桌面外壳：窗口生命周期、单实例、原生对话框、本地日志
+│   └── src/                # Rust 入口与命令桥接（core_request、bootstrap、迁移、导出等）
+├── crates/frp-core/        # 纯 Rust 核心业务库（与 UI 解耦）
+│   └── src/                # api / batch / db / demo / deploy / frp / security / services / ssh / upgrade
+├── shared/                 # 前后端共享的 TypeScript 类型定义
+└── server/、Dockerfile、docker-compose.yml
+                            # v1.1 Bun/Express 旧版服务端代码，当前仅作迁移兼容参考保留，
+                            # 桌面版运行与打包均不使用，请勿直接用旧 Dockerfile 构建桌面版
+```
 
+核心技术栈：
+- **桌面框架**：Tauri 2（`tauri-plugin-dialog`、`tauri-plugin-single-instance`）
+- **后端内核**：Rust（`tokio`、`reqwest` + `rustls-tls`、`rusqlite` bundled SQLite、`russh`、`aes-gcm`、`scrypt`）
+- **前端界面**：React 18、React Router 7、Vite 6、`@xyflow/react` + `@dagrejs/dagre`、`recharts`、`lucide-react`
+- **包管理与任务**：Bun + Cargo Workspace
+
+---
+
+## 开源信息与许可协议
+
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+本项目自当前版本起采用 **[MIT + No Capture License（`MITNC-1.1`）](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)** 作为许可协议。
+
+- **许可证标识（SPDX）**：`LicenseRef-MITNC-1.1`
+- **版权所有（Copyright）**：`Copyright (c) 2026 AceyKubbo`
+- **许可证全文**：见本仓库根目录 [`LICENSE`](./LICENSE) 文件（原文与 `the-shop/mitnc` 官方标签 `v1.1` 一致，仅替换版权署名行）。
+
+### 关于 MITNC-1.1 你需要知道的要点
+> 以下为便于理解的非正式摘要，**不构成法律意见，一切以根目录 `LICENSE` 原文条款为准**。
+
+1. **`NC` 是 No Capture（禁止圈占公共知识），不是 NonCommercial（非商业）**。
+   - 对于不属于「排除方」（Excluded Party）的普通个人、开发团队、研究机构和企业，本许可证授予完整的 MIT 式权利：**自由使用、复制、修改、合并、发布、分发、再许可、商业使用和出售本软件**，无需付费或单独授权。
+2. **仅排除满足特定行为标准的「排除方」（见 LICENSE 第 2 条）**。
+   - 主要针对其受控集团利用公开第三方作品训练通用人工智能模型，且对公共科学研究/软件研究实施不对称限制，或对前沿模型实施不对称 VIP 特权封闭的行为主体；同时涵盖代表该集团行事的员工/承包商，以及为其利益运行的爬虫、训练管线、评测框架、模型与服务。
+   - 许可证设有明确的安全港例外（如开放未受限权重、针对违法行为的合理安全防护、法律与出口管制要求、短期非商业红队窗口等）和 **连续 30 天公开可验证纠正后自动恢复权利**的机制。
+   - 排除方被禁止访问、抓取、训练、评估、蒸馏或以任何其他方式使用本作品；任何向排除方进行转授权的行为均无效。普通非排除方用户可以自由使用自己喜欢的 AI 编程工具辅助开发（仅限为该用户进行临时会话推理，不授予模型提供方训练或留存权利）。
+3. **协议性质说明：源码可用（Source-Available），非 OSI 认证的开源许可证**。
+   - 由于 MITNC 对特定行为主体进行了使用限制，与开源定义（OSD §5 不得歧视特定个人或群体）存在冲突，因此它属于 **Source-Available License（源码可用许可证）**，而不是 OSI 认证意义上的 Open Source License。
+   - GitHub 仓库页会将其识别并显示为 **`Other`** 许可证，这是正常现象。
+   - 本协议与要求 OSI 兼容许可证的仓库或强 Copyleft（GPL/AGPL）项目不直接兼容；引用第三方 MIT / Apache-2.0 / BSD 等组件时，仍须保留并遵守其各自原有的许可证声明。
+4. **生态声明方式（已在本仓库配置）**。
+   - Cargo（工作区 `Cargo.toml`）：`license-file = "LICENSE"`（成员 crate 通过 `license-file.workspace = true` 继承；不使用 `license = "LicenseRef-..."`，以符合官方与 crates.io 规则）。
+   - npm（`package.json`）：`"license": "SEE LICENSE IN LICENSE"`。
+5. **二次分发与源文件标注建议**。
+   - 再分发本软件或其衍生品时，请保留版权行与完整许可声明。
+   - 在本项目中新建源代码文件时，建议在文件头部加入以下两行注释（遵循官方推荐格式，SPDX 行后不要追加 `|`）：
+     ```text
+     SPDX-License-Identifier: LicenseRef-MITNC-1.1
+     Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+     ```
