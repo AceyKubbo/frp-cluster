@@ -34,6 +34,8 @@ pub struct BootstrapStatus {
     pub is_custom_target_dir: bool,
     pub legacy_candidates: Vec<LegacyCandidate>,
     pub default_username: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub initial_admin_credential: Option<crate::security::InitialAdminCredential>,
 }
 
 #[derive(Debug, Clone)]
@@ -201,6 +203,12 @@ impl AppCore {
     pub async fn bootstrap_status(&self) -> BootstrapStatus {
         let running = self.is_running().await;
         let data_dir = self.data_dir().await;
+        let initial_admin_credential = self
+            .runtime
+            .read()
+            .await
+            .as_ref()
+            .and_then(|rt| rt.initial_admin_credential());
         BootstrapStatus {
             state: if running { "ready".to_string() } else { "bootstrap".to_string() },
             target_dir: data_dir.to_string_lossy().into_owned(),
@@ -213,6 +221,7 @@ impl AppCore {
                 detect_legacy_candidates(&data_dir, &self.default_data_dir)
             },
             default_username: self.config.admin_user.clone(),
+            initial_admin_credential,
         }
     }
 

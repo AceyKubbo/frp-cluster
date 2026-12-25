@@ -711,8 +711,8 @@ Run: `cmd /c "cargo check --manifest-path src-tauri/Cargo.toml 2>&1"` → PASS�
   - 品牌头 + 标题「初始化桌面数据」说明。
   - 检测到的候选旧库卡片（目录、大小、修改时间、「检查并选择」；选中后调 `inspect_legacy_source`，显示节点数/用户数、是否 `.panel-key` 直接可迁、是否需要 `PANEL_SECRET`）。
   - 路径文本输入框 + 「浏览…」按钮（调用 `pick_data_directory` 回填输入框——文本框同时方便手动粘贴与 WebDriver E2E）。`PANEL_SECRET` 密码输入框仅在需要或用户展开「高级：源库使用 PANEL_SECRET 加密」时显示。提供「一键迁移旧数据」按钮，迁移中禁用重复点击，成功后显示迁移摘要（用户/节点数）并自动进入 `onReady()`。
-  - 「使用全新数据库」次按钮（带 `ConfirmDialog` 提示将创建新库；若检测到旧库明确说明不会删除旧目录），下方文字提示新库默认账号 `admin` / `admin123` 与演示沙箱默认开启。
-- 成功后 `AuthProvider` 首次挂载执行 `/auth/me` → 401 → 自动进 `LoginPage`，用户用旧账号或 `admin/admin123` 登录。完全避开 Bootstrap 阶段 AuthProvider 发 `/auth/me` 的竞态。
+  - 「使用全新数据库」次按钮（带 `ConfirmDialog` 提示将创建新库；若检测到旧库明确说明不会删除旧目录），下方文字提示新库初始管理员账号 `admin`（首次初始化自动生成随机密码）与演示沙箱默认开启。
+- 成功后 `AuthProvider` 首次挂载执行 `/auth/me` → 401 → 自动进 `LoginPage`，用户用旧账号登录；全新初始化的库使用随机生成的初始凭据（登录页自动展示并可一键填入，或读取数据目录 `initial-admin-password.txt`）。完全避开 Bootstrap 阶段 AuthProvider 发 `/auth/me` 的竞态。
 
 **Step 5：运行 Vitest、`tsc --noEmit -p tsconfig.json` 与 `vite build`，全部 PASS。**  
 并手动执行一次 `bunx tauri dev`（后台或 timeout 足够长）确认窗口能加载、登录、页面请求走 IPC。Windows 上后台启动用 shell `background: true`，测试完成后关闭该后台任务。
@@ -736,7 +736,7 @@ Run: `cmd /c "cargo check --manifest-path src-tauri/Cargo.toml 2>&1"` → PASS�
 
 场景 1（全新初始化 + 持久化 + 功能遍历）：
 - 启动编译出的 debug `frpcluster.exe`（`tauri:options: { application: exePath }`），Bootstrap 页点「使用全新数据库」→ 确认。
-- 进入登录页，`admin / admin123` 登录 → 看到总览与默认资源池/演示数据。
+- 进入登录页，点击「填入初始账号」使用首次初始化随机生成的凭据登录 → 看到总览与默认资源池/演示数据。
 - 访问节点页新增一个测试分组与节点（可用演示/预置或本地 mock 端点），打开节点详情、批量页执行 dry-run 预检、拓扑页渲染 SVG、审计页有记录、设置页关闭演示数据；全程收集 `browser.getLogs('browser')`（WebDriver 若不支持则注入 `window.__errors` 钩子捕获 `window.onerror`/`unhandledrejection`）断言无异常。
 - 关闭 session 重开同 data dir 应用，重新登录后断言刚建的节点仍存在。截图存 `test-results/tauri-*.png`。
 
@@ -772,7 +772,7 @@ Run: `cmd /c "cargo check --manifest-path src-tauri/Cargo.toml 2>&1"` → PASS�
 - Check: `AGENTS.md` 无（不存在则不用建）
 
 要求：
-- README 写清架构（Tauri 2 + Rust core，无内置 Web 服务）、开发环境要求（Rust stable、MSVC Build Tools、WebView2、Bun 仅前端工具链）、`bun install`、`bun run dev`（等价 `tauri dev`）、`bun run tauri build -- --bundles nsis`（或 npm script `build:desktop`）、数据位置 `%LOCALAPPDATA%\com.frpcluster.desktop\`、首次启动迁移引导、`PANEL_SECRET` 迁移注意事项、默认 `admin/admin123` 首次登录后修改建议、`FRPCLUSTER_DATA_DIR` 测试覆盖变量、测试命令（`bun run verify`、桌面 E2E）。
+- README 写清架构（Tauri 2 + Rust core，无内置 Web 服务）、开发环境要求（Rust stable、MSVC Build Tools、WebView2、Bun 仅前端工具链）、`bun install`、`bun run dev`（等价 `tauri dev`）、`bun run tauri build -- --bundles nsis`（或 npm script `build:desktop`）、数据位置 `%LOCALAPPDATA%\com.frpcluster.desktop\`、首次启动迁移引导、`PANEL_SECRET` 迁移注意事项、初始管理员使用首次初始化随机生成的密码（`initial-admin-password.txt` 或 `ADMIN_PASSWORD`）首次登录后修改建议、`FRPCLUSTER_DATA_DIR` 测试覆盖变量、测试命令（`bun run verify`、桌面 E2E）。
 - `docs/api-contract.md` 保留路由表和业务契约，新增「桌面 IPC 传输」说明，移除/标注 HttpOnly Cookie、CSRF、`/events` SSE 和 Express 静态托管为旧版历史，修正 `.secret-key` 为源码实际 `.panel-key`，数据目录说明改为桌面默认 + `FRPCLUSTER_DATA_DIR` 覆盖。
 
 ### Task 27：全量质量门禁与打包验收

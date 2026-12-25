@@ -12,7 +12,14 @@ import {
   uuid,
   type NodeConnInput,
 } from './db.js';
-import { hashPassword } from './security.js';
+import {
+  clearInitialAdminCredential,
+  generateRandomPassword,
+  hashPassword,
+  readInitialAdminCredential,
+  verifyPassword,
+  writeInitialAdminCredential,
+} from './security.js';
 import {
   buildDemoSnapshot,
   clearDemoMemoryRegistry,
@@ -25,22 +32,43 @@ const PALETTE = ['#35d6c1', '#6aa8ff', '#ffb454', '#b58cff', '#ff7aa8', '#5ce08c
 
 export function ensureAdminUser(
   db: DatabaseSync,
-  cfg: { adminUser?: string; adminPassword?: string } = {},
+  cfg: { adminUser?: string; adminPassword?: string; dataDir?: string } = {},
 ): void {
   const count = Number(getSql<any>(db, 'SELECT COUNT(*) AS c FROM users')?.c || 0);
+  if (count > 0) return;
+
   const adminUser = cfg.adminUser || process.env.ADMIN_USER || 'admin';
-  const adminPassword = cfg.adminPassword || process.env.ADMIN_PASSWORD || 'admin123456';
-  if (count === 0) {
-    runSql(
-      db,
-      'INSERT INTO users (id, username, password_hash, display_name, role, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      uuid(),
-      adminUser,
-      hashPassword(adminPassword),
-      '系统管理员',
-      'admin',
-      nowIso(),
-    );
+  let adminPassword = cfg.adminPassword || process.env.ADMIN_PASSWORD || '';
+  const generated = !adminPassword;
+  if (generated) {
+    adminPassword = generateRandomPassword(20);
+  }
+  runSql(
+    db,
+    'INSERT INTO users (id, username, password_hash, display_name, role, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    uuid(),
+    adminUser,
+    hashPassword(adminPassword),
+    '系统管理员',
+    'admin',
+    nowIso(),
+  );
+  if (generated && cfg.dataDir) {
+    writeInitialAdminCredential(cfg.dataDir, adminUser, adminPassword);
+  }
+}
+
+/** Keep the on-disk initial credential file consistent with the DB on restart. */
+export function reconcileInitialAdminCredential(db: DatabaseSync, dataDir: string): void {
+  const cred = readInitialAdminCredential(dataDir);
+  if (!cred) {
+    // Remove a corrupt/empty leftover file if one exists.
+    clearInitialAdminCredential(dataDir, '\u0000nonexistent\u0000');
+    return;
+  }
+  const row = getSql<any>(db, 'SELECT password_hash FROM users WHERE username = ?', cred.username);
+  if (!row || !verifyPassword(cred.password, row.password_hash)) {
+    clearInitialAdminCredential(dataDir, cred.username);
   }
 }
 
@@ -125,8 +153,12 @@ function resolveClusterIdForSeed(db: DatabaseSync, spec: ClusterSeed, createdAt:
   return id;
 }
 
-export function seedDemoIfNeeded(db: DatabaseSync, seedDemo = true): void {
-  ensureAdminUser(db);
+export function seedDemoIfNeeded(
+  db: DatabaseSync,
+  seedDemo = true,
+  adminCfg?: { adminUser?: string; adminPassword?: string; dataDir?: string },
+): void {
+  if (adminCfg) ensureAdminUser(db, adminCfg);
   if (!seedDemo) return;
   const cleared = getSetting<boolean>(db, 'demo_cleared', false);
   if (cleared) return;

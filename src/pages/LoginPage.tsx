@@ -1,20 +1,40 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { User, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, Activity, Zap, Globe, AlertTriangle } from 'lucide-react';
 import { BrandLogo, LoginBlueprintSvg } from '../components/BrandLogo';
 import { useAuth } from '../context/AppContext';
 import { errMsg } from '../utils/format';
 import { Spinner } from '../components/ui';
-
-const DEFAULT_USERNAME = 'admin';
-const DEFAULT_DEMO_PASSWORD = 'admin' + '123';
+import { getBootstrapStatus, type InitialAdminCredential } from '../api/bootstrap';
+import { isTauriRuntime } from '../api/client';
+import { clearRememberedLogin, readRememberedLogin, writeRememberedLogin } from '../utils/rememberedLogin';
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [savedLogin] = useState(() => readRememberedLogin());
+  const [username, setUsername] = useState(() => savedLogin?.username ?? '');
+  const [password, setPassword] = useState(() => savedLogin?.password ?? '');
+  const [rememberPwd, setRememberPwd] = useState(() => Boolean(savedLogin));
   const [showPwd, setShowPwd] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [initialCred, setInitialCred] = useState<InitialAdminCredential | null>(null);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let cancelled = false;
+    getBootstrapStatus()
+      .then((s) => {
+        if (!cancelled && s.state === 'ready' && s.initialAdminCredential) {
+          setInitialCred(s.initialAdminCredential);
+        }
+      })
+      .catch(() => {
+        // 浏览器模式或核心未就绪时忽略，下方展示通用提示
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +45,13 @@ export function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      await login(username.trim(), password);
+      const cleanUser = username.trim();
+      await login(cleanUser, password);
+      if (rememberPwd) {
+        writeRememberedLogin({ username: cleanUser, password });
+      } else {
+        clearRememberedLogin();
+      }
     } catch (err) {
       setError(errMsg(err, '登录失败，请检查账号或密码'));
       setSubmitting(false);
@@ -89,6 +115,7 @@ export function LoginPage() {
                 <User size={16} className="input-leading-icon" />
                 <input
                   id="login-username"
+                  name="username"
                   className="input input-with-icon"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -105,6 +132,7 @@ export function LoginPage() {
                 <Lock size={16} className="input-leading-icon" />
                 <input
                   id="login-password"
+                  name="password"
                   type={showPwd ? 'text' : 'password'}
                   className="input input-with-icon input-with-trailing"
                   value={password}
@@ -123,6 +151,15 @@ export function LoginPage() {
               </div>
             </div>
 
+            <label className="login-remember-row">
+              <input
+                type="checkbox"
+                checked={rememberPwd}
+                onChange={(e) => setRememberPwd(e.target.checked)}
+              />
+              <span>记住密码（登录成功后保存到本机，下次启动自动填入）</span>
+            </label>
+
             <button type="submit" className="btn btn-primary login-submit-btn" disabled={submitting}>
               {submitting ? <Spinner size={16} /> : <ShieldCheck size={16} />}
               <span>{submitting ? '正在验证凭据…' : '登录控制台'}</span>
@@ -132,27 +169,40 @@ export function LoginPage() {
 
           <div className="login-default-hint">
             <div className="login-default-hint-top">
-              <span className="login-default-title">首次本地启动默认账号</span>
-              <button
-                type="button"
-                className="btn btn-outline btn-xs"
-                onClick={() => {
-                  setUsername(DEFAULT_USERNAME);
-                  setPassword(DEFAULT_DEMO_PASSWORD);
-                  setError('');
-                }}
-              >
-                填入默认账号
-              </button>
+              <span className="login-default-title">
+                {initialCred ? '首次初始化生成的管理员凭据' : '初始管理员账号'}
+              </span>
+              {initialCred && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-xs"
+                  data-testid="login-fill-initial-btn"
+                  onClick={() => {
+                    setUsername(initialCred.username);
+                    setPassword(initialCred.password);
+                    setError('');
+                  }}
+                >
+                  填入初始账号
+                </button>
+              )}
             </div>
-            <div className="login-default-cred mono">
-              <span>admin</span>
-              <span className="text-muted">/</span>
-              <span>{'admin' + '123'}</span>
-            </div>
-            <p className="login-default-note">
-              全新本地数据目录首次初始化时使用该默认账号（可在首次引导阶段配置数据目录）；登录后请尽快在设置中修改密码。
-            </p>
+            {initialCred ? (
+              <>
+                <div className="login-default-cred mono">
+                  <span>{initialCred.username}</span>
+                  <span className="text-muted">/</span>
+                  <span>{initialCred.password}</span>
+                </div>
+                <p className="login-default-note">
+                  该密码由系统在首次初始化时随机生成，并保存在数据目录 <span className="mono">initial-admin-password.txt</span>；登录后请立即前往设置修改密码，修改后此处与凭据文件会自动清除。
+                </p>
+              </>
+            ) : (
+              <p className="login-default-note">
+                初始管理员在首次初始化数据库时自动创建。未设置环境变量 <span className="mono">ADMIN_PASSWORD</span> 时，系统会随机生成强密码并写入数据目录的 <span className="mono">initial-admin-password.txt</span>（桌面版全新初始化后也会自动显示在此）。
+              </p>
+            )}
           </div>
 
           <div className="login-footer-line mono">FrpCluster Desktop · Local Rust Core Protected</div>

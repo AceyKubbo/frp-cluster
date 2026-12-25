@@ -7,6 +7,11 @@ export interface LegacyCandidate {
   modifiedAt?: string | null;
 }
 
+export interface InitialAdminCredential {
+  username: string;
+  password: string;
+}
+
 export interface BootstrapStatus {
   state: 'bootstrap' | 'ready' | string;
   targetDir: string;
@@ -15,6 +20,7 @@ export interface BootstrapStatus {
   isCustomTargetDir?: boolean;
   legacyCandidates: LegacyCandidate[];
   defaultUsername: string;
+  initialAdminCredential?: InitialAdminCredential | null;
 }
 
 export interface InspectLegacyResult {

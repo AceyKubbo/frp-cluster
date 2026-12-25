@@ -1,8 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { initialAdminCredentialPath } from './security.js';
 
 const cfg = loadConfig();
 const handle = createApp();
+const dbDataDir = path.dirname(path.resolve(cfg.dbPath));
 
 const server = handle.app.listen(cfg.port, cfg.host, () => {
   console.log('\n--------------------------------------------------------------');
@@ -10,6 +14,10 @@ const server = handle.app.listen(cfg.port, cfg.host, () => {
   console.log(`  访问地址:   http://localhost:${cfg.port}`);
   console.log(`  监听地址:   ${cfg.host}:${cfg.port}`);
   console.log(`  初始管理员: ${cfg.adminUser}`);
+  const credFile = initialAdminCredentialPath(dbDataDir);
+  if (fs.existsSync(credFile)) {
+    console.log(`  初始密码文件: ${credFile}（随机生成，首次修改密码后自动删除）`);
+  }
   console.log('  API 前缀:   /api/v1    健康检查: /api/healthz');
   console.log('--------------------------------------------------------------\n');
 });

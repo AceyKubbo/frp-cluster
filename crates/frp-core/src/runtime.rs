@@ -53,8 +53,7 @@ impl Default for CoreRuntimeConfig {
     fn default() -> Self {
         Self {
             admin_user: std::env::var("ADMIN_USER").unwrap_or_else(|_| "admin".to_string()),
-            admin_password: std::env::var("ADMIN_PASSWORD")
-                .unwrap_or_else(|_| "admin123".to_string()),
+            admin_password: std::env::var("ADMIN_PASSWORD").unwrap_or_default(),
             seed_demo: crate::jsutil::bool_or(
                 Some(&serde_json::Value::String(std::env::var("SEED_DEMO").unwrap_or_else(|_| "true".into()))),
                 true,
@@ -84,6 +83,7 @@ pub struct RuntimeCore {
     node_probe: RwLock<Option<Arc<dyn NodeProbeTrigger>>>,
     pub expose_internal_errors: bool,
     pub seed_demo_enabled: bool,
+    initial_admin_credential: RwLock<Option<crate::security::InitialAdminCredential>>,
     extensions: RwLock<HashMap<&'static str, Arc<dyn Any + Send + Sync>>>,
     shutdown_hooks: RwLock<Vec<ShutdownHook>>,
     shutdown_started: AtomicBool,
@@ -118,6 +118,7 @@ impl RuntimeCore {
             node_probe: RwLock::new(None),
             expose_internal_errors: config.expose_internal_errors,
             seed_demo_enabled: config.seed_demo,
+            initial_admin_credential: RwLock::new(None),
             extensions: RwLock::new(HashMap::new()),
             shutdown_hooks: RwLock::new(Vec::new()),
             shutdown_started: AtomicBool::new(false),
@@ -126,14 +127,75 @@ impl RuntimeCore {
 
         let admin_user = config.admin_user.clone();
         let admin_pw = config.admin_password.clone();
-        core.db
-            .run(move |conn| {
-                crate::db::rows::ensure_admin_user(conn, &admin_user, &admin_pw)?;
-                Ok(())
-            })
+        let admin_user_for_task = admin_user.clone();
+        let created_pw = core
+            .db
+            .run(move |conn| crate::db::rows::ensure_admin_user(conn, &admin_user_for_task, &admin_pw))
             .await?;
 
+        let resolved_initial = if let Some(pw) = created_pw {
+            let cred = crate::security::InitialAdminCredential {
+                username: admin_user.clone(),
+                password: pw,
+            };
+            if let Err(err) = crate::security::write_initial_admin_credential(&core.data_dir, &cred) {
+                tracing::warn!(error = %err, "写入初始管理员凭据文件失败");
+            }
+            Some(cred)
+        } else {
+            match crate::security::read_initial_admin_credential(&core.data_dir) {
+                Some(cred) => {
+                    let uname = cred.username.clone();
+                    let hash_row = core
+                        .db
+                        .run(move |conn| {
+                            crate::db::get_one(
+                                conn,
+                                "SELECT password_hash FROM users WHERE username = ?1",
+                                &[serde_json::json!(uname)],
+                            )
+                        })
+                        .await?;
+                    let stored_hash = hash_row.and_then(|r| {
+                        r.get("password_hash").and_then(|v| v.as_str()).map(|s| s.to_string())
+                    });
+                    let cred_pw = cred.password.clone();
+                    let valid = match stored_hash {
+                        Some(h) => tokio::task::spawn_blocking(move || crate::security::verify_password(&cred_pw, &h))
+                            .await
+                            .unwrap_or(false),
+                        None => false,
+                    };
+                    if valid {
+                        Some(cred)
+                    } else {
+                        crate::security::clear_initial_admin_credential_file(&core.data_dir, &cred.username);
+                        None
+                    }
+                }
+                None => None,
+            }
+        };
+        if let Ok(mut g) = core.initial_admin_credential.write() {
+            *g = resolved_initial;
+        }
+
         Ok(core)
+    }
+
+    /// Current auto-generated initial admin credential, if still valid and not yet changed.
+    pub fn initial_admin_credential(&self) -> Option<crate::security::InitialAdminCredential> {
+        self.initial_admin_credential.read().ok().and_then(|g| g.clone())
+    }
+
+    /// Drop the cached initial credential and its on-disk hint file once `username` changes password.
+    pub fn clear_initial_admin_credential(&self, username: &str) {
+        if let Ok(mut g) = self.initial_admin_credential.write() {
+            if g.as_ref().map(|c| c.username.as_str()) == Some(username) {
+                *g = None;
+            }
+        }
+        crate::security::clear_initial_admin_credential_file(&self.data_dir, username);
     }
 
     pub fn node_probe_trigger(&self) -> Option<Arc<dyn NodeProbeTrigger>> {

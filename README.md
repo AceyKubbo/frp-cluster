@@ -169,12 +169,15 @@ cargo test --workspace --locked      # Rust 单元与集成测试
 - **全新初始化**：选择数据目录后直接点击「全新初始化」创建新库。
 
 ### 2. 登录控制面
-全新数据目录首次初始化时会自动创建本地管理员账号：
-- 默认用户名：`admin`
-- 默认密码：`admin123`
-- 也可以在首次启动前通过环境变量 `ADMIN_USER` / `ADMIN_PASSWORD` 指定初始管理员凭据（仅用于初始化种子账号）。
+全新数据目录首次初始化时会自动创建本地管理员账号，不再内置任何固定默认密码：
+- 初始用户名：`admin`（可通过环境变量 `ADMIN_USER` 指定）
+- 初始密码：未设置 `ADMIN_PASSWORD` 时，系统使用加密安全随机数生成 20 位强密码（不会在代码、配置或日志中硬编码或打印明文密码）
+- 凭据获取：
+  - **桌面版（Tauri）**：初始化完成后登录页会自动显示「首次初始化生成的管理员凭据」，可点击「填入初始账号」一键填入；也可查看数据目录下的 `initial-admin-password.txt`。
+  - **Web / 服务模式**：初始随机密码仅写入服务端数据目录下的 `initial-admin-password.txt`（Unix 权限 `0600`），启动横幅会打印该文件路径（不打印明文密码）。
+- 也可以在首次启动前通过环境变量 `ADMIN_USER` / `ADMIN_PASSWORD` 指定初始管理员凭据（仅用于初始化空数据库的种子账号；显式指定 `ADMIN_PASSWORD` 时不会生成凭据文件）。
 
-登录页提供「填入默认账号」快捷按钮。**首次登录后请立即前往「系统设置 → 账户与权限」修改密码**，需要多人协作时也在该页创建 `operator` / `viewer` 账号。
+`initial-admin-password.txt` 与登录页提示仅在初始密码仍然有效时保留：**首次登录后请立即前往「系统设置 → 账户与权限」修改密码**（或被管理员重置该账号密码），修改成功后凭据文件和内存中的初始凭据会自动清除，需要多人协作时也在该页创建 `operator` / `viewer` 账号。
 
 ### 3. 让目标 FRP 可被管理（接入前提）
 FrpCluster 直接管理**你自己部署的第三方 FRP 进程**，无需更换定制版 frps/frpc，只需开启原生管理接口。
@@ -245,7 +248,7 @@ path = "./store.json"
 | `FRPCLUSTER_DEFAULT_DATA_DIR` | 系统应用数据目录 | 覆盖默认根目录（自定义目录记忆指针 `data-dir.json` 也保存在此目录下） |
 | `FRPCLUSTER_LEGACY_SCAN_DIR` | 未设置 | 额外指定一个用于自动探测旧版 `frpmesh.db` 的扫描目录 |
 | `ADMIN_USER` | `admin` | 初始化本地管理员账号时的默认用户名 |
-| `ADMIN_PASSWORD` | `admin123` | 初始化本地管理员账号时的默认密码（建议通过环境变量或登录后修改） |
+| `ADMIN_PASSWORD` | 未设置（随机生成） | 初始化本地管理员账号时的初始密码；留空时自动生成随机强密码并写入数据目录 `initial-admin-password.txt` |
 | `SEED_DEMO` | `true` | 是否在演示沙箱开启时注入演示节点；设为 `false` / `0` / `no` 可关闭默认注入 |
 | `RUST_LOG` | `frp_core=info,frpcluster=info,warn` | `tracing` 日志过滤级别（如 `info`、`debug` 或 `frp_core::frp=debug`） |
 

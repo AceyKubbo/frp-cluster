@@ -9,15 +9,20 @@ use tokio::sync::Mutex as AsyncMutex;
 
 async fn setup_core(tmp: &tempfile::TempDir, node_count: usize) -> Arc<RuntimeCore> {
     let cfg = CoreRuntimeConfig {
+        admin_password: String::new(),
         seed_demo: false,
         start_monitor: false,
         expose_internal_errors: true,
         ..Default::default()
     };
     let core = RuntimeCore::open(tmp.path().join("frpmesh.db"), tmp.path(), cfg).await.unwrap();
-    // Login default admin
+    // Login admin with dynamically generated initial password
+    let admin_pw = core
+        .initial_admin_credential()
+        .expect("initial admin credential should be generated")
+        .password;
     let login = core
-        .request(ApiRequest::new("POST", "/auth/login").with_body(json!({"username": "admin", "password": "admin123"})))
+        .request(ApiRequest::new("POST", "/auth/login").with_body(json!({"username": "admin", "password": admin_pw})))
         .await;
     assert_eq!(login.status, 200, "{}", login.body);
 

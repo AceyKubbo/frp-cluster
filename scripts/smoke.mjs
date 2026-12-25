@@ -1,10 +1,32 @@
 /**
  * 端到端冒烟测试（针对已启动的 FrpCluster 服务）
  * 用法：先启动服务（npm run dev:server 或 npm start），再执行 node scripts/smoke.mjs
+ * 若未设置 ADMIN_PASSWORD，会自动读取 DATA_DIR/initial-admin-password.txt 中首次生成的随机密码。
  */
+import fs from 'node:fs';
+import path from 'node:path';
+
+function readInitialPasswordFile() {
+  const dataDir = path.resolve(process.env.DATA_DIR || './data');
+  try {
+    const raw = fs.readFileSync(path.join(dataDir, 'initial-admin-password.txt'), 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const t = line.trim();
+      if (t.startsWith('password=')) return t.slice('password='.length).trim();
+    }
+  } catch {
+    // 文件不存在时返回空
+  }
+  return '';
+}
+
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:18765').replace(/\/$/, '');
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || readInitialPasswordFile();
+if (!ADMIN_PASSWORD) {
+  console.error('未找到管理员密码：请设置 ADMIN_PASSWORD 环境变量，或确认 DATA_DIR/initial-admin-password.txt 存在且未被删除（初始密码修改后需显式传入当前密码）。');
+  process.exit(2);
+}
 
 let cookie = '';
 const results = [];

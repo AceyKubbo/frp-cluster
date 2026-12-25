@@ -153,7 +153,7 @@ function main() {
   }> = [];
   const passwords = [
     'MyStrongPass123',
-    'admin' + '123',
+    'vector-pw-beta-456',
     '密码短语 with spaces & 符号 🚀',
     'correct-horse-battery-staple',
   ];

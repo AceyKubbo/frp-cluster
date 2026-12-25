@@ -381,7 +381,7 @@ export function BootstrapPage({ initialStatus, loadError, onRetryLoad, onReady }
             不使用旧库，创建全新数据库
           </button>
           <p className="text-xs text-muted mt-10 bootstrap-center-note">
-            全新库默认账号 <span className="mono">{defaultUsername}</span> / <span className="mono">{'admin' + '123'}</span>，默认开启演示沙箱，登录后可在设置页修改密码与清空演示数据。
+            全新库初始管理员 <span className="mono">{defaultUsername}</span>，首次创建时自动生成随机密码（登录页可一键填入，也可在数据目录 initial-admin-password.txt 查看），默认开启演示沙箱，登录后可在设置页修改密码与清空演示数据。
           </p>
         </div>
       </div>

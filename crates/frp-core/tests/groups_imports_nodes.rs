@@ -18,6 +18,7 @@ use std::time::Duration;
 
 async fn make_core(tmp: &tempfile::TempDir) -> Arc<RuntimeCore> {
     let cfg = CoreRuntimeConfig {
+        admin_password: String::new(),
         seed_demo: false,
         start_monitor: false,
         expose_internal_errors: true,
@@ -65,7 +66,10 @@ async fn login_as(core: &Arc<RuntimeCore>, username: &str, pw: &str) {
 }
 
 async fn login_admin(core: &Arc<RuntimeCore>) {
-    login_as(core, "admin", "admin123").await;
+    let cred = core
+        .initial_admin_credential()
+        .expect("initial admin credential should exist");
+    login_as(core, &cred.username, &cred.password).await;
 }
 
 fn must_obj(v: &Value) -> &Map<String, Value> {

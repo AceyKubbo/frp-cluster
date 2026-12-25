@@ -57,6 +57,7 @@ import {
   type NodeConnInput,
 } from './db.js';
 import {
+  clearInitialAdminCredential,
   configureSecurity,
   decryptSecret,
   encryptSecret,
@@ -85,7 +86,7 @@ import {
   resolveFrpcAdminEndpoint,
   resolveFrpsDialHost,
 } from '../shared/frpcAdmin.js';
-import { ensureAdminUser, resetDemoData, seedDemoData, seedDemoIfNeeded, clearDemoData } from './seed.js';
+import { ensureAdminUser, reconcileInitialAdminCredential, resetDemoData, seedDemoData, seedDemoIfNeeded, clearDemoData } from './seed.js';
 import {
   formatPanelConfig,
   normalizePanelConfigEnvelope,
@@ -1052,16 +1053,18 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
   });
   const dbPath = path.resolve(options.dbPath || cfg.dbPath || path.join(cfg.dataDir, 'frpmesh.db'));
   const dataDir = path.resolve(options.dataDir || path.dirname(dbPath));
+  const securityDataDir = path.dirname(dbPath);
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   fs.mkdirSync(dataDir, { recursive: true });
 
   // 使用内置 node:sqlite（同步导入见顶部 openDatabase）
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const db = openDb(dbPath, dataDir);
-  configureSecurity({ dataDir: path.dirname(dbPath), panelSecret: cfg.panelSecret || undefined });
-  setDbSecurityContext(db, { dataDir: path.dirname(dbPath), panelSecret: cfg.panelSecret || undefined });
+  configureSecurity({ dataDir: securityDataDir, panelSecret: cfg.panelSecret || undefined });
+  setDbSecurityContext(db, { dataDir: securityDataDir, panelSecret: cfg.panelSecret || undefined });
 
-  ensureAdminUser(db, { adminUser: cfg.adminUser, adminPassword: cfg.adminPassword });
+  ensureAdminUser(db, { adminUser: cfg.adminUser, adminPassword: cfg.adminPassword, dataDir: securityDataDir });
+  reconcileInitialAdminCredential(db, securityDataDir);
   const shouldSeedDemo = options.seedDemo !== undefined ? options.seedDemo : cfg.seedDemo;
   seedDemoIfNeeded(db, shouldSeedDemo);
   // 若外部已关闭演示开关但库内已有演示节点，尊重持久化 settings.demoEnabled
@@ -1144,6 +1147,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
         throw new HttpError(400, '当前密码不正确');
       }
       runSql(db, 'UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(newPassword), row.id);
+      clearInitialAdminCredential(securityDataDir, row.username);
       writeAudit(db, { userId: row.id, username: row.username, action: 'auth.change_password', resourceType: 'user', resourceId: row.id, targetName: row.username, detail: '修改本人登录密码', ip: clientIp(req) });
       res.json({ ok: true });
     }),
@@ -2348,12 +2352,15 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       }
       const displayName = body.displayName !== undefined ? String(body.displayName).trim() || row.display_name : row.display_name;
       let hash = row.password_hash;
+      let passwordChanged = false;
       if (body.password !== undefined && body.password !== '') {
         const pwd = String(body.password);
         if (pwd.length < 8) throw new HttpError(400, '密码长度至少 8 位');
         hash = hashPassword(pwd);
+        passwordChanged = true;
       }
       runSql(db, 'UPDATE users SET role = ?, display_name = ?, password_hash = ? WHERE id = ?', role, displayName, hash, row.id);
+      if (passwordChanged) clearInitialAdminCredential(securityDataDir, row.username);
       writeAudit(db, { userId: req.authUser?.id, username: req.authUser!.username, action: 'user.update', resourceType: 'user', resourceId: row.id, targetName: row.username, detail: `更新用户资料/角色（${role}）`, ip: clientIp(req) });
       res.json(rowToUserDto(getSql(db, 'SELECT * FROM users WHERE id = ?', row.id)));
     }),

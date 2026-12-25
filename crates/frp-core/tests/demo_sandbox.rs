@@ -593,13 +593,17 @@ secretKey = "sk-file"
 async fn clear_reset_and_settings_routes_integration() {
     let tmp = tempfile::tempdir().unwrap();
     let cfg = CoreRuntimeConfig {
+        admin_password: String::new(),
         seed_demo: true,
         start_monitor: false,
         expose_internal_errors: true,
         ..Default::default()
     };
-    let admin_pw = cfg.admin_password.clone();
     let core = RuntimeCore::open(tmp.path().join("frpmesh.db"), tmp.path(), cfg).await.unwrap();
+    let admin_pw = core
+        .initial_admin_credential()
+        .expect("initial admin credential should be generated")
+        .password;
     seed_demo_if_needed(core.clone(), true).await.unwrap();
 
     // Add a user-created non-demo cluster to verify clear preserves non-demo clusters

@@ -3,8 +3,11 @@ use frp_core::runtime::{CoreRuntimeConfig, RuntimeCore};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
+const TEST_ADMIN_PW: &str = "TestOnly-Admin-Pw-42";
+
 async fn make_core(tmp: &tempfile::TempDir) -> Arc<RuntimeCore> {
     let cfg = CoreRuntimeConfig {
+        admin_password: TEST_ADMIN_PW.to_string(),
         seed_demo: false,
         start_monitor: false,
         expose_internal_errors: true,
@@ -43,7 +46,7 @@ async fn login_logout_and_healthz_flow() {
     assert_eq!(call(&core, "GET", "/not-a-route", Value::Null).await.0, 401);
 
     assert_eq!(login_as(&core, "admin", "wrong-pass").await.0, 401);
-    let (st, body) = login_as(&core, "admin", "admin123").await;
+    let (st, body) = login_as(&core, "admin", TEST_ADMIN_PW).await;
     assert_eq!(st, 200, "{body}");
     assert!(body["token"].as_str().unwrap().len() >= 16);
     assert_eq!(body["user"]["username"], "admin");
@@ -55,7 +58,7 @@ async fn login_logout_and_healthz_flow() {
     assert_eq!(call(&core, "GET", "/auth/me", Value::Null).await.0, 401);
 
     // Unknown authenticated route -> 404 with Express format.
-    login_as(&core, "admin", "admin123").await;
+    login_as(&core, "admin", TEST_ADMIN_PW).await;
     let (st404, b404) = call(&core, "GET", "/api/v1/no-such", Value::Null).await;
     assert_eq!(st404, 404);
     assert_eq!(b404["error"], "接口不存在：GET /api/v1/no-such");
@@ -78,7 +81,7 @@ async fn rate_limit_blocks_after_ten_failures() {
 async fn rbac_users_settings_audit_and_immediate_role_effect() {
     let tmp = tempfile::tempdir().unwrap();
     let core = make_core(&tmp).await;
-    login_as(&core, "admin", "admin123").await;
+    login_as(&core, "admin", TEST_ADMIN_PW).await;
 
     // Create operator and viewer users.
     let (st, op) = call(
@@ -124,7 +127,7 @@ async fn rbac_users_settings_audit_and_immediate_role_effect() {
     assert_eq!(call(&core, "POST", "/auth/password", json!({"currentPassword": "wrong", "newPassword": "12345678"})).await.0, 400);
 
     // Settings validation messages & audit pagination under admin.
-    login_as(&core, "admin", "admin123").await;
+    login_as(&core, "admin", TEST_ADMIN_PW).await;
     assert_eq!(call(&core, "PUT", "/settings", json!({"pollIntervalSec": 4})).await.1["error"], "采集周期需在 5 ~ 300 秒之间");
     assert_eq!(call(&core, "PUT", "/settings", json!({"pollIntervalSec": 301})).await.1["error"], "采集周期需在 5 ~ 300 秒之间");
     let (s_ok, b_ok) = call(&core, "PUT", "/settings", json!({"pollIntervalSec": 30, "demoEnabled": false})).await;
@@ -168,7 +171,7 @@ async fn rbac_users_settings_audit_and_immediate_role_effect() {
         .unwrap();
     assert_eq!(call(&core, "GET", "/auth/me", Value::Null).await.0, 401);
 
-    login_as(&core, "admin", "admin123").await;
+    login_as(&core, "admin", TEST_ADMIN_PW).await;
     let (sa, ba) = call(&core, "GET", "/api/v1/audit?limit=2&offset=0", Value::Null).await;
     assert_eq!(sa, 200);
     assert_eq!(ba["items"].as_array().unwrap().len(), 2);

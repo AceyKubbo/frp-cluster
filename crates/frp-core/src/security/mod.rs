@@ -232,6 +232,109 @@ pub fn decrypt_secret(payload: &str, ctx: &SecurityContext) -> CoreResult<String
     String::from_utf8(plain).map_err(|_| CoreError::internal("明文编码无效"))
 }
 
+pub const INITIAL_ADMIN_FILE_NAME: &str = "initial-admin-password.txt";
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct InitialAdminCredential {
+    pub username: String,
+    pub password: String,
+}
+
+/// Generate a strong random password using the OS CSPRNG (unambiguous alphanumeric alphabet).
+pub fn generate_random_password(length: usize) -> String {
+    use rand::seq::SliceRandom;
+    use rand::Rng;
+
+    const UPPER: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const LOWER: &[u8] = b"abcdefghijkmnopqrstuvwxyz";
+    const DIGITS: &[u8] = b"23456789";
+    let mut all = Vec::with_capacity(UPPER.len() + LOWER.len() + DIGITS.len());
+    all.extend_from_slice(UPPER);
+    all.extend_from_slice(LOWER);
+    all.extend_from_slice(DIGITS);
+
+    let len = length.max(12);
+    let mut rng = rand::rngs::OsRng;
+    let mut out: Vec<u8> = Vec::with_capacity(len);
+    out.push(UPPER[rng.gen_range(0..UPPER.len())]);
+    out.push(LOWER[rng.gen_range(0..LOWER.len())]);
+    out.push(DIGITS[rng.gen_range(0..DIGITS.len())]);
+    while out.len() < len {
+        out.push(all[rng.gen_range(0..all.len())]);
+    }
+    out.shuffle(&mut rng);
+    String::from_utf8(out).expect("ASCII password alphabet")
+}
+
+pub fn initial_admin_credential_path(data_dir: &std::path::Path) -> std::path::PathBuf {
+    data_dir.join(INITIAL_ADMIN_FILE_NAME)
+}
+
+pub fn write_initial_admin_credential(
+    data_dir: &std::path::Path,
+    cred: &InitialAdminCredential,
+) -> CoreResult<std::path::PathBuf> {
+    if !data_dir.as_os_str().is_empty() {
+        fs::create_dir_all(data_dir)?;
+    }
+    let path = initial_admin_credential_path(data_dir);
+    let content = format!(
+        "# FrpCluster 初始管理员凭据（系统首次初始化自动生成，修改密码后自动删除）\nusername={}\npassword={}\n\n请妥善保管；登录后请立即在「系统设置」中修改密码，修改后本文件会自动删除。\n",
+        cred.username, cred.password
+    );
+
+    #[cfg(unix)]
+    {
+        use std::io::Write as _;
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        let mut opts = fs::OpenOptions::new();
+        opts.write(true).create(true).truncate(true).mode(0o600);
+        let mut file = opts.open(&path)?;
+        file.write_all(content.as_bytes())?;
+        let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
+    {
+        fs::write(&path, content.as_bytes())?;
+    }
+
+    Ok(path)
+}
+
+pub fn read_initial_admin_credential(data_dir: &std::path::Path) -> Option<InitialAdminCredential> {
+    let raw = fs::read_to_string(initial_admin_credential_path(data_dir)).ok()?;
+    let mut username: Option<String> = None;
+    let mut password: Option<String> = None;
+    for line in raw.lines() {
+        let line = line.trim();
+        if let Some(v) = line.strip_prefix("username=") {
+            username = Some(v.trim().to_string());
+        } else if let Some(v) = line.strip_prefix("password=") {
+            password = Some(v.trim().to_string());
+        }
+    }
+    match (username, password) {
+        (Some(u), Some(p)) if !u.is_empty() && !p.is_empty() => {
+            Some(InitialAdminCredential { username: u, password: p })
+        }
+        _ => None,
+    }
+}
+
+/// Remove the initial credential file only if it belongs to `username` (or is unreadable/corrupt).
+pub fn clear_initial_admin_credential_file(data_dir: &std::path::Path, username: &str) {
+    let path = initial_admin_credential_path(data_dir);
+    if !path.exists() {
+        return;
+    }
+    if let Some(cred) = read_initial_admin_credential(data_dir) {
+        if cred.username != username {
+            return;
+        }
+    }
+    let _ = fs::remove_file(path);
+}
+
 pub fn hash_password(password: &str) -> String {
     let mut salt = [0u8; 16];
     rand::rngs::OsRng.fill_bytes(&mut salt);

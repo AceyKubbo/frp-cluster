@@ -51,6 +51,7 @@ fn meta() -> Value {
 
 fn cfg() -> CoreRuntimeConfig {
     CoreRuntimeConfig {
+        admin_password: String::new(),
         seed_demo: false,
         start_monitor: false,
         expose_internal_errors: true,
@@ -244,7 +245,12 @@ async fn migration_adds_missing_visitors_column_and_fresh_init_only_once() {
     let init = fresh.initialize_fresh_database(None).await.unwrap();
     assert!(init.ok);
     assert!(init.node_count == 0, "migration/fresh tests use seed_demo=false");
-    assert_eq!(login(&fresh, "admin", "admin123").await, 200);
+    let cred = fresh
+        .bootstrap_status()
+        .await
+        .initial_admin_credential
+        .expect("fresh init generates initial admin credential");
+    assert_eq!(login(&fresh, &cred.username, &cred.password).await, 200);
     assert_eq!(fresh.initialize_fresh_database(None).await.unwrap_err().status, 409);
     assert_eq!(fresh.run_legacy_migration(src_data.to_str().unwrap(), None, None).await.unwrap_err().status, 409);
 }
@@ -423,8 +429,15 @@ async fn fresh_init_to_custom_target_directory_persists_pointer() {
     assert!(init.ok);
     assert!(custom_dir.join("frpmesh.db").is_file());
     assert!(custom_dir.join(".panel-key").is_file());
+    assert!(custom_dir.join(frp_core::security::INITIAL_ADMIN_FILE_NAME).is_file());
     assert!(!default_dir.join("frpmesh.db").exists());
-    assert_eq!(login(&app, "admin", "admin123").await, 200);
+    let cred = app
+        .bootstrap_status()
+        .await
+        .initial_admin_credential
+        .expect("fresh init generates initial admin credential");
+    assert_eq!(cred.username, "admin");
+    assert_eq!(login(&app, &cred.username, &cred.password).await, 200);
     drop(app);
 
     let reopened_dir = store.resolve_initial(None);
@@ -440,5 +453,11 @@ async fn fresh_init_to_custom_target_directory_persists_pointer() {
     .await
     .unwrap();
     assert!(app2.is_running().await);
-    assert_eq!(login(&app2, "admin", "admin123").await, 200);
+    let cred2 = app2
+        .bootstrap_status()
+        .await
+        .initial_admin_credential
+        .expect("initial credential still valid after restart");
+    assert_eq!(cred2.password, cred.password);
+    assert_eq!(login(&app2, &cred.username, &cred.password).await, 200);
 }

@@ -150,6 +150,7 @@ try {
   setDbSecurityContext(db, { dataDir: tmp, panelSecret: '' });
   try {
     setSetting(db, 'demo_cleared', false);
+    ensureAdminUser(db, { dataDir: tmp });
     seedDemoIfNeeded(db, true);
 
     const clusters = allSql<any>(

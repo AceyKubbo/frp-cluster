@@ -193,6 +193,7 @@ pub async fn change_password(
         })
         .await?;
 
+    core.clear_initial_admin_credential(&ctx.username());
     Ok(ApiResponse::ok(json!({ "ok": true })))
 }
 

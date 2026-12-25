@@ -117,6 +117,74 @@ export function decryptSecret(payload: string, ctx?: SecurityContext): string {
   return plain.toString('utf8');
 }
 
+export const INITIAL_ADMIN_FILE_NAME = 'initial-admin-password.txt';
+
+/** Generate a strong random password using Node's CSPRNG (unambiguous alphanumeric alphabet). */
+export function generateRandomPassword(length = 20): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const all = upper + lower + digits;
+  const pick = (pool: string) => pool[crypto.randomInt(0, pool.length)];
+  const len = Math.max(12, length);
+  const chars = [pick(upper), pick(lower), pick(digits)];
+  while (chars.length < len) chars.push(pick(all));
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(0, i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+export function initialAdminCredentialPath(dataDir: string): string {
+  return path.join(dataDir, INITIAL_ADMIN_FILE_NAME);
+}
+
+export function writeInitialAdminCredential(dataDir: string, username: string, password: string): string {
+  fs.mkdirSync(dataDir, { recursive: true });
+  const file = initialAdminCredentialPath(dataDir);
+  const content =
+    '# FrpCluster 初始管理员凭据（系统首次初始化自动生成，修改密码后自动删除）\n' +
+    'username=' + username + '\npassword=' + password + '\n\n' +
+    '请妥善保管；登录后请立即在「系统设置」中修改密码，修改后本文件会自动删除。\n';
+  fs.writeFileSync(file, content, { encoding: 'utf8', mode: 0o600 });
+  try {
+    fs.chmodSync(file, 0o600);
+  } catch {
+    // Windows 等不支持 POSIX 权限的平台忽略
+  }
+  return file;
+}
+
+export function readInitialAdminCredential(dataDir: string): { username: string; password: string } | null {
+  try {
+    const raw = fs.readFileSync(initialAdminCredentialPath(dataDir), 'utf8');
+    let username = '';
+    let pwd = '';
+    for (const line of raw.split(/\r?\n/)) {
+      const t = line.trim();
+      if (t.startsWith('username=')) username = t.slice('username='.length).trim();
+      else if (t.startsWith('password=')) pwd = t.slice('password='.length).trim();
+    }
+    return username && pwd ? { username, password: pwd } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remove the initial credential file only if it belongs to `username` (or is corrupt/unreadable). */
+export function clearInitialAdminCredential(dataDir: string, username: string): void {
+  const file = initialAdminCredentialPath(dataDir);
+  if (!fs.existsSync(file)) return;
+  const cred = readInitialAdminCredential(dataDir);
+  if (cred && cred.username !== username) return;
+  try {
+    fs.unlinkSync(file);
+  } catch {
+    // 文件可能已被删除或占用
+  }
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16);
   const hash = crypto.scryptSync(password, salt, 64);

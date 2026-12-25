@@ -134,6 +134,7 @@ pub async fn update_user(core: Arc<RuntimeCore>, ctx: RequestContext, req: ApiRe
 
     let existing_hash = existing.get("password_hash").map(str_or_empty).unwrap_or_default();
     let mut new_hash = existing_hash;
+    let mut password_changed = false;
     if let Some(pv) = body.get("password") {
         if *pv != Value::String(String::new()) {
             let pwd = js_string(pv);
@@ -143,11 +144,13 @@ pub async fn update_user(core: Arc<RuntimeCore>, ctx: RequestContext, req: ApiRe
             new_hash = tokio::task::spawn_blocking(move || hash_password(&pwd))
                 .await
                 .map_err(|e| CoreError::internal(e.to_string()))?;
+            password_changed = true;
         }
     }
 
     let row_id = existing.get("id").map(str_or_empty).unwrap_or_default();
     let row_username = existing.get("username").map(str_or_empty).unwrap_or_default();
+    let target_username = row_username.clone();
     let row = core
         .db
         .run(move |conn| {
@@ -172,6 +175,9 @@ pub async fn update_user(core: Arc<RuntimeCore>, ctx: RequestContext, req: ApiRe
             Ok(get_one(conn, "SELECT * FROM users WHERE id = ?1", &[json!(row_id)])?.unwrap())
         })
         .await?;
+    if password_changed {
+        core.clear_initial_admin_credential(&target_username);
+    }
     Ok(ApiResponse::ok(serde_json::to_value(row_to_user_dto(&row))?))
 }
 

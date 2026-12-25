@@ -34,7 +34,7 @@ async function clickTextButton(browser, text, timeout = 15000) {
 async function loginDefault(browser) {
   const userInput = await browser.$('#login-username');
   await userInput.waitForDisplayed({ timeout: 20000 });
-  await clickTextButton(browser, '填入默认账号');
+  await clickTextButton(browser, '填入初始账号');
   await (await browser.$('button[type="submit"]')).click();
   const nav = await browser.$('a[href="#/overview"]');
   await nav.waitForExist({ timeout: 30000 });

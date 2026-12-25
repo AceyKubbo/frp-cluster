@@ -49,7 +49,8 @@ export function loadConfig(overrides: LoadConfigOverrides = {}): AppConfig {
     host: overrides.host ?? process.env.HOST ?? '0.0.0.0',
     panelSecret: overrides.panelSecret ?? process.env.PANEL_SECRET ?? '',
     adminUser: overrides.adminUser ?? process.env.ADMIN_USER ?? 'admin',
-    adminPassword: overrides.adminPassword ?? process.env.ADMIN_PASSWORD ?? ('admin' + '123'),
+    // 空字符串表示首次初始化时动态生成随机密码（见 server/seed.ts ensureAdminUser）
+    adminPassword: overrides.adminPassword ?? process.env.ADMIN_PASSWORD ?? '',
     dataDir,
     dbPath,
     pollIntervalSec: overrides.pollIntervalSec ?? numEnv(process.env.POLL_INTERVAL_SEC, 15),

@@ -22,6 +22,7 @@ import { Tabs, Toggle, Field, Badge, CopyButton, ConfirmDialog, Spinner, EmptySt
 import { PanelConfigCard } from '../components/settings/PanelConfigCard';
 import { useAuth, useToast, useUI, changePassword } from '../context/AppContext';
 import { errMsg, formatTime, roleLabel } from '../utils/format';
+import { syncRememberedPassword } from '../utils/rememberedLogin';
 
 const FRPS_TOML = `bindPort = 7000
 webServer.addr = "0.0.0.0"
@@ -232,6 +233,7 @@ export function SettingsPage() {
     setPwdSaving(true);
     try {
       await changePassword(curPwd, newPwd);
+      if (user?.username) syncRememberedPassword(user.username, newPwd);
       toast.success('登录密码已修改', '下次登录请使用新密码');
       setCurPwd('');
       setNewPwd('');

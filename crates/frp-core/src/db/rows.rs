@@ -673,23 +673,37 @@ pub fn write_audit(conn: &Connection, entry: &Value) -> CoreResult<String> {
     Ok(id)
 }
 
-pub fn ensure_admin_user(conn: &Connection, admin_user: &str, admin_password: &str) -> CoreResult<()> {
+/// Ensure an admin account exists on an empty `users` table.
+/// Returns `Some(generated_password)` when a new admin was created with a randomly generated password,
+/// `None` when an account already existed or an explicit password was supplied.
+pub fn ensure_admin_user(
+    conn: &Connection,
+    admin_user: &str,
+    admin_password: &str,
+) -> CoreResult<Option<String>> {
     let count: i64 = conn.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))?;
-    if count == 0 {
-        run_sql(
-            conn,
-            "INSERT INTO users (id, username, password_hash, display_name, role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            &[
-                json!(uuid()),
-                json!(admin_user),
-                json!(hash_password(admin_password)),
-                json!("系统管理员"),
-                json!("admin"),
-                json!(now_iso()),
-            ],
-        )?;
+    if count > 0 {
+        return Ok(None);
     }
-    Ok(())
+    let generated = admin_password.is_empty();
+    let plain_pw = if generated {
+        crate::security::generate_random_password(20)
+    } else {
+        admin_password.to_string()
+    };
+    run_sql(
+        conn,
+        "INSERT INTO users (id, username, password_hash, display_name, role, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        &[
+            json!(uuid()),
+            json!(admin_user),
+            json!(hash_password(&plain_pw)),
+            json!("系统管理员"),
+            json!("admin"),
+            json!(now_iso()),
+        ],
+    )?;
+    Ok(if generated { Some(plain_pw) } else { None })
 }
 
 /// Encrypt non-empty secret into ciphertext string, empty string -> "".

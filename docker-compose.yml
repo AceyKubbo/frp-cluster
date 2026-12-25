@@ -8,9 +8,11 @@ services:
     environment:
       NODE_ENV: production
       PORT: 18765
-      PANEL_SECRET: ${PANEL_SECRET:-please-change-this-secret-in-production}
+      # 留空时自动生成随机密钥并持久化在数据卷 /app/data/.panel-key（权限 0600）
+      PANEL_SECRET: ${PANEL_SECRET:-}
       ADMIN_USER: ${ADMIN_USER:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      # 留空时首次初始化自动生成随机密码，写入数据卷 /app/data/initial-admin-password.txt
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SEED_DEMO: ${SEED_DEMO:-true}
       POLL_INTERVAL_SEC: ${POLL_INTERVAL_SEC:-15}
     volumes:

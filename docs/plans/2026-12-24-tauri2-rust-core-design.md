@@ -146,7 +146,7 @@ interface CoreResponse {
 
 ### 3.5 全新初始化默认值
 
-- `admin` / `admin123`（开发环境可用 `ADMIN_USER` / `ADMIN_PASSWORD` 环境变量覆盖首次初始化值；仅 `users` 表为空时生效）。
+- 初始管理员用户名默认 `admin`；初始密码不内置静态默认值：未设置 `ADMIN_PASSWORD` 时首次初始化自动生成随机强密码，写入数据目录 `initial-admin-password.txt`（Unix 权限 `0600`），桌面端通过本地 IPC `bootstrap_status.initialAdminCredential` 提供给登录页展示，修改该账号密码后自动删除。可用 `ADMIN_USER` / `ADMIN_PASSWORD` 环境变量覆盖首次初始化值；仅 `users` 表为空时生效。
 - `settings.demoEnabled` 默认 true、演示种子默认写入（与现状 `SEED_DEMO=true` 一致）；用户可在设置页关闭、重置或清空演示数据。
 
 ## 4. 业务逻辑全量移植规范
