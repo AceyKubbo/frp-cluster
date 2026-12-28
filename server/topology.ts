@@ -283,6 +283,9 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
   };
 
   // 1) 先基于各 frps 的 clients 列表创建未纳管发现的客户端，并连接已匹配的纳管 frpc
+  const managedProxiesById: Record<string, ProxyDto[]> = {};
+  for (const m of frpcNodes) managedProxiesById[m.id] = bundles.get(m.id)?.proxies || [];
+
   for (const f of frpsNodes) {
     const fb = bundles.get(f.id)!;
     const laneId = `lane-${f.clusterId}`;
@@ -302,6 +305,9 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
         frpsId: f.id,
         clusterId: f.clusterId,
         candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+        matchedProxies: rel,
+        managedProxies: managedProxiesById,
+        frpsHosts: [f.serverAddr, f.endpoint, admin.frpsHost, fb.serverInfo?.serverAddr].filter(Boolean) as string[],
       });
 
       if (matchedManaged) {

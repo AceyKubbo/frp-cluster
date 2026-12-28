@@ -772,6 +772,15 @@ pub fn build_topology_graph(conn: &Connection) -> CoreResult<Value> {
 
     let mut graph_id_by_frpc_id: HashMap<String, String> = HashMap::new();
 
+    // 已纳管 frpc 自身缓存的隧道列表（key 为节点 id），供无固定 clientID 时交叉匹配同一物理客户端
+    let mut managed_proxies_map = Map::new();
+    for m in &frpc_nodes {
+        if let Some(b) = bundles.get(&m.id) {
+            managed_proxies_map.insert(m.id.clone(), Value::Array(b.proxies.clone()));
+        }
+    }
+    let managed_proxies_val = Value::Object(managed_proxies_map);
+
     // 1) 基于各 frps 的 clients / proxies 创建发现客户端并连接已纳管 frpc
     for f in &frps_nodes {
         let fb = bundles.get(&f.id);
@@ -792,6 +801,13 @@ pub fn build_topology_graph(conn: &Connection) -> CoreResult<Value> {
                         .collect()
                 })
                 .unwrap_or_default();
+            let frps_hosts = json!([
+                f.server_addr,
+                endpoint_host(&f.endpoint),
+                admin.get("frpsHost").cloned().unwrap_or(Value::Null),
+                fb_server_info.get("serverAddr").cloned().unwrap_or(Value::Null),
+                fb_server_info.get("server_addr").cloned().unwrap_or(Value::Null),
+            ]);
             let matched_managed_val = find_managed_frpc_for_client(
                 &frpc_nodes_val,
                 c,
@@ -799,6 +815,9 @@ pub fn build_topology_graph(conn: &Connection) -> CoreResult<Value> {
                     "frpsId": f.id,
                     "clusterId": f.cluster_id,
                     "candidateEndpoints": candidate_endpoints,
+                    "matchedProxies": rel,
+                    "managedProxies": managed_proxies_val,
+                    "frpsHosts": frps_hosts,
                 }),
             );
 

@@ -479,20 +479,69 @@ interface ManagedNodeLike {
   clientId?: string;
   clusterId: string;
   upstreamNodeId?: string | null;
+  serverAddr?: string;
 }
 
 function normEndpoint(ep: string): string {
   return String(ep || '').trim().replace(/\/+$/, '').toLowerCase();
 }
 
+/** 规范化主机地址（去 scheme/端口/IPv6 括号并转小写），空地址或通配地址返回空串 */
+function hostKey(raw: unknown): string {
+  const h = cleanHostInput(String(raw || '')).toLowerCase();
+  if (!h || isWildcardHost(h)) return '';
+  return h;
+}
+
+/** 读取 endpoint 中显式写出的端口（不用 URL.port，避免默认端口被吞掉） */
+function endpointExplicitPort(endpoint: unknown): number {
+  const raw = String(endpoint || '').trim();
+  if (!raw) return 0;
+  const s = raw.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split('/')[0] || '';
+  if (!s) return 0;
+  if (s.startsWith('[')) {
+    const close = s.indexOf(']');
+    if (close < 0) return 0;
+    const rest = s.slice(close + 1);
+    return rest.startsWith(':') ? toPort(rest.slice(1)) : 0;
+  }
+  const firstColon = s.indexOf(':');
+  const lastColon = s.lastIndexOf(':');
+  if (firstColon < 0 || firstColon !== lastColon) return 0;
+  return toPort(s.slice(lastColon + 1));
+}
+
+function proxyDomains(p: ProxyDto): string[] {
+  const out: string[] = [];
+  const doms: unknown[] = Array.isArray(p.customDomains) ? p.customDomains : [];
+  for (const d of doms) {
+    const c = cleanDomain(d);
+    if (c && !out.includes(c)) out.push(c);
+  }
+  return out;
+}
+
 /**
  * 判断某个 frps 上报的客户端是否已被纳管：
- * 1) clientId 精确匹配；2) 已纳管节点 endpoint 命中该客户端的任一管理隧道候选地址；3) 同集群/上游下名称匹配。
+ * 1) clientId 精确匹配；2) 已纳管节点 endpoint 命中该客户端的任一管理隧道候选地址；3) 同集群/上游下名称匹配；
+ * 4) 隧道交叉匹配（frpc 未配置固定 clientID 时 frps 上报的是每次启动变化的 runID）：
+ *    4a) 已纳管节点 endpoint 指向该 frps 上属于该客户端的隧道端口；
+ *    4b) 该客户端在 frps 上的隧道与已纳管 frpc 自身上报隧道共享 remotePort / customDomains。
  */
 export function findManagedFrpcForClient<T extends ManagedNodeLike>(
   frpcNodes: T[],
   client: Partial<Pick<ClientInfoDto, 'clientID' | 'key' | 'hostname'>>,
-  opts: { frpsId: string; clusterId: string; candidateEndpoints?: string[] },
+  opts: {
+    frpsId: string;
+    clusterId: string;
+    candidateEndpoints?: string[];
+    /** 该客户端在当前 frps 上的隧道（matchClientProxies 结果），用于无固定 clientID 时的交叉匹配 */
+    matchedProxies?: ProxyDto[];
+    /** 已纳管 frpc 节点缓存的 frpc admin 隧道列表（key 为节点 id） */
+    managedProxies?: Record<string, ProxyDto[]>;
+    /** 当前 frps 的已知地址（serverAddr、endpoint 主机、管理面板拨号地址等） */
+    frpsHosts?: string[];
+  },
 ): T | null {
   const list = (frpcNodes || []).filter((n) => !n.kind || n.kind === 'frpc');
   const cid = client.clientID || '';
@@ -522,8 +571,107 @@ export function findManagedFrpcForClient<T extends ManagedNodeLike>(
   const inScope = list.filter(
     (m) => m.upstreamNodeId === opts.frpsId || m.clusterId === opts.clusterId,
   );
-  return (
-    inScope.find((m) => (cid && m.name === cid) || (client.hostname && m.name === client.hostname)) ||
-    null
+  const byName = inScope.find(
+    (m) => (cid && m.name === cid) || (client.hostname && m.name === client.hostname),
   );
+  if (byName) return byName;
+
+  const matched = Array.isArray(opts.matchedProxies) ? opts.matchedProxies : [];
+  if (matched.length === 0) return null;
+
+  const frpsHostsSet = new Set<string>();
+  for (const h of opts.frpsHosts || []) {
+    const hk = hostKey(h);
+    if (hk) frpsHostsSet.add(hk);
+  }
+
+  const relPorts: Array<{ type: string; port: number }> = [];
+  const relPortValues: number[] = [];
+  const relDomains: string[] = [];
+  for (const p of matched) {
+    const rp = extractRemotePort(p);
+    if (rp > 0) {
+      relPorts.push({ type: String(p.type || '').toLowerCase(), port: rp });
+      if (!relPortValues.includes(rp)) relPortValues.push(rp);
+    }
+    for (const d of proxyDomains(p)) {
+      if (!relDomains.includes(d)) relDomains.push(d);
+    }
+  }
+  if (relPortValues.length === 0 && relDomains.length === 0) return null;
+  const relPortSet = new Set(relPortValues);
+
+  const serverAddrKey = (m: T) => hostKey(m.serverAddr || '');
+  const upstreamMatches = (m: T) =>
+    Boolean(m.upstreamNodeId) && m.upstreamNodeId === opts.frpsId;
+  const inScope4 = (m: T) =>
+    upstreamMatches(m) ||
+    m.clusterId === opts.clusterId ||
+    (serverAddrKey(m) !== '' && frpsHostsSet.has(serverAddrKey(m)));
+  const boundToFrps = (m: T) =>
+    upstreamMatches(m) || (serverAddrKey(m) !== '' && frpsHostsSet.has(serverAddrKey(m)));
+
+  // 4a) 管理端地址直接指向该 frps 上属于该客户端的隧道端口
+  const byTunnelEndpoint = list.filter((m) => {
+    if (!inScope4(m)) return false;
+    const epPort = endpointExplicitPort(m.endpoint);
+    const epHost = hostKey(m.endpoint);
+    return epPort > 0 && epHost !== '' && frpsHostsSet.has(epHost) && relPortSet.has(epPort);
+  });
+  if (byTunnelEndpoint.length > 0) {
+    return (
+      byTunnelEndpoint.find((m) => m.upstreamNodeId && m.upstreamNodeId === opts.frpsId) ||
+      byTunnelEndpoint.find((m) => m.clusterId === opts.clusterId) ||
+      byTunnelEndpoint[0]
+    );
+  }
+
+  // 4b) 共享隧道端口/域名：避免误合并，多候选同分时返回 null 而不是猜测
+  const managedProxiesMap = opts.managedProxies && typeof opts.managedProxies === 'object'
+    ? opts.managedProxies
+    : null;
+  if (!managedProxiesMap) return null;
+
+  const scored: Array<{ m: T; score: number; bound: boolean }> = [];
+  for (const m of list) {
+    if (!inScope4(m)) continue;
+    const mProxies = managedProxiesMap[m.id];
+    if (!Array.isArray(mProxies) || mProxies.length === 0) continue;
+
+    const mDomains: string[] = [];
+    for (const mp of mProxies) {
+      for (const d of proxyDomains(mp)) {
+        if (!mDomains.includes(d)) mDomains.push(d);
+      }
+    }
+
+    let matchedPorts = 0;
+    for (const rp of relPortValues) {
+      const relTypes = relPorts.filter((x) => x.port === rp).map((x) => x.type);
+      const hit = mProxies.some((mp) => {
+        if (extractRemotePort(mp) !== rp) return false;
+        const mt = String(mp.type || '').toLowerCase();
+        return relTypes.some((rt) => rt === mt || !rt || !mt);
+      });
+      if (hit) matchedPorts += 1;
+    }
+    const matchedDomains = relDomains.filter((d) => mDomains.includes(d)).length;
+    const score = matchedPorts + matchedDomains;
+    const bound = boundToFrps(m);
+    if (score >= 2 || (score >= 1 && bound)) {
+      scored.push({ m, score, bound });
+    }
+  }
+
+  if (scored.length === 0) return null;
+  const maxScore = Math.max(...scored.map((s) => s.score));
+  let top = scored.filter((s) => s.score === maxScore);
+  const narrow = (pred: (s: { m: T; score: number; bound: boolean }) => boolean) => {
+    const next = top.filter(pred);
+    if (next.length > 0) top = next;
+  };
+  narrow((s) => upstreamMatches(s.m));
+  narrow((s) => s.bound);
+  narrow((s) => s.m.clusterId === opts.clusterId);
+  return top.length === 1 ? top[0].m : null;
 }

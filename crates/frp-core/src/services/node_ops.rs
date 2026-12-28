@@ -155,6 +155,18 @@ fn candidate_endpoints(admin: &Value) -> Value {
     Value::Array(arr)
 }
 
+fn frpc_managed_proxies_json(conn: &Connection, frpc_nodes: &[NodeDto]) -> CoreResult<Value> {
+    let mut map = Map::new();
+    for n in frpc_nodes {
+        let st = get_node_state_row(conn, &n.id)?;
+        let px = json_parse(st.as_ref().and_then(|s| s.get("proxies_json")), json!([]));
+        if px.is_array() {
+            map.insert(n.id.clone(), px);
+        }
+    }
+    Ok(Value::Object(map))
+}
+
 // ---------------------------------------------------------------------------
 // POST /nodes/discover
 // ---------------------------------------------------------------------------
@@ -213,7 +225,7 @@ async fn discover_clients(
 
     let _ = refresh_node_value(&core, &frps_node_id, false).await;
 
-    let (state, frpc_nodes_val) = {
+    let (state, frpc_nodes_val, managed_proxies_val) = {
         let nid = frps_node_id.clone();
         core.db
             .run(move |conn| {
@@ -222,7 +234,8 @@ async fn discover_clients(
                     .into_iter()
                     .filter(|n| n.kind == "frpc")
                     .collect();
-                Ok((s, serde_json::to_value(frpc_nodes)?))
+                let managed_proxies_val = frpc_managed_proxies_json(conn, &frpc_nodes)?;
+                Ok((s, serde_json::to_value(frpc_nodes)?, managed_proxies_val))
             })
             .await?
     };
@@ -247,7 +260,7 @@ async fn discover_clients(
 
             let mut admin_opts = Map::new();
             admin_opts.insert("client".to_string(), c.clone());
-            admin_opts.insert("matchedProxies".to_string(), matched_val);
+            admin_opts.insert("matchedProxies".to_string(), matched_val.clone());
             admin_opts.insert("frpsEndpoint".to_string(), json!(frps_dto.endpoint));
             admin_opts.insert("frpsServerAddr".to_string(), json!(frps_dto.server_addr));
             admin_opts.insert("frpsHostOverride".to_string(), json!(frps_host_override));
@@ -265,6 +278,15 @@ async fn discover_clients(
                     "frpsId": frps_node_id,
                     "clusterId": frps_dto.cluster_id,
                     "candidateEndpoints": candidate_endpoints(&admin),
+                    "matchedProxies": matched_val,
+                    "managedProxies": managed_proxies_val,
+                    "frpsHosts": [
+                        frps_dto.server_addr,
+                        frps_dto.endpoint,
+                        admin.get("frpsHost").cloned().unwrap_or(Value::Null),
+                        server_info.get("serverAddr").cloned().unwrap_or(Value::Null),
+                        server_info.get("server_addr").cloned().unwrap_or(Value::Null),
+                    ],
                 }),
             );
 
@@ -341,23 +363,24 @@ async fn get_node_detail(
 
     let _ = refresh_node_value(&core, &id, false).await;
 
-    let (node, state, frpc_nodes_val) = {
+    let (node, state, frpc_nodes_val, managed_proxies_val) = {
         let nid = id.clone();
         core.db
             .run(move |conn| {
                 let node = get_node_dto(conn, &nid)?
                     .ok_or_else(|| CoreError::not_found("节点不存在或已被删除"))?;
                 let s = get_node_state_row(conn, &nid)?;
-                let frpc_nodes_val = if node.kind == "frps" {
+                let (frpc_nodes_val, managed_proxies_val) = if node.kind == "frps" {
                     let frpc_nodes: Vec<NodeDto> = list_node_dtos(conn)?
                         .into_iter()
                         .filter(|n| n.kind == "frpc")
                         .collect();
-                    serde_json::to_value(frpc_nodes)?
+                    let mp = frpc_managed_proxies_json(conn, &frpc_nodes)?;
+                    (serde_json::to_value(frpc_nodes)?, mp)
                 } else {
-                    Value::Array(Vec::new())
+                    (Value::Array(Vec::new()), Value::Object(Map::new()))
                 };
-                Ok((node, s, frpc_nodes_val))
+                Ok((node, s, frpc_nodes_val, managed_proxies_val))
             })
             .await?
     };
@@ -411,6 +434,15 @@ async fn get_node_detail(
                         "frpsId": node.id,
                         "clusterId": node.cluster_id,
                         "candidateEndpoints": candidate_endpoints(&admin),
+                        "matchedProxies": matched_val,
+                        "managedProxies": managed_proxies_val,
+                        "frpsHosts": [
+                            node.server_addr,
+                            node.endpoint,
+                            admin.get("frpsHost").cloned().unwrap_or(Value::Null),
+                            server_info.get("serverAddr").cloned().unwrap_or(Value::Null),
+                            server_info.get("server_addr").cloned().unwrap_or(Value::Null),
+                        ],
                     }),
                 );
                 let mut m = c.as_object().cloned().unwrap_or_default();

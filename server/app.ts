@@ -1468,6 +1468,11 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
           frpsId: frpsNodeId,
           clusterId: frpsDto.clusterId,
           candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+          matchedProxies,
+          managedProxies: Object.fromEntries(
+            frpcNodes.map((n) => [n.id, jsonParse<ProxyDto[]>(getNodeStateRow(db, n.id)?.proxies_json, [])]),
+          ),
+          frpsHosts: [frpsDto.serverAddr, frpsDto.endpoint, admin.frpsHost, serverInfo?.serverAddr].filter(Boolean) as string[],
         });
         const remotePorts = Array.from(new Set(matchedProxies.map((p) => toNumber(p.remotePort, 0)).filter((p) => p > 0))).slice(0, 20);
 
@@ -1737,6 +1742,11 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
             frpsId: node.id,
             clusterId: node.clusterId,
             candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+            matchedProxies,
+            managedProxies: Object.fromEntries(
+              frpcNodes.map((n) => [n.id, jsonParse<ProxyDto[]>(getNodeStateRow(db, n.id)?.proxies_json, [])]),
+            ),
+            frpsHosts: [node.serverAddr, node.endpoint, admin.frpsHost, serverInfo?.serverAddr].filter(Boolean) as string[],
           });
           return {
             ...c,

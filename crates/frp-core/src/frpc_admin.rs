@@ -23,7 +23,8 @@
 //!       `serverInfo?`, `webServerPort?`, `addressTemplate?`
 //! - `find_managed_frpc_for_client(frpc_nodes: &Value, client: &Value, opts: &Value) -> Option<Value>`
 //!     - `frpc_nodes`: JSON array of managed node DTOs; `client` keys: `clientID?`, `key?`, `hostname?`;
-//!       `opts` keys: `frpsId`, `clusterId`, `candidateEndpoints?`. `None` serializes to JSON `null`.
+//!       `opts` keys: `frpsId`, `clusterId`, `candidateEndpoints?`, `matchedProxies?`,
+//!       `managedProxies?` (`{ [nodeId]: proxies }`), `frpsHosts?`. `None` serializes to JSON `null`.
 
 use percent_encoding::{utf8_percent_encode, AsciiSet, CONTROLS};
 use regex::{Captures, Regex};
@@ -1135,6 +1136,59 @@ fn norm_endpoint(ep: Option<&Value>) -> String {
         .to_lowercase()
 }
 
+fn host_key(raw: Option<&Value>) -> String {
+    let h = clean_host_input(&str_or_empty(raw)).to_lowercase();
+    if h.is_empty() || is_wildcard_host(&h) {
+        String::new()
+    } else {
+        h
+    }
+}
+
+fn endpoint_explicit_port(endpoint: Option<&Value>) -> i64 {
+    let raw_s = str_or_empty(endpoint);
+    let raw = trim_js(&raw_s);
+    if raw.is_empty() {
+        return 0;
+    }
+    let stripped = SCHEME_PREFIX_RE.replace(raw, "");
+    let s = stripped.split('/').next().unwrap_or("");
+    if s.is_empty() {
+        return 0;
+    }
+    if s.starts_with('[') {
+        let Some(close) = s.find(']') else {
+            return 0;
+        };
+        let rest = &s[close + 1..];
+        return if let Some(after) = rest.strip_prefix(':') {
+            to_port(Some(&Value::String(after.to_string())))
+        } else {
+            0
+        };
+    }
+    let (Some(first_colon), Some(last_colon)) = (s.find(':'), s.rfind(':')) else {
+        return 0;
+    };
+    if first_colon != last_colon {
+        return 0;
+    }
+    to_port(Some(&Value::String(s[last_colon + 1..].to_string())))
+}
+
+fn proxy_domains(p: &Value) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    if let Some(arr) = p.get("customDomains").and_then(|v| v.as_array()) {
+        for d in arr {
+            let c = clean_domain(Some(d));
+            if !c.is_empty() && !out.contains(&c) {
+                out.push(c);
+            }
+        }
+    }
+    out
+}
+
 /// TS `findManagedFrpcForClient(frpcNodes, client, opts): T | null`
 /// Returns the matching original node value (`None` corresponds to JSON `null`).
 pub fn find_managed_frpc_for_client(
@@ -1243,5 +1297,188 @@ pub fn find_managed_frpc_for_client(
         }
     }
 
-    None
+    // 4) 隧道交叉匹配（frpc 未配置固定 clientID 时 frps 上报的 clientID 为 runID）
+    let empty_arr = Vec::new();
+    let matched: &[Value] = opts
+        .get("matchedProxies")
+        .and_then(|v| v.as_array())
+        .map(|a| a.as_slice())
+        .unwrap_or(&empty_arr);
+    if matched.is_empty() {
+        return None;
+    }
+
+    let mut frps_hosts_set: HashSet<String> = HashSet::new();
+    if let Some(hosts) = opts.get("frpsHosts").and_then(|v| v.as_array()) {
+        for h in hosts {
+            let hk = host_key(Some(h));
+            if !hk.is_empty() {
+                frps_hosts_set.insert(hk);
+            }
+        }
+    }
+
+    let mut rel_ports: Vec<(String, i64)> = Vec::new();
+    let mut rel_port_values: Vec<i64> = Vec::new();
+    let mut rel_domains: Vec<String> = Vec::new();
+    for p in matched {
+        let rp = extract_remote_port(p);
+        if rp > 0 {
+            rel_ports.push((str_or_empty(p.get("type")).to_lowercase(), rp));
+            if !rel_port_values.contains(&rp) {
+                rel_port_values.push(rp);
+            }
+        }
+        for d in proxy_domains(p) {
+            if !rel_domains.contains(&d) {
+                rel_domains.push(d);
+            }
+        }
+    }
+    if rel_port_values.is_empty() && rel_domains.is_empty() {
+        return None;
+    }
+
+    let server_addr_key = |m: &Value| host_key(m.get("serverAddr"));
+    let upstream_matches = |m: &Value| {
+        m.get("upstreamNodeId").is_some_and(js_truthy)
+            && js_strict_eq(m.get("upstreamNodeId"), frps_id)
+    };
+    let in_scope4 = |m: &Value| {
+        if upstream_matches(m) || js_strict_eq(m.get("clusterId"), cluster_id) {
+            return true;
+        }
+        let sak = server_addr_key(m);
+        !sak.is_empty() && frps_hosts_set.contains(&sak)
+    };
+    let bound_to_frps = |m: &Value| {
+        if upstream_matches(m) {
+            return true;
+        }
+        let sak = server_addr_key(m);
+        !sak.is_empty() && frps_hosts_set.contains(&sak)
+    };
+
+    // 4a) 管理端地址直接指向该 frps 上属于该客户端的隧道端口
+    let by_tunnel_endpoint: Vec<&Value> = list
+        .iter()
+        .filter(|m| {
+            if !in_scope4(m) {
+                return false;
+            }
+            let ep_port = endpoint_explicit_port(m.get("endpoint"));
+            let ep_host = host_key(m.get("endpoint"));
+            ep_port > 0
+                && !ep_host.is_empty()
+                && frps_hosts_set.contains(&ep_host)
+                && rel_port_values.contains(&ep_port)
+        })
+        .copied()
+        .collect();
+    if !by_tunnel_endpoint.is_empty() {
+        if let Some(m) = by_tunnel_endpoint.iter().find(|m| upstream_matches(m)) {
+            return Some((**m).clone());
+        }
+        if let Some(m) = by_tunnel_endpoint
+            .iter()
+            .find(|m| js_strict_eq(m.get("clusterId"), cluster_id))
+        {
+            return Some((**m).clone());
+        }
+        return Some(by_tunnel_endpoint[0].clone());
+    }
+
+    // 4b) 共享隧道端口/域名：避免误合并，多候选同分时返回 None 而不是猜测
+    let managed_proxies_map = opts.get("managedProxies").and_then(|v| v.as_object());
+    let Some(managed_proxies_map) = managed_proxies_map else {
+        return None;
+    };
+
+    let mut scored: Vec<(&Value, i64, bool)> = Vec::new();
+    for m in &list {
+        if !in_scope4(m) {
+            continue;
+        }
+        let Some(m_id) = m.get("id").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let Some(m_proxies) = managed_proxies_map
+            .get(m_id)
+            .and_then(|v| v.as_array())
+            .filter(|a| !a.is_empty())
+        else {
+            continue;
+        };
+
+        let mut m_domains: Vec<String> = Vec::new();
+        for mp in m_proxies {
+            for d in proxy_domains(mp) {
+                if !m_domains.contains(&d) {
+                    m_domains.push(d);
+                }
+            }
+        }
+
+        let mut matched_ports: i64 = 0;
+        for rp in &rel_port_values {
+            let rel_types: Vec<&str> = rel_ports
+                .iter()
+                .filter(|(_, port)| port == rp)
+                .map(|(t, _)| t.as_str())
+                .collect();
+            let hit = m_proxies.iter().any(|mp| {
+                if extract_remote_port(mp) != *rp {
+                    return false;
+                }
+                let mt = str_or_empty(mp.get("type")).to_lowercase();
+                rel_types.iter().any(|rt| rt == &mt.as_str() || rt.is_empty() || mt.is_empty())
+            });
+            if hit {
+                matched_ports += 1;
+            }
+        }
+        let matched_domains = rel_domains.iter().filter(|d| m_domains.contains(d)).count() as i64;
+        let score = matched_ports + matched_domains;
+        let bound = bound_to_frps(m);
+        if score >= 2 || (score >= 1 && bound) {
+            scored.push((*m, score, bound));
+        }
+    }
+
+    if scored.is_empty() {
+        return None;
+    }
+    let max_score = scored.iter().map(|(_, s, _)| *s).max().unwrap_or(0);
+    let mut top: Vec<(&Value, bool)> = scored
+        .iter()
+        .filter(|(_, s, _)| *s == max_score)
+        .map(|(m, _, b)| (*m, *b))
+        .collect();
+
+    let narrow_upstream: Vec<(&Value, bool)> = top
+        .iter()
+        .filter(|(m, _)| upstream_matches(m))
+        .copied()
+        .collect();
+    if !narrow_upstream.is_empty() {
+        top = narrow_upstream;
+    }
+    let narrow_bound: Vec<(&Value, bool)> = top.iter().filter(|(_, b)| *b).copied().collect();
+    if !narrow_bound.is_empty() {
+        top = narrow_bound;
+    }
+    let narrow_cluster: Vec<(&Value, bool)> = top
+        .iter()
+        .filter(|(m, _)| js_strict_eq(m.get("clusterId"), cluster_id))
+        .copied()
+        .collect();
+    if !narrow_cluster.is_empty() {
+        top = narrow_cluster;
+    }
+
+    if top.len() == 1 {
+        Some(top[0].0.clone())
+    } else {
+        None
+    }
 }
