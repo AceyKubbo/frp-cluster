@@ -1,6 +1,6 @@
 {
   "name": "frpcluster",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "description": "FrpCluster - 第三方 FRP 集群管理、批量运维与网络拓扑桌面端（Tauri 2 + Rust）",
