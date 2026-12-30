@@ -30,6 +30,7 @@ import {
   Network,
   RefreshCw,
   Plus,
+  Cable,
 } from 'lucide-react';
 import type { NodeDto, TopologyGraph, TopologyNode, TopologyEdge } from '../../shared/types';
 import { get, post, del, subscribeEvents, debounce } from '../api/client';
@@ -38,6 +39,8 @@ import { edgeTypes } from '../components/topology/TopologyEdge';
 import { computeTopologyLayout, computeBfsFocus, NODE_DIM, type LayoutResult } from '../components/topology/layout';
 import { TopologyInspector, type TopoSelection } from '../components/topology/TopologyInspector';
 import { ChannelCreateModal } from '../components/topology/ChannelCreateModal';
+import { AutoAdoptModal } from '../components/topology/AutoAdoptModal';
+import { ManualAdoptModal } from '../components/topology/ManualAdoptModal';
 import { ConfirmDialog } from '../components/ui';
 import { useAuth, useTheme, useToast, useUI } from '../context/AppContext';
 import { errMsg, dateStamp, downloadBlob } from '../utils/format';
@@ -82,6 +85,8 @@ function TopologyInner() {
   const [legendOpen, setLegendOpen] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [channelModalOpen, setChannelModalOpen] = useState(false);
+  const [autoAdoptOpen, setAutoAdoptOpen] = useState(false);
+  const [manualAdoptOpen, setManualAdoptOpen] = useState(false);
   const [refreshingNodeIds, setRefreshingNodeIds] = useState<Set<string>>(() => new Set());
   const [removingNodeId, setRemovingNodeId] = useState<string | null>(null);
   const [removingBusy, setRemovingBusy] = useState(false);
@@ -501,6 +506,30 @@ function TopologyInner() {
         <div className="topo-toolbar-right">
           <button
             type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => setManualAdoptOpen(true)}
+            disabled={!canOperate || !graph}
+            title={!canOperate ? '需要操作员或管理员权限' : '输入管理地址与账密即可纳管节点'}
+          >
+            <Cable size={14} /> 手动纳管
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-outline btn-sm topo-auto-adopt-btn"
+            onClick={() => setAutoAdoptOpen(true)}
+            disabled={!canOperate || !graph}
+            title={
+              !canOperate
+                ? '需要操作员或管理员权限'
+                : '自动探测未纳管 frpc 的局域网地址，网络可达即自动纳管'
+            }
+          >
+            <Zap size={14} /> 自动纳管
+          </button>
+
+          <button
+            type="button"
             className="btn btn-primary btn-sm topo-channel-btn"
             onClick={() => setChannelModalOpen(true)}
             disabled={!canOperate || !graph}
@@ -709,6 +738,27 @@ function TopologyInner() {
             if (!removingBusy) setRemovingNodeId(null);
           }}
           onConfirm={handleConfirmRemoveNode}
+        />
+      )}
+
+      {manualAdoptOpen && (
+        <ManualAdoptModal
+          onClose={() => setManualAdoptOpen(false)}
+          onDone={() => {
+            bumpNodesVersion();
+            void loadData(true);
+          }}
+        />
+      )}
+
+      {autoAdoptOpen && (
+        <AutoAdoptModal
+          nodes={nodesCache}
+          onClose={() => setAutoAdoptOpen(false)}
+          onDone={() => {
+            bumpNodesVersion();
+            void loadData(true);
+          }}
         />
       )}
 

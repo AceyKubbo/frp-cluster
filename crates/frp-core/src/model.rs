@@ -349,6 +349,8 @@ pub struct ClientInfoDto {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suggested_endpoint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lan_endpoint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub via_frps: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adopt_note: Option<String>,
@@ -389,6 +391,7 @@ pub struct MetricPoint {
 pub struct DiscoveredClient {
     pub client: ClientInfoDto,
     pub suggested_endpoint: String,
+    pub lan_endpoint: String,
     pub endpoint_source: String,
     pub via_frps: bool,
     pub directly_adoptable: bool,

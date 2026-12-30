@@ -236,6 +236,8 @@ export interface ClientInfoDto {
   managedNodeName?: string;
   /** 推荐管理地址：优先经 frps 隧道直连；无可用隧道且未显式指定模板时为空字符串 */
   suggestedEndpoint?: string;
+  /** 基于客户端上报 clientIP 推导的局域网管理地址（仅当 clientIP 为局域网地址时非空） */
+  lanEndpoint?: string;
   /** 推荐地址是否经 frps 隧道入口直连 */
   viaFrps?: boolean;
   /** 自动纳管建议说明（为什么可直连 / 为什么不默认取 clientIP） */
@@ -271,6 +273,8 @@ export interface MetricPoint {
 export interface DiscoveredClient {
   client: ClientInfoDto;
   suggestedEndpoint: string;
+  /** 基于客户端上报 clientIP 推导的局域网管理地址（自动纳管时优先探测） */
+  lanEndpoint: string;
   endpointSource: AdminEndpointSource;
   /** 推荐地址是否经由 frps 隧道入口直连 */
   viaFrps: boolean;
@@ -301,6 +305,37 @@ export interface ImportResult {
   updated: number;
   failed: number;
   results: ImportResultItem[];
+}
+
+export interface AutoAdoptAttempt {
+  endpoint: string;
+  source: 'frpc-lan' | 'frps-tcp-proxy' | 'frps-http-proxy' | 'frps-https-proxy' | string;
+  ok: boolean;
+  message: string;
+  latencyMs?: number | null;
+}
+
+export interface AutoAdoptItem {
+  clientId: string;
+  hostname: string;
+  clientIP: string;
+  status: 'adopted' | 'unreachable' | 'offline' | 'failed';
+  endpoint?: string;
+  source?: string;
+  nodeId?: string;
+  nodeName?: string;
+  latencyMs?: number | null;
+  message: string;
+  attempts: AutoAdoptAttempt[];
+}
+
+export interface AutoAdoptResult {
+  ok: boolean;
+  total: number;
+  adopted: number;
+  unreachable: number;
+  failed: number;
+  items: AutoAdoptItem[];
 }
 
 export interface TopologyLane {

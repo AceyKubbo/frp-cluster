@@ -196,6 +196,45 @@ export function isValidAdminEndpointUrl(endpoint: string): boolean {
   }
 }
 
+/** 判断主机是否为局域网/内网地址（私有 IPv4、回环、IPv6 ULA/link-local/loopback） */
+export function isLanHost(raw: string): boolean {
+  let h = String(raw || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return false;
+  if (isBlockedMetadataHost(h)) return false;
+  // IPv4-mapped IPv6（::ffff:10.0.0.1）按 IPv4 判断
+  if (h.startsWith('::ffff:')) h = h.slice('::ffff:'.length);
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const parts = v4.slice(1).map((x) => Number(x));
+    if (parts.some((p) => p > 255)) return false;
+    const [a, b] = parts;
+    if (a === 10) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 127) return true;
+    if (a === 169 && b === 254) return false;
+    return false;
+  }
+  if (!h.includes(':')) return false;
+  if (h === '::1') return true;
+  // IPv6 ULA fc00::/7 与 link-local fe80::/10
+  if (/^f[cd][0-9a-f]{0,2}:/.test(h)) return true;
+  if (/^fe[89ab][0-9a-f]?:/.test(h)) return true;
+  return false;
+}
+
+/** 构造 frpc 的局域网管理地址（基于 frps 上报的 clientIP，仅当其为局域网地址时） */
+export function buildFrpcLanEndpoint(
+  client: { clientIP?: string; hostname?: string },
+  webServerPort?: number,
+): string {
+  const webPort = toPort(webServerPort) || DEFAULT_FRPC_WEB_SERVER_PORT;
+  const ip = String(client.clientIP || '').trim();
+  if (!ip || !isLanHost(ip)) return '';
+  const endpoint = `http://${formatHostForUrl(ip)}:${webPort}`;
+  return isValidAdminEndpointUrl(endpoint) ? endpoint : '';
+}
+
 /**
  * 从该客户端上报到 frps 的代理中，识别可用于直连 frpc webServer 的管理隧道。
  * 只匹配 localPort == webServerPort（默认 7400）或明确命名为 frpc webServer 的管理隧道，
@@ -342,6 +381,8 @@ export function matchClientProxies(
 export interface FrpcAdminResolution {
   suggestedEndpoint: string;
   endpointSource: 'frps-tcp-proxy' | 'frps-http-proxy' | 'frps-https-proxy' | 'template' | 'none';
+  /** 基于 frps 上报的 clientIP 推导出的局域网管理地址（仅当 clientIP 为局域网地址时非空） */
+  lanEndpoint: string;
   viaFrps: boolean;
   directlyAdoptable: boolean;
   usesClientIP: boolean;
@@ -400,6 +441,7 @@ export function resolveFrpcAdminEndpoint(opts: {
     webServerPort: webPort,
   });
   const best = adminCandidates[0];
+  const lanEndpoint = buildFrpcLanEndpoint(opts.client, webPort);
   const clientOnline = opts.client.online !== false;
   const template = String(opts.addressTemplate || '').trim();
 
@@ -426,6 +468,7 @@ export function resolveFrpcAdminEndpoint(opts: {
     return {
       suggestedEndpoint,
       endpointSource: valid ? 'template' : 'none',
+      lanEndpoint,
       viaFrps,
       directlyAdoptable,
       usesClientIP,
@@ -446,6 +489,7 @@ export function resolveFrpcAdminEndpoint(opts: {
     return {
       suggestedEndpoint: best.endpoint,
       endpointSource: best.source,
+      lanEndpoint,
       viaFrps: true,
       directlyAdoptable,
       usesClientIP: false,
@@ -459,11 +503,14 @@ export function resolveFrpcAdminEndpoint(opts: {
   return {
     suggestedEndpoint: '',
     endpointSource: 'none',
+    lanEndpoint,
     viaFrps: false,
     directlyAdoptable: false,
     usesClientIP: false,
     adoptNote: clientOnline
-      ? `未发现指向本地 webServer(:${webPort}) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址`
+      ? lanEndpoint
+        ? `未发现指向本地 webServer(:${webPort}) 的 frps 隧道；检测到局域网地址 ${lanEndpoint}，自动纳管时将优先探测该地址是否可达`
+        : `未发现指向本地 webServer(:${webPort}) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址`
       : `客户端离线且未发现指向 webServer(:${webPort}) 的 frps 管理隧道，默认不采用其动态公网 IP`,
     adminCandidates,
     frpsHost,

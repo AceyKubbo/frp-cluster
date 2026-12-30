@@ -162,6 +162,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -677,6 +678,7 @@
     "result": {
       "suggestedEndpoint": "http://1.2.3.4:27400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -1161,6 +1163,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:29000",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -1723,6 +1726,7 @@
     "result": {
       "suggestedEndpoint": "http://admin1.example.com:8080",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -2194,6 +2198,7 @@
     "result": {
       "suggestedEndpoint": "http://edge01.t.example.com",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -2614,6 +2619,7 @@
     "result": {
       "suggestedEndpoint": "https://edge02.t.example.com:8443",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -3022,6 +3028,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -3425,6 +3432,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -3847,6 +3855,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -4224,6 +4233,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -4635,6 +4645,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -5058,6 +5069,7 @@
     "result": {
       "suggestedEndpoint": "http://223.104.38.99:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -5490,6 +5502,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -5877,6 +5890,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -6313,6 +6327,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -8708,6 +8723,7 @@
     "result": {
       "suggestedEndpoint": "http://h1.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -9059,6 +9075,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -9410,6 +9427,7 @@
     "result": {
       "suggestedEndpoint": "http://h1.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -9761,6 +9779,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -10111,6 +10130,7 @@
     "result": {
       "suggestedEndpoint": "http://h1.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -10461,6 +10481,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -10857,6 +10878,7 @@
     "result": {
       "suggestedEndpoint": "http://h1.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -11289,6 +11311,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -11737,6 +11760,7 @@
     "result": {
       "suggestedEndpoint": "http://h1.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -12169,6 +12193,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -12616,6 +12641,7 @@
     "result": {
       "suggestedEndpoint": "http://h1.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -13047,6 +13073,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -13495,6 +13522,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -13927,6 +13955,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -14375,6 +14404,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -14807,6 +14837,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -15254,6 +15285,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -15685,6 +15717,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -16133,6 +16166,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -16565,6 +16599,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -17013,6 +17048,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -17445,6 +17481,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -17892,6 +17929,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -18323,6 +18361,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -18771,6 +18810,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -19203,6 +19243,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -19651,6 +19692,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -20083,6 +20125,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -20530,6 +20573,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -20961,6 +21005,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -21409,6 +21454,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -21841,6 +21887,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -22289,6 +22336,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -22721,6 +22769,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -23168,6 +23217,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -23599,6 +23649,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -24047,6 +24098,7 @@
     "result": {
       "suggestedEndpoint": "https://frps.example.com:7400/admin",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -24479,6 +24531,7 @@
     "result": {
       "suggestedEndpoint": "https://frps.example.com:7400/admin",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -24927,6 +24980,7 @@
     "result": {
       "suggestedEndpoint": "https://frps.example.com:7400/admin",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -25359,6 +25413,7 @@
     "result": {
       "suggestedEndpoint": "https://frps.example.com:7400/admin",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -25806,6 +25861,7 @@
     "result": {
       "suggestedEndpoint": "https://frps.example.com:7400/admin",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -26237,6 +26293,7 @@
     "result": {
       "suggestedEndpoint": "https://frps.example.com:7400/admin",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -26685,6 +26742,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -27117,6 +27175,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -27565,6 +27624,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -27997,6 +28057,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -28444,6 +28505,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -28875,6 +28937,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -29323,6 +29386,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -29755,6 +29819,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -30203,6 +30268,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -30635,6 +30701,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -31082,6 +31149,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -31513,6 +31581,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -31961,6 +32030,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -32393,6 +32463,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -32841,6 +32912,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -33273,6 +33345,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -33720,6 +33793,7 @@
     "result": {
       "suggestedEndpoint": "http://5.6.7.8:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -34151,6 +34225,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -37683,6 +37758,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://192.168.1.20:7500",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -38474,6 +38550,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -39717,6 +39794,7 @@
     "result": {
       "suggestedEndpoint": "http://223.104.38.99:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -40414,6 +40492,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:8080",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -41027,6 +41106,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -41477,6 +41557,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -42278,6 +42359,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -43353,6 +43435,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -44000,6 +44083,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -44584,6 +44668,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -45341,6 +45426,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7500",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -46138,6 +46224,7 @@
     "result": {
       "suggestedEndpoint": "https://store-pc-01:8443",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -46665,6 +46752,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -47142,6 +47230,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -48041,6 +48130,7 @@
     "result": {
       "suggestedEndpoint": "https://sub.example.com",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -48803,6 +48893,7 @@
     "result": {
       "suggestedEndpoint": "https://sub.example.com",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -49304,10 +49395,11 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
-      "adoptNote": "未发现指向本地 webServer(:7400) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址",
+      "adoptNote": "未发现指向本地 webServer(:7400) 的 frps 隧道；检测到局域网地址 http://[::1]:7400，自动纳管时将优先探测该地址是否可达",
       "adminCandidates": [],
       "frpsHost": "frps.example.com",
       "webServerPort": 7400
@@ -49820,6 +49912,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -50552,6 +50645,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -51129,6 +51223,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -52134,6 +52229,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -53006,6 +53102,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -53531,6 +53628,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -53898,6 +53996,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:7400/",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -54541,6 +54640,7 @@
     "result": {
       "suggestedEndpoint": "https://edge-02:8443",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -55189,6 +55289,7 @@
     "result": {
       "suggestedEndpoint": "http://10.0.0.5:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -55705,6 +55806,7 @@
     "result": {
       "suggestedEndpoint": "http://B:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -56466,6 +56568,7 @@
     "result": {
       "suggestedEndpoint": "http://demo-frps-1:7500/c1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -57019,6 +57122,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -57529,6 +57633,7 @@
     "result": {
       "suggestedEndpoint": "http://10.0.0.5:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -58399,6 +58504,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -59011,6 +59117,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -59448,6 +59555,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:8080/key-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -60030,6 +60138,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -60718,6 +60827,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -61195,6 +61305,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -61652,6 +61763,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -62421,6 +62533,7 @@
     "result": {
       "suggestedEndpoint": "https://foo.example.com",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "http://192.168.1.20:65535",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -62835,6 +62948,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -63729,6 +63843,7 @@
     "result": {
       "suggestedEndpoint": "http://192.168.1.20:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -64308,6 +64423,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -64698,6 +64814,7 @@
     "result": {
       "suggestedEndpoint": "https://127.0.0.1:17402/223.104.38.99",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -65177,6 +65294,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -65775,6 +65893,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -66207,6 +66326,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -66468,6 +66588,7 @@
     "result": {
       "suggestedEndpoint": "http://override.example.com:7500/client-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -67164,6 +67285,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -67806,6 +67928,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -68256,6 +68379,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:?id=c1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -68916,6 +69040,7 @@
     "result": {
       "suggestedEndpoint": "https://edge01.t.example.com:8443",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -69294,6 +69419,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:8080/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -70074,6 +70200,7 @@
     "result": {
       "suggestedEndpoint": "http://override.example.com:17400/store-pc-01",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -71151,6 +71278,7 @@
     "result": {
       "suggestedEndpoint": "https://edge01.sub.example.com:8443",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -72070,6 +72198,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -72768,6 +72897,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -73613,6 +73743,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -74152,6 +74283,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -74595,6 +74727,7 @@
     "result": {
       "suggestedEndpoint": "http://client-1:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -75326,6 +75459,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://192.168.1.20:7500",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -75817,6 +75951,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:?id=client-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -76254,6 +76389,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -77182,6 +77318,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:17001",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -78172,6 +78309,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:7400/key-1",
       "endpointSource": "template",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -78823,6 +78961,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -79346,6 +79485,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:7400/cli%20x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -80056,6 +80196,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:17990",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -81079,6 +81220,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -81801,6 +81943,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -82618,6 +82761,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -83058,6 +83202,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -83657,6 +83802,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -84082,6 +84228,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -84649,6 +84796,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -85457,6 +85605,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -86233,6 +86382,7 @@
     "result": {
       "suggestedEndpoint": "https://store-pc-01:8443",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -86616,6 +86766,7 @@
     "result": {
       "suggestedEndpoint": "http://223.104.38.99:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -86958,6 +87109,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -87320,6 +87472,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -87798,6 +87951,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -88387,6 +88541,7 @@
     "result": {
       "suggestedEndpoint": "http://B:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -88885,6 +89040,7 @@
     "result": {
       "suggestedEndpoint": "http://B:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -89196,6 +89352,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -89652,6 +89809,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -90271,6 +90429,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -90925,6 +91084,7 @@
     "result": {
       "suggestedEndpoint": "http://edge-02:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -91575,6 +91735,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -92097,10 +92258,11 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
-      "adoptNote": "未发现指向本地 webServer(:7400) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址",
+      "adoptNote": "未发现指向本地 webServer(:7400) 的 frps 隧道；检测到局域网地址 http://[::1]:7400，自动纳管时将优先探测该地址是否可达",
       "adminCandidates": [],
       "frpsHost": "frps.example.com",
       "webServerPort": 7400
@@ -93095,6 +93257,7 @@
     "result": {
       "suggestedEndpoint": "https://pc.local:8443",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -93741,6 +93904,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:?id=key-1",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:65535",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -94527,6 +94691,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:17401?id=key-1",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:65535",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -95212,6 +95377,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -95932,6 +96098,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -96974,6 +97141,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -97610,6 +97778,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:8080/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -98548,6 +98717,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -99265,6 +99435,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:20022",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -99820,6 +99991,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -100415,6 +100587,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:17400?id=cli%20x",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:8080",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -101314,6 +101487,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -101872,6 +102046,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -103012,6 +103187,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -103765,6 +103941,7 @@
     "result": {
       "suggestedEndpoint": "http://override.example.com:?id=B",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -104582,6 +104759,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -105528,6 +105706,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -106309,6 +106488,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -107310,6 +107490,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:8080",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -108053,6 +108234,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -108718,6 +108900,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::5]:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -109746,6 +109929,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17402?id=cli%20x",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:65535",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -110573,6 +110757,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -111697,6 +111882,7 @@
     "result": {
       "suggestedEndpoint": "http://[::1]:7500",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7500",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -112314,6 +112500,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -113074,6 +113261,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -113451,6 +113639,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -113883,6 +114072,7 @@
     "result": {
       "suggestedEndpoint": "http://10.0.0.5:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -114532,6 +114722,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -115400,6 +115591,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -116390,6 +116582,7 @@
     "result": {
       "suggestedEndpoint": "https://admin.example.com",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -117448,6 +117641,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -118261,6 +118455,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -118886,6 +119081,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -119574,6 +119770,7 @@
     "result": {
       "suggestedEndpoint": "https://127.0.0.1:20022/https://127.0.0.1:20022/",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -120148,6 +120345,7 @@
     "result": {
       "suggestedEndpoint": "http://override.example.com:7400/A",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -120848,6 +121046,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -121724,6 +121923,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -122372,10 +122572,11 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
-      "adoptNote": "未发现指向本地 webServer(:7400) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址",
+      "adoptNote": "未发现指向本地 webServer(:7400) 的 frps 隧道；检测到局域网地址 http://10.0.0.5:7400，自动纳管时将优先探测该地址是否可达",
       "adminCandidates": [],
       "frpsHost": "override.example.com",
       "webServerPort": 7400
@@ -123236,6 +123437,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:?id=key-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -123997,6 +124199,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -124975,6 +125178,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::1]",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -125380,6 +125584,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -126095,6 +126300,7 @@
     "result": {
       "suggestedEndpoint": "https://{{clientIP}}:17400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -126675,6 +126881,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -127121,6 +127328,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -127758,6 +127966,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -128322,6 +128531,7 @@
     "result": {
       "suggestedEndpoint": "https://[2001:db8::2]",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -129005,6 +129215,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:?id=B",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -129534,6 +129745,7 @@
     "result": {
       "suggestedEndpoint": "http://10.0.0.5:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:8080",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -130243,6 +130455,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -130899,6 +131112,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -131881,6 +132095,7 @@
     "result": {
       "suggestedEndpoint": "http://edge01.t.example.com",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -132713,6 +132928,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -133590,6 +133806,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -134074,6 +134291,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -134377,6 +134595,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -134991,6 +135210,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -135783,6 +136003,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -136337,6 +136558,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -137002,6 +137224,7 @@
     "result": {
       "suggestedEndpoint": "http://a.b.t.example.com:8080",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -137673,6 +137896,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -138397,6 +138621,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -139163,6 +139388,7 @@
     "result": {
       "suggestedEndpoint": "https://192.168.1.20:8443",
       "endpointSource": "template",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -139799,6 +140025,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -140327,6 +140554,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -140895,6 +141123,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -141548,6 +141777,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:7500",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -142506,6 +142736,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -143320,6 +143551,7 @@
     "result": {
       "suggestedEndpoint": "https://127.0.0.1:17401/store-pc-01",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:7500",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -143795,6 +144027,7 @@
     "result": {
       "suggestedEndpoint": "http://223.104.38.99:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -144081,6 +144314,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://192.168.1.20:8080",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -144766,6 +145000,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:17002",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -145317,6 +145552,7 @@
     "result": {
       "suggestedEndpoint": "https://主机-01:17001",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -145946,6 +146182,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.2.3:7400/k1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -146423,6 +146660,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:?id=cli%20x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -146945,6 +147183,7 @@
     "result": {
       "suggestedEndpoint": "http://10.0.0.5:7400/cli%20x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -147644,6 +147883,7 @@
     "result": {
       "suggestedEndpoint": "https://主机-01:8443",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -148458,6 +148698,7 @@
     "result": {
       "suggestedEndpoint": "http://foo.example.com",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -148986,6 +149227,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -149584,6 +149826,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7500",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -150347,6 +150590,7 @@
     "result": {
       "suggestedEndpoint": "https://主机-01:8443",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -150976,6 +151220,7 @@
     "result": {
       "suggestedEndpoint": "https://10.0.0.5:8443",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -151397,6 +151642,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -152015,6 +152261,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -152636,6 +152883,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -153321,6 +153569,7 @@
     "result": {
       "suggestedEndpoint": "http://override.example.com:7400/cli%2F%C3%BC%3Fx%3D1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -154137,6 +154386,7 @@
     "result": {
       "suggestedEndpoint": "https://admin.example.com",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -154868,6 +155118,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -155705,6 +155956,7 @@
     "result": {
       "suggestedEndpoint": "https://[2001:db8::2]",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -156295,6 +156547,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -156620,6 +156873,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -157048,6 +157302,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.2.3:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -157846,6 +158101,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -158821,6 +159077,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://192.168.1.20:7500",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -159663,6 +159920,7 @@
     "result": {
       "suggestedEndpoint": "http://A:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -160749,6 +161007,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::2]:8080",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -161777,6 +162036,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -162380,6 +162640,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -162988,6 +163249,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:17401?id=",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -163600,6 +163862,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -164354,6 +164617,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -164810,6 +165074,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:7400/cli%2F%C3%BC%3Fx%3D1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -165274,6 +165539,7 @@
     "result": {
       "suggestedEndpoint": "http://[::1]:65535/x",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:65535",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -165688,6 +165954,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:20022",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -166117,6 +166384,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -166383,6 +166651,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:?id=",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -166867,6 +167136,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -167575,10 +167845,11 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://192.168.1.20:7500",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
-      "adoptNote": "未发现指向本地 webServer(:7500) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址",
+      "adoptNote": "未发现指向本地 webServer(:7500) 的 frps 隧道；检测到局域网地址 http://192.168.1.20:7500，自动纳管时将优先探测该地址是否可达",
       "adminCandidates": [],
       "frpsHost": "10.1.2.3",
       "webServerPort": 7500
@@ -168054,6 +168325,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -168692,6 +168964,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -169267,6 +169540,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -169851,6 +170125,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -170324,6 +170599,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -171272,6 +171548,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:20022",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "http://[::1]:65535",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -171967,6 +172244,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:17002",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -172458,6 +172736,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -172919,6 +173198,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:8080",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -173441,6 +173721,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -173956,6 +174237,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -174587,6 +174869,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -175485,6 +175768,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -176164,6 +176448,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:17405",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -177083,6 +177368,7 @@
     "result": {
       "suggestedEndpoint": "https://10.1.2.3:17400/主机-01",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -178305,6 +178591,7 @@
     "result": {
       "suggestedEndpoint": "https://admin.example.com",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -179213,6 +179500,7 @@
     "result": {
       "suggestedEndpoint": "https://good.example.com",
       "endpointSource": "frps-https-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -179924,6 +180212,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:65535",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -180526,6 +180815,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -181269,6 +181559,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:17002",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -181852,6 +182143,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:?id=",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7500",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -182593,6 +182885,7 @@
     "result": {
       "suggestedEndpoint": "http://edge01.sub.example.com:8080",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -182966,6 +183259,7 @@
     "result": {
       "suggestedEndpoint": "http://key-1:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -183792,6 +184086,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -184449,6 +184744,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -185018,6 +185314,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -185516,6 +185813,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -186063,6 +186361,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -186702,6 +187001,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -187152,6 +187452,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -187647,6 +187948,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:?id=",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -188313,6 +188615,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -188917,6 +189220,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -189363,6 +189667,7 @@
     "result": {
       "suggestedEndpoint": "http://B:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -189717,6 +190022,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://192.168.1.20:8080",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -190269,6 +190575,7 @@
     "result": {
       "suggestedEndpoint": "http://[::1]:?id=client-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -190721,6 +191028,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -191132,6 +191440,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:?id=cli%2F%C3%BC%3Fx%3D1",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -191614,6 +191923,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -192083,6 +192393,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -192727,6 +193038,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -193281,6 +193593,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -194147,6 +194460,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -194729,6 +195043,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::5]:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -195458,6 +195773,7 @@
     "result": {
       "suggestedEndpoint": "http://a.example.com",
       "endpointSource": "frps-http-proxy",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -196115,6 +196431,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -196835,6 +197152,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:65535/key-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -197393,6 +197711,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -198006,6 +198325,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:65535",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -198610,6 +198930,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -199070,6 +199391,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -199868,6 +200190,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -200933,6 +201256,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.2.3:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -201636,6 +201960,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -202165,6 +202490,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -203024,6 +203350,7 @@
     "result": {
       "suggestedEndpoint": "http://frps.example.com:17400",
       "endpointSource": "frps-tcp-proxy",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -203606,6 +203933,7 @@
     "result": {
       "suggestedEndpoint": "http://key-1:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -204492,6 +204820,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -205118,6 +205447,7 @@
     "result": {
       "suggestedEndpoint": "http://ov.example:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -205582,6 +205912,7 @@
     "result": {
       "suggestedEndpoint": "http://kA:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -206520,6 +206851,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.2.3:65535",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -207584,6 +207916,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -208477,6 +208810,7 @@
     "result": {
       "suggestedEndpoint": "http://{{clientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -209279,6 +209613,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -209793,6 +210128,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -210355,6 +210691,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -211178,6 +211515,7 @@
     "result": {
       "suggestedEndpoint": "https://[2001:db8::10]:17002/https://[2001:db8::10]:17002/",
       "endpointSource": "template",
+      "lanEndpoint": "http://[::1]:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -211868,6 +212206,7 @@
     "result": {
       "suggestedEndpoint": "https://pc.local:8443",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -212772,6 +213111,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -213334,6 +213674,7 @@
     "result": {
       "suggestedEndpoint": "http://10.0.0.5:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -213715,6 +214056,7 @@
     "result": {
       "suggestedEndpoint": "https://store-pc-01:8443",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:8080",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -214173,6 +214515,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -214809,6 +215152,7 @@
     "result": {
       "suggestedEndpoint": "https://frps.example.com:20022/10.0.0.5",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -215355,6 +215699,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -215788,6 +216133,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -216281,6 +216627,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -216757,6 +217104,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -217096,6 +217444,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -217605,6 +217954,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://[::1]:7500",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -218192,6 +218542,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -218732,6 +219083,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:7500",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -219260,6 +219612,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -219856,6 +220209,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:7500/key-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -220680,6 +221034,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -221272,6 +221627,7 @@
     "result": {
       "suggestedEndpoint": "http://[2001:db8::10]:7400/client-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -222269,6 +222625,7 @@
     "result": {
       "suggestedEndpoint": "http://{{ClientIP}}:7400",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -223345,6 +223702,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -223869,6 +224227,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -224473,6 +224832,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:?id=client-1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -225231,6 +225591,7 @@
     "result": {
       "suggestedEndpoint": "https://{{hostname}}:8443",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -226170,6 +226531,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:20022/192.168.1.20",
       "endpointSource": "template",
+      "lanEndpoint": "http://192.168.1.20:7400",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -227277,6 +227639,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -227975,6 +228338,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "http://10.0.0.5:65535",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -228750,6 +229114,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -229367,6 +229732,7 @@
     "result": {
       "suggestedEndpoint": "http://c1:7400",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -230088,6 +230454,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -231046,6 +231413,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -231786,6 +232154,7 @@
     "result": {
       "suggestedEndpoint": "http://127.0.0.1:17400/2001:db8::1",
       "endpointSource": "template",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -232520,6 +232889,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -233142,6 +233512,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": true,
@@ -233781,6 +234152,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -234671,6 +235043,7 @@
     "result": {
       "suggestedEndpoint": "http://10.1.1.1:17400",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,
@@ -235229,6 +235602,7 @@
     "result": {
       "suggestedEndpoint": "",
       "endpointSource": "none",
+      "lanEndpoint": "",
       "viaFrps": false,
       "directlyAdoptable": false,
       "usesClientIP": false,
@@ -236130,6 +236504,7 @@
     "result": {
       "suggestedEndpoint": "http://demo-frps-1:7400/x",
       "endpointSource": "template",
+      "lanEndpoint": "http://10.0.0.5:7400",
       "viaFrps": true,
       "directlyAdoptable": true,
       "usesClientIP": false,

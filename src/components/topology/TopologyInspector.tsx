@@ -21,6 +21,7 @@ import { get, post } from '../../api/client';
 import { Badge, StatusBadge, StatusDot, ProgressBar, CopyButton, EmptyState, Spinner, ConfirmDialog } from '../ui';
 import { ProxyEditorModal, isSecretType } from '../nodes/ProxyEditorModal';
 import { VisitorEditorModal } from '../nodes/VisitorEditorModal';
+import { ManualAdoptModal, type ManualAdoptInitial } from './ManualAdoptModal';
 import { useAuth, useToast, useUI } from '../../context/AppContext';
 import { errMsg, formatBps, formatNumber, statusLabel } from '../../utils/format';
 
@@ -73,10 +74,11 @@ export function TopologyInspector({
 }) {
   const toast = useToast();
   const { hasRole } = useAuth();
-  const { openNodeDetail, openNodeForm, bumpNodesVersion } = useUI();
+  const { openNodeDetail, bumpNodesVersion } = useUI();
   const canOperate = hasRole('operator');
 
   const [detail, setDetail] = useState<NodeDetailDto | null>(null);
+  const [manualAdoptInitial, setManualAdoptInitial] = useState<ManualAdoptInitial | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailTick, setDetailTick] = useState(0);
   const [actionBusy, setActionBusy] = useState<string>('');
@@ -241,11 +243,13 @@ export function TopologyInspector({
 
   const metaClientId = String(topoNode.metadata?.clientID ?? topoNode.metadata?.clientId ?? '');
   const suggestedEndpointRaw = topoNode.metadata?.suggestedEndpoint ? String(topoNode.metadata.suggestedEndpoint) : '';
-  // 仅使用服务端推导的 frps 隧道管理地址（或无隧道时留空手动填写），不再回退动态公网 clientIP
-  const defaultAdoptEndpoint = adminCandidates[0]?.endpoint || suggestedEndpointRaw || '';
+  const lanEndpointRaw = topoNode.metadata?.lanEndpoint ? String(topoNode.metadata.lanEndpoint) : '';
+  // 优先尝试 frpc 局域网地址，其次经 frps 隧道直连的管理地址，最后才手动填写
+  const defaultAdoptEndpoint = lanEndpointRaw || adminCandidates[0]?.endpoint || suggestedEndpointRaw || '';
   const adoptEndpoint = adoptChoice === null ? defaultAdoptEndpoint : adoptChoice;
   const activeCandidate = adminCandidates.find((c) => c.endpoint === adoptEndpoint);
-  const viaFrpsAdopt = Boolean(adoptEndpoint && (activeCandidate || topoNode.metadata?.viaFrps));
+  const viaLanAdopt = Boolean(adoptEndpoint && lanEndpointRaw && adoptEndpoint === lanEndpointRaw);
+  const viaFrpsAdopt = Boolean(adoptEndpoint && !viaLanAdopt && (activeCandidate || topoNode.metadata?.viaFrps));
   const adoptNote = topoNode.metadata?.adoptNote ? String(topoNode.metadata.adoptNote) : '';
 
   const openAdoptModal = () => {
@@ -264,24 +268,19 @@ export function TopologyInspector({
       upstreamHost = m ? m[1] : '';
     }
     const initialTags = ['拓扑发现'];
-    if (viaFrpsAdopt) initialTags.push('frps直连');
-    openNodeForm({
-      initialValues: {
-        kind: 'frpc',
-        name: metaClientId || topoNode.label,
-        clientId: metaClientId,
-        clusterId: topoNode.clusterId,
-        endpoint: adoptEndpoint,
-        ...(activeCandidate?.tlsSkipVerify !== undefined ? { tlsSkipVerify: activeCandidate.tlsSkipVerify } : {}),
-        serverAddr: upstreamHost,
-        serverPort: upstreamPort || 7000,
-        upstreamNodeId: upstreamFrps?.refId || null,
-        tags: initialTags,
-      },
-      onSaved: () => {
-        toast.success('客户端纳管完成，正在刷新拓扑');
-        onRefreshTopology();
-      },
+    if (viaLanAdopt) initialTags.push('局域网直连');
+    else if (viaFrpsAdopt) initialTags.push('frps直连');
+    setManualAdoptInitial({
+      kind: 'frpc',
+      name: metaClientId || topoNode.label,
+      clientId: metaClientId,
+      clusterId: topoNode.clusterId,
+      endpoint: adoptEndpoint,
+      ...(activeCandidate?.tlsSkipVerify !== undefined ? { tlsSkipVerify: activeCandidate.tlsSkipVerify } : {}),
+      serverAddr: upstreamHost,
+      serverPort: upstreamPort || 7000,
+      upstreamNodeId: upstreamFrps?.refId || null,
+      tags: initialTags,
     });
   };
 
@@ -385,23 +384,28 @@ export function TopologyInspector({
               style={viaFrpsAdopt ? { background: 'var(--teal-soft)', borderColor: 'var(--teal-border)' } : undefined}
             >
               <div className="flex items-start gap-8">
-                <Info size={15} className={viaFrpsAdopt ? 'text-teal mt-2' : 'text-amber mt-2'} />
+                <Info size={15} className={viaLanAdopt || viaFrpsAdopt ? 'text-teal mt-2' : 'text-amber mt-2'} />
                 <p className="text-xs text-secondary" style={{ lineHeight: 1.6, margin: 0 }}>
                   {adoptEndpoint
-                    ? viaFrpsAdopt
-                      ? '已识别到经 frps 直连的管理隧道，无需使用客户端的动态公网 IP。'
-                      : '未使用 frps 管理隧道；请确认下方地址可从面板直连。'
+                    ? viaLanAdopt
+                      ? '检测到 frpc 局域网地址（clientIP），自动纳管时将优先探测该地址，网络可达即纳入管理。'
+                      : viaFrpsAdopt
+                        ? '已识别到经 frps 直连的管理隧道，无需使用客户端的动态公网 IP。'
+                        : '未使用 frps 管理隧道；请确认下方地址可从面板直连。'
                     : adoptNote || '未发现指向 webServer(7400) 的 frps 管理隧道，默认不采用客户端动态公网 IP。'}
                 </p>
               </div>
-              {adminCandidates.length > 0 && (
+              {(lanEndpointRaw || adminCandidates.length > 0) && (
                 <div className="mt-10">
-                  <div className="insp-section-label mb-4">选择经 frps 直连的管理隧道</div>
+                  <div className="insp-section-label mb-4">选择管理地址（优先尝试 frpc 局域网地址）</div>
                   <select
                     className="select select-sm font-mono w-full"
-                    value={activeCandidate ? activeCandidate.endpoint : '__manual'}
+                    value={activeCandidate || viaLanAdopt ? adoptEndpoint : '__manual'}
                     onChange={(e) => setAdoptChoice(e.target.value === '__manual' ? '' : e.target.value)}
                   >
+                    {lanEndpointRaw && (
+                      <option value={lanEndpointRaw}>局域网直连 · {lanEndpointRaw}</option>
+                    )}
                     {adminCandidates.map((cand) => (
                       <option key={cand.endpoint} value={cand.endpoint}>
                         {cand.endpoint}{cand.proxyOnline ? '' : '（隧道离线）'}
@@ -412,6 +416,11 @@ export function TopologyInspector({
                   {activeCandidate && (
                     <div className="text-xs text-muted mono mt-4" style={{ wordBreak: 'break-all' }}>
                       {activeCandidate.proxyName} · {activeCandidate.endpoint}
+                    </div>
+                  )}
+                  {viaLanAdopt && (
+                    <div className="text-xs text-muted mono mt-4" style={{ wordBreak: 'break-all' }}>
+                      frpc 局域网地址 · {lanEndpointRaw}
                     </div>
                   )}
                 </div>
@@ -532,6 +541,17 @@ export function TopologyInspector({
           )}
         </div>
       </div>
+
+      {manualAdoptInitial && (
+        <ManualAdoptModal
+          initial={manualAdoptInitial}
+          onClose={() => setManualAdoptInitial(null)}
+          onDone={() => {
+            toast.success('客户端纳管完成，正在刷新拓扑');
+            onRefreshTopology();
+          }}
+        />
+      )}
 
       {proxyModalOpen && topoNode.refId && (
         <ProxyEditorModal

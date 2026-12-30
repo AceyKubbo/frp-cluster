@@ -316,7 +316,20 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
 
   // 批量解析每个 (frps, client) 的纳管匹配：规则 1–3 优先，规则 4 交叉匹配独占分配
   // （一个已纳管 frpc 至多对应一个 frps 客户端，避免同一 frps 上不同 frpc 或跨 frps 被合并）
-  const crossMatchRequests: Array<{ key: string; client: ClientInfoDto; opts: Record<string, unknown> }> = [];
+  const crossMatchRequests: Array<{
+    key: string;
+    client: ClientInfoDto;
+    opts: {
+      frpsId: string;
+      clusterId: string;
+      candidateEndpoints: string[];
+      matchedProxies: ProxyDto[];
+      managedProxies: Record<string, ProxyDto[]>;
+      frpsProxies: ProxyDto[];
+      frpsHosts: string[];
+      managedUpstreamFrps: Record<string, string>;
+    };
+  }> = [];
   for (let fi = 0; fi < frpsNodes.length; fi++) {
     const f = frpsNodes[fi];
     const fb = bundles.get(f.id)!;
@@ -337,7 +350,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
         opts: {
           frpsId: f.id,
           clusterId: f.clusterId,
-          candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+          candidateEndpoints: [...admin.adminCandidates.map((x) => x.endpoint), ...(admin.lanEndpoint ? [admin.lanEndpoint] : [])],
           matchedProxies: rel,
           managedProxies: managedProxiesById,
           frpsProxies: fb.proxies,
@@ -427,6 +440,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
             ...(c.wireProtocol ? [String(c.wireProtocol).toUpperCase()] : []),
             '未直管',
             ...(admin.viaFrps ? ['隧道可直连'] : []),
+            ...(admin.lanEndpoint ? ['局域网可试'] : []),
           ]),
           ports: rports,
           metrics: {
@@ -446,6 +460,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
             upstreamNodeId: f.id,
             upstreamName: f.name,
             suggestedEndpoint: admin.suggestedEndpoint,
+            lanEndpoint: admin.lanEndpoint,
             viaFrps: admin.viaFrps,
             adoptNote: admin.adoptNote,
             adminCandidates: admin.adminCandidates,
@@ -484,7 +499,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
         sublabel: '由 frps 代理统计推导',
         status: st,
         managed: false,
-        badges: uniqueStrings(['未直管', ...(admin.viaFrps ? ['隧道可直连'] : [])]),
+        badges: uniqueStrings(['未直管', ...(admin.viaFrps ? ['隧道可直连'] : []), ...(admin.lanEndpoint ? ['局域网可试'] : [])]),
         ports: portsOfProxies(rel),
         metrics: { proxyOnline: rel.filter((p) => isProxyOnlineStatus(p.status)).length, proxyTotal: rel.length },
         proxies: rel.slice(0, 50),
@@ -493,6 +508,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
           upstreamNodeId: f.id,
           upstreamName: f.name,
           suggestedEndpoint: admin.suggestedEndpoint,
+          lanEndpoint: admin.lanEndpoint,
           viaFrps: admin.viaFrps,
           adoptNote: admin.adoptNote,
           adminCandidates: admin.adminCandidates,

@@ -1011,7 +1011,7 @@ pub fn build_topology_graph(conn: &Connection) -> CoreResult<Value> {
                 }
                 meta.insert("upstreamNodeId".to_string(), json!(f.id));
                 meta.insert("upstreamName".to_string(), json!(f.name));
-                for k in ["suggestedEndpoint", "viaFrps", "adoptNote", "adminCandidates"] {
+                for k in ["suggestedEndpoint", "lanEndpoint", "viaFrps", "adoptNote", "adminCandidates"] {
                     insert_opt(&mut meta, k, admin.get(k));
                 }
 
@@ -1087,7 +1087,7 @@ pub fn build_topology_graph(conn: &Connection) -> CoreResult<Value> {
             let mut meta = map_of(vec![("clientID", json!(cid))]);
             meta.insert("upstreamNodeId".to_string(), json!(f.id));
             meta.insert("upstreamName".to_string(), json!(f.name));
-            for k in ["suggestedEndpoint", "viaFrps", "adoptNote", "adminCandidates"] {
+            for k in ["suggestedEndpoint", "lanEndpoint", "viaFrps", "adoptNote", "adminCandidates"] {
                 insert_opt(&mut meta, k, admin.get(k));
             }
 

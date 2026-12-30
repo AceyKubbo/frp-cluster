@@ -1477,7 +1477,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
           opts: {
             frpsId: frpsNodeId,
             clusterId: frpsDto.clusterId,
-            candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+            candidateEndpoints: [...admin.adminCandidates.map((x) => x.endpoint), ...(admin.lanEndpoint ? [admin.lanEndpoint] : [])],
             matchedProxies,
             managedProxies,
             frpsProxies: proxies,
@@ -1492,6 +1492,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
         return {
           client: { ...c, managedNodeId: managed?.id, managedNodeName: managed?.name },
           suggestedEndpoint: admin.suggestedEndpoint,
+          lanEndpoint: admin.lanEndpoint,
           endpointSource: admin.endpointSource,
           viaFrps: admin.viaFrps,
           directlyAdoptable: admin.directlyAdoptable,
@@ -1514,6 +1515,226 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
         }),
         webServerPort,
       });
+    }),
+  );
+
+  api.post(
+    '/nodes/auto-adopt',
+    asyncHandler(async (req, res) => {
+      const body = bodyObj(req);
+      const frpsNodeId = String(body.frpsNodeId || '').trim();
+      const webServerPort = Math.min(65535, Math.max(1, Number(body.webServerPort) || 7400));
+      const username = String(body.username ?? '').trim();
+      const password = String(body.password ?? '');
+      const timeoutRaw = Number(body.timeoutMs);
+      const timeoutMs = Number.isFinite(timeoutRaw) && timeoutRaw > 0 ? Math.min(30000, Math.max(500, timeoutRaw)) : 4000;
+      const extraTags = parseTags(body.tags);
+      const frpsNodes = frpsNodeId
+        ? (() => {
+            const raw = getNodeOr404(db, frpsNodeId);
+            if (raw.kind !== 'frps') throw new HttpError(400, '只能从 frps 服务端节点发现客户端');
+            return [getNodeDto(db, frpsNodeId)!];
+          })()
+        : listNodeDtos(db).filter((n) => n.kind === 'frps');
+
+      const items: Array<Record<string, unknown>> = [];
+      let adoptedCount = 0;
+
+      for (const f of frpsNodes) {
+        await monitor.refreshNode(f.id, { broadcast: false }).catch(() => undefined);
+        const state = getNodeStateRow(db, f.id);
+        const clients = jsonParse<ClientInfoDto[]>(state?.clients_json, []);
+        const proxies = jsonParse<ProxyDto[]>(state?.proxies_json, []);
+        const serverInfo = state?.server_info_json
+          ? jsonParse<Record<string, unknown> | null>(state.server_info_json, null)
+          : null;
+        const allNodes = listNodeDtos(db);
+        const frpcNodes = allNodes.filter((n) => n.kind === 'frpc');
+        const managedProxies = Object.fromEntries(
+          frpcNodes.map((n) => [n.id, jsonParse<ProxyDto[]>(getNodeStateRow(db, n.id)?.proxies_json, [])]),
+        );
+        const prepared = clients.map((c, idx) => {
+          const matchedProxies = matchClientProxies(proxies, c);
+          const admin = resolveFrpcAdminEndpoint({
+            client: c,
+            matchedProxies,
+            frpsEndpoint: f.endpoint,
+            frpsServerAddr: f.serverAddr,
+            serverInfo,
+            webServerPort,
+          });
+          return { idx, c, matchedProxies, admin };
+        });
+        const crossMatched = resolveExclusiveCrossMatches(
+          frpcNodes,
+          prepared.map(({ idx, c, matchedProxies, admin }) => ({
+            key: String(idx),
+            client: c,
+            opts: {
+              frpsId: f.id,
+              clusterId: f.clusterId,
+              candidateEndpoints: [
+                ...admin.adminCandidates.map((x) => x.endpoint),
+                ...(admin.lanEndpoint ? [admin.lanEndpoint] : []),
+              ],
+              matchedProxies,
+              managedProxies,
+              frpsProxies: proxies,
+              frpsHosts: [f.serverAddr, f.endpoint, admin.frpsHost, serverInfo?.serverAddr, serverInfo?.server_addr].filter(Boolean) as string[],
+            },
+          })),
+        );
+        const bindPort = Number(serverInfo?.bindPort ?? serverInfo?.bind_port) || f.serverPort || 7000;
+        const fallbackServerAddr = String(f.serverAddr || '').trim() || hostnameOfEndpoint(f.endpoint) || '127.0.0.1';
+
+        for (const { idx, c, admin } of prepared) {
+          if (crossMatched[String(idx)]) continue;
+          const baseItem: Record<string, unknown> = {
+            clientId: c.clientID || '',
+            hostname: c.hostname || '',
+            clientIP: c.clientIP || '',
+          };
+          if (!c.online) {
+            items.push({
+              ...baseItem,
+              status: 'offline',
+              message: '客户端当前离线，跳过自动纳管',
+              attempts: [],
+            });
+            continue;
+          }
+
+          const candidates: Array<{ endpoint: string; source: string; tlsSkipVerify?: boolean }> = [];
+          if (admin.lanEndpoint) {
+            candidates.push({ endpoint: admin.lanEndpoint, source: 'frpc-lan' });
+          }
+          for (const cand of admin.adminCandidates) {
+            if (cand.endpoint && !candidates.some((x) => x.endpoint === cand.endpoint)) {
+              candidates.push({
+                endpoint: cand.endpoint,
+                source: cand.source,
+                ...(cand.tlsSkipVerify !== undefined ? { tlsSkipVerify: cand.tlsSkipVerify } : {}),
+              });
+            }
+          }
+          if (admin.suggestedEndpoint && !candidates.some((x) => x.endpoint === admin.suggestedEndpoint)) {
+            candidates.push({ endpoint: admin.suggestedEndpoint, source: admin.endpointSource });
+          }
+
+          const attempts: Array<Record<string, unknown>> = [];
+          let adopted: { endpoint: string; source: string; tlsSkipVerify: boolean; nodeId: string; latencyMs: number | null } | null = null;
+          for (const cand of candidates) {
+            let probeOk = false;
+            let message = '';
+            let latencyMs: number | null = null;
+            let tlsSkipVerify = Boolean(cand.tlsSkipVerify);
+            try {
+              const conn = buildConnInputForTest(db, {
+                kind: 'frpc',
+                name: c.clientID || c.hostname || `frpc-${c.key}`,
+                endpoint: cand.endpoint,
+                username,
+                password,
+                tlsSkipVerify,
+                timeoutMs,
+              });
+              if (cand.endpoint.startsWith('https://')) tlsSkipVerify = Boolean(conn.tlsSkipVerify);
+              const r = await testConnectionForNode(db, conn);
+              probeOk = Boolean(r.ok);
+              message = r.message || (probeOk ? '探测成功' : '探测失败');
+              latencyMs = r.latencyMs ?? null;
+              if (!probeOk) {
+                attempts.push({ endpoint: cand.endpoint, source: cand.source, ok: false, message, latencyMs });
+                continue;
+              }
+              attempts.push({ endpoint: cand.endpoint, source: cand.source, ok: true, message, latencyMs });
+
+              const nameSource = c.clientID || c.hostname || `frpc-${c.key}`;
+              const nodeName = String(nameSource).trim().replace(/[^\w\-一-龥]+/g, '-').replace(/^-+|-+$/g, '') || `frpc-${c.key}`;
+              const existing = getSql<any>(db, 'SELECT id FROM nodes WHERE endpoint = ? AND kind = ?', conn.endpoint, 'frpc');
+              if (existing) {
+                adopted = { endpoint: conn.endpoint, source: cand.source, tlsSkipVerify, nodeId: existing.id, latencyMs };
+                break;
+              }
+              const tags = Array.from(new Set([
+                '自动拓扑',
+                cand.source === 'frpc-lan' ? '局域网直连' : 'frps直连',
+                ...extraTags,
+              ]));
+              const created = insertNodeRecord(db, {
+                kind: 'frpc',
+                name: nodeName,
+                endpoint: conn.endpoint,
+                clusterId: f.clusterId,
+                username,
+                password,
+                tlsSkipVerify,
+                timeoutMs,
+                serverAddr: fallbackServerAddr,
+                serverPort: bindPort,
+                clientId: c.clientID || '',
+                upstreamNodeId: f.id,
+                tags,
+              });
+              adopted = { endpoint: conn.endpoint, source: cand.source, tlsSkipVerify, nodeId: created.id, latencyMs };
+              await monitor.refreshNode(created.id, { broadcast: false }).catch(() => undefined);
+              break;
+            } catch (err) {
+              const msg = errorMessage(err);
+              attempts.push({ endpoint: cand.endpoint, source: cand.source, ok: false, message: msg, latencyMs });
+            }
+          }
+
+          if (adopted) {
+            adoptedCount++;
+            items.push({
+              ...baseItem,
+              status: 'adopted',
+              endpoint: adopted.endpoint,
+              source: adopted.source,
+              nodeId: adopted.nodeId,
+              latencyMs: adopted.latencyMs,
+              message: adopted.source === 'frpc-lan'
+                ? `局域网地址 ${adopted.endpoint} 可达，已自动纳管`
+                : `管理地址 ${adopted.endpoint} 可达，已自动纳管`,
+              attempts,
+            });
+          } else {
+            items.push({
+              ...baseItem,
+              status: 'unreachable',
+              message: candidates.length === 0
+                ? '未找到可用的局域网地址或 frps 管理隧道'
+                : '所有候选管理地址均不可达',
+              attempts,
+            });
+          }
+        }
+      }
+
+      const result = {
+        ok: true,
+        total: items.length,
+        adopted: adoptedCount,
+        unreachable: items.filter((x) => x.status === 'unreachable').length,
+        failed: items.filter((x) => x.status === 'failed').length,
+        items,
+      };
+      if (adoptedCount > 0) {
+        writeAudit(db, {
+          userId: req.authUser?.id,
+          username: req.authUser!.username,
+          action: 'node.autoAdopt',
+          resourceType: 'node',
+          targetName: `自动纳管 ${adoptedCount} 个客户端`,
+          status: 'success',
+          detail: `探测 ${items.length} 个未纳管客户端，成功纳管 ${adoptedCount} 个（优先尝试 frpc 局域网地址）`,
+          ip: clientIp(req),
+        });
+        hub.broadcast('nodes');
+        hub.broadcast('overview');
+      }
+      res.json(result);
     }),
   );
 
@@ -1764,7 +1985,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
             opts: {
               frpsId: node.id,
               clusterId: node.clusterId,
-              candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+              candidateEndpoints: [...admin.adminCandidates.map((x) => x.endpoint), ...(admin.lanEndpoint ? [admin.lanEndpoint] : [])],
               matchedProxies,
               managedProxies,
               frpsProxies: proxies,
@@ -1779,6 +2000,7 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
             managedNodeId: managed?.id,
             managedNodeName: managed?.name,
             suggestedEndpoint: admin.suggestedEndpoint,
+            lanEndpoint: admin.lanEndpoint,
             viaFrps: admin.viaFrps,
             adoptNote: admin.adoptNote,
             adminCandidates: admin.adminCandidates,

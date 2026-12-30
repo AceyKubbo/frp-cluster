@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import type { ClientInfoDto, ProxyDto } from '../shared/types';
 import {
   buildFrpcAdminCandidates,
+  buildFrpcLanEndpoint,
   findManagedFrpcForClient,
+  isLanHost,
   matchClientProxies,
   renderAdminAddressTemplate,
   resolveExclusiveCrossMatches,
@@ -399,4 +401,42 @@ test('findManagedFrpcForClient 交叉匹配：同一 frps 上不同 frpc 不合�
     findManagedFrpcForClient([byEpPort, { ...managed[0], clientId: 'fixed-cid' }], { clientID: 'fixed-cid', key: 'fixed-cid' }, { ...baseOpts, matchedProxies: rel, frpsHosts: ['frps-a.example.com'] })?.id,
     'm-mx62',
   );
+});
+
+
+test('局域网地址识别与 lanEndpoint 推导（仅私有/回环地址，公开 clientIP 不生成）', () => {
+  for (const ip of ['10.0.0.8', '172.16.5.4', '172.31.255.1', '192.168.1.10', '127.0.0.1', 'fd12:3456::1', 'fe80::1', '::1']) {
+    assert.equal(isLanHost(ip), true, `${ip} 应为局域网地址`);
+  }
+  for (const ip of ['8.8.8.8', '223.104.38.99', '172.32.0.1', '169.254.169.254', 'example.com', '']) {
+    assert.equal(isLanHost(ip), false, `${ip} 不应识别为局域网地址`);
+  }
+  assert.equal(buildFrpcLanEndpoint({ clientIP: '10.1.1.102' }, 7400), 'http://10.1.1.102:7400');
+  assert.equal(buildFrpcLanEndpoint({ clientIP: '2001:db8::10' }, 7400), '');
+  assert.equal(buildFrpcLanEndpoint({ clientIP: 'fd00::10' }, 7400), 'http://[fd00::10]:7400');
+
+  const lanRes = resolveFrpcAdminEndpoint({
+    client: makeClient({ clientIP: '10.1.1.102' }),
+    matchedProxies: [tcpProxy({ name: 'frpc-admin', localPort: 7400, remotePort: 17400 })],
+    ...baseFrps,
+  });
+  assert.equal(lanRes.lanEndpoint, 'http://10.1.1.102:7400');
+  assert.equal(lanRes.suggestedEndpoint, 'http://frps.example.com:17400', '推荐隧道地址保持不变，局域网地址通过 lanEndpoint 单独给出');
+
+  const publicRes = resolveFrpcAdminEndpoint({
+    client: makeClient({ clientIP: '223.104.38.99' }),
+    matchedProxies: [],
+    ...baseFrps,
+  });
+  assert.equal(publicRes.lanEndpoint, '');
+  assert.equal(publicRes.suggestedEndpoint, '');
+
+  const noTunnelLan = resolveFrpcAdminEndpoint({
+    client: makeClient({ clientIP: '192.168.31.108' }),
+    matchedProxies: [tcpProxy({ name: 'ssh', localPort: 22, remotePort: 20022 })],
+    ...baseFrps,
+  });
+  assert.equal(noTunnelLan.lanEndpoint, 'http://192.168.31.108:7400');
+  assert.equal(noTunnelLan.suggestedEndpoint, '');
+  assert.match(noTunnelLan.adoptNote, /局域网地址/);
 });

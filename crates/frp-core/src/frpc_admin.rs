@@ -10,6 +10,8 @@
 //! - `format_host_for_url(host: &str) -> String`
 //! - `clean_host_input(raw: &str) -> String`
 //! - `is_valid_admin_endpoint_url(endpoint: &str) -> bool`
+//! - `is_lan_host(raw: &str) -> bool`
+//! - `build_frpc_lan_endpoint(client: &Value, web_server_port: Option<i64>) -> String`
 //! - `resolve_frps_dial_host(opts: &Value) -> String`
 //!     - `opts` keys: `frpsEndpoint`, `frpsServerAddr?`, `frpsHostOverride?`
 //! - `build_frpc_admin_candidates(opts: &Value) -> Vec<Value>`
@@ -643,6 +645,88 @@ pub fn is_valid_admin_endpoint_url(endpoint: &str) -> bool {
     true
 }
 
+/// TS `isLanHost(raw: string): boolean`
+pub fn is_lan_host(raw: &str) -> bool {
+    let mut h = trim_js(raw).to_lowercase();
+    h = BRACKETS_EDGE_RE.replace_all(&h, "").into_owned();
+    if h.is_empty() || is_blocked_metadata_host(&h) {
+        return false;
+    }
+    if let Some(rest) = h.strip_prefix("::ffff:") {
+        h = rest.to_string();
+    }
+    let parts: Vec<&str> = h.split('.').collect();
+    if parts.len() == 4 && parts.iter().all(|x| x.chars().all(|c| c.is_ascii_digit())) {
+        let nums: Vec<u32> = parts.iter().map(|x| x.parse::<u32>().unwrap_or(999)).collect();
+        if nums.iter().any(|n| *n > 255) {
+            return false;
+        }
+        let (a, b) = (nums[0], nums[1]);
+        if a == 10 {
+            return true;
+        }
+        if a == 172 && (16..=31).contains(&b) {
+            return true;
+        }
+        if a == 192 && b == 168 {
+            return true;
+        }
+        if a == 127 {
+            return true;
+        }
+        return false;
+    }
+    if !h.contains(':') {
+        return false;
+    }
+    if h == "::1" {
+        return true;
+    }
+    // IPv6 ULA fc00::/7 与 link-local fe80::/10（与 TS 正则保持一致）
+    if let Some(head) = h.split(':').next() {
+        let hb = head.as_bytes();
+        if (2..=4).contains(&hb.len())
+            && hb.iter().all(|b| b.is_ascii_hexdigit())
+            && hb[0] == b'f'
+            && (hb[1] == b'c' || hb[1] == b'd')
+        {
+            return true;
+        }
+        if (3..=4).contains(&hb.len())
+            && hb.iter().all(|b| b.is_ascii_hexdigit())
+            && hb[0] == b'f'
+            && hb[1] == b'e'
+            && matches!(hb[2], b'8' | b'9' | b'a' | b'b')
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// TS `buildFrpcLanEndpoint(client, webServerPort): string`
+pub fn build_frpc_lan_endpoint(client: &Value, web_server_port: Option<i64>) -> String {
+    let web_port = match web_server_port {
+        Some(p) if p > 0 => p,
+        _ => DEFAULT_FRPC_WEB_SERVER_PORT,
+    };
+    let ip_val = client.get("clientIP");
+    let ip_raw = match ip_val {
+        Some(v) if js_truthy(v) => js_string(v),
+        _ => String::new(),
+    };
+    let ip = trim_js(&ip_raw).to_string();
+    if ip.is_empty() || !is_lan_host(&ip) {
+        return String::new();
+    }
+    let endpoint = format!("http://{}:{}", format_host_for_url(&ip), web_port);
+    if is_valid_admin_endpoint_url(&endpoint) {
+        endpoint
+    } else {
+        String::new()
+    }
+}
+
 fn obj_or_empty(v: Option<&Value>) -> Value {
     match v {
         Some(v) if js_truthy(v) => v.clone(),
@@ -1036,8 +1120,11 @@ pub fn resolve_frpc_admin_endpoint(opts: &Value) -> Value {
     cand_opts.insert("webServerPort".to_string(), json!(web_port));
     let admin_candidates = build_frpc_admin_candidates(&Value::Object(cand_opts));
     let best = admin_candidates.first();
-
     let client = opts.get("client");
+    let lan_endpoint = build_frpc_lan_endpoint(
+        client.unwrap_or(&Value::Null),
+        Some(web_port),
+    );
     let client_online = client.and_then(|c| c.get("online")) != Some(&Value::Bool(false));
     let template = trim_js(&str_or_empty(opts.get("addressTemplate"))).to_string();
 
@@ -1078,6 +1165,7 @@ pub fn resolve_frpc_admin_endpoint(opts: &Value) -> Value {
         return json!({
             "suggestedEndpoint": suggested_endpoint,
             "endpointSource": if valid { "template" } else { "none" },
+            "lanEndpoint": lan_endpoint,
             "viaFrps": via_frps,
             "directlyAdoptable": directly_adoptable,
             "usesClientIP": uses_client_ip,
@@ -1106,6 +1194,7 @@ pub fn resolve_frpc_admin_endpoint(opts: &Value) -> Value {
         return json!({
             "suggestedEndpoint": best.get("endpoint").cloned().unwrap_or(Value::String(String::new())),
             "endpointSource": best.get("source").cloned().unwrap_or(Value::String("none".to_string())),
+            "lanEndpoint": lan_endpoint,
             "viaFrps": true,
             "directlyAdoptable": directly_adoptable,
             "usesClientIP": false,
@@ -1117,7 +1206,11 @@ pub fn resolve_frpc_admin_endpoint(opts: &Value) -> Value {
     }
 
     let adopt_note = if client_online {
-        format!("未发现指向本地 webServer(:{web_port}) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址")
+        if lan_endpoint.is_empty() {
+            format!("未发现指向本地 webServer(:{web_port}) 的 frps 隧道，默认不采用客户端上报的动态公网 IP；可手动填写内网/VPN 管理地址")
+        } else {
+            format!("未发现指向本地 webServer(:{web_port}) 的 frps 隧道；检测到局域网地址 {lan_endpoint}，自动纳管时将优先探测该地址是否可达")
+        }
     } else {
         format!("客户端离线且未发现指向 webServer(:{web_port}) 的 frps 管理隧道，默认不采用其动态公网 IP")
     };
@@ -1125,6 +1218,7 @@ pub fn resolve_frpc_admin_endpoint(opts: &Value) -> Value {
     json!({
         "suggestedEndpoint": "",
         "endpointSource": "none",
+        "lanEndpoint": lan_endpoint,
         "viaFrps": false,
         "directlyAdoptable": false,
         "usesClientIP": false,

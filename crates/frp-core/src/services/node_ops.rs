@@ -7,13 +7,14 @@ use crate::db::{all_sql, get_one, NodeConnInput};
 use crate::error::{CoreError, CoreResult};
 use crate::frp::service::{self, ConfigWriteOptions};
 use crate::frpc_admin::{
-    match_client_proxies, resolve_exclusive_cross_matches, resolve_frpc_admin_endpoint,
-    resolve_frps_dial_host,
+    clean_host_input, match_client_proxies, resolve_exclusive_cross_matches,
+    resolve_frpc_admin_endpoint, resolve_frps_dial_host,
 };
 use crate::jsutil::{
-    body_obj, js_string, js_to_number, js_truthy, now_iso, now_ms, qstr, str_nullish_empty,
-    str_or_empty, to_number,
+    body_obj, js_string, js_to_number, js_truthy, now_iso, now_ms, parse_tags, qstr,
+    str_nullish_empty, str_or_empty, to_number,
 };
+use crate::services::nodes::{build_conn_input_for_test, insert_node_record, NodeRecordOptions};
 use crate::model::NodeDto;
 use crate::runtime::RuntimeCore;
 use chrono::{SecondsFormat, TimeZone, Utc};
@@ -143,7 +144,7 @@ fn insert_managed_fields(target: &mut Map<String, Value>, managed: &Option<Value
 }
 
 fn candidate_endpoints(admin: &Value) -> Value {
-    let arr: Vec<Value> = admin
+    let mut arr: Vec<Value> = admin
         .get("adminCandidates")
         .and_then(Value::as_array)
         .map(|list| {
@@ -152,6 +153,9 @@ fn candidate_endpoints(admin: &Value) -> Value {
                 .collect()
         })
         .unwrap_or_default();
+    if let Some(le) = admin.get("lanEndpoint").filter(|v| js_truthy(v)) {
+        arr.push(le.clone());
+    }
     Value::Array(arr)
 }
 
@@ -327,6 +331,7 @@ async fn discover_clients(
                 &admin,
                 &[
                     "suggestedEndpoint",
+                    "lanEndpoint",
                     "endpointSource",
                     "viaFrps",
                     "directlyAdoptable",
@@ -353,6 +358,450 @@ async fn discover_clients(
         "frpsHost": frps_host,
         "webServerPort": web_port_json,
     })))
+}
+
+fn sanitize_auto_adopt_name(raw: &str, key: &str) -> String {
+    let mut out = String::new();
+    let mut last_dash = false;
+    for ch in raw.trim().chars() {
+        if ch.is_alphanumeric() || ch == '_' || ch == '-' {
+            out.push(ch);
+            last_dash = false;
+        } else if !last_dash {
+            out.push('-');
+            last_dash = true;
+        }
+    }
+    let trimmed = out.trim_matches('-').to_string();
+    if trimmed.is_empty() {
+        if key.is_empty() {
+            "frpc".to_string()
+        } else {
+            format!("frpc-{key}")
+        }
+    } else {
+        trimmed
+    }
+}
+
+// ---------------------------------------------------------------------------
+// POST /nodes/auto-adopt
+// ---------------------------------------------------------------------------
+
+async fn auto_adopt_clients(
+    core: Arc<RuntimeCore>,
+    ctx: RequestContext,
+    req: ApiRequest,
+) -> CoreResult<ApiResponse> {
+    let body = body_obj(&req.body);
+    let frps_node_id = str_or_empty(body.get("frpsNodeId")).trim().to_string();
+
+    let wp_num = body
+        .get("webServerPort")
+        .map(js_to_number)
+        .unwrap_or(f64::NAN);
+    let wp_or = if wp_num == 0.0 || wp_num.is_nan() {
+        7400.0
+    } else {
+        wp_num
+    };
+    let web_server_port = wp_or.max(1.0).min(65535.0);
+    let wp_json = num_json(web_server_port);
+
+    let username = match body.get("username") {
+        Some(v) if !v.is_null() => js_string(v).trim().to_string(),
+        _ => String::new(),
+    };
+    let password = match body.get("password") {
+        Some(v) if !v.is_null() => js_string(v),
+        _ => String::new(),
+    };
+    let timeout_num = match body.get("timeoutMs") {
+        Some(v) if !v.is_null() => js_to_number(v),
+        _ => 0.0,
+    };
+    let timeout_ms = if timeout_num.is_finite() && timeout_num > 0.0 {
+        timeout_num.max(500.0).min(30000.0)
+    } else {
+        4000.0
+    };
+    let timeout_json = num_json(timeout_ms);
+    let extra_tags = parse_tags(body.get("tags"));
+
+    let frps_list: Vec<NodeDto> = if !frps_node_id.is_empty() {
+        let nid = frps_node_id.clone();
+        let nid_check = nid.clone();
+        let raw = core
+            .db
+            .run(move |conn| {
+                let raw = get_node_or_404(conn, &nid_check)?;
+                if str_or_empty(raw.get("kind")) != "frps" {
+                    return Err(CoreError::bad_request("只能从 frps 服务端节点发现客户端"));
+                }
+                Ok(raw)
+            })
+            .await?;
+        let _ = raw;
+        let dto = core
+            .db
+            .run(move |conn| {
+                get_node_dto(conn, &nid)?
+                    .ok_or_else(|| CoreError::not_found("节点不存在或已被删除"))
+            })
+            .await?;
+        vec![dto]
+    } else {
+        core.db
+            .run(|conn| {
+                Ok(list_node_dtos(conn)?
+                    .into_iter()
+                    .filter(|n| n.kind == "frps")
+                    .collect::<Vec<_>>())
+            })
+            .await?
+    };
+
+    let mut items: Vec<Value> = Vec::new();
+    let mut adopted_count: usize = 0;
+
+    for f in frps_list {
+        let _ = refresh_node_value(&core, &f.id, false).await;
+
+        let (state, frpc_nodes_val, managed_proxies_val) = {
+            let nid = f.id.clone();
+            core.db
+                .run(move |conn| {
+                    let s = get_node_state_row(conn, &nid)?;
+                    let frpc_nodes: Vec<NodeDto> = list_node_dtos(conn)?
+                        .into_iter()
+                        .filter(|n| n.kind == "frpc")
+                        .collect();
+                    let mp = frpc_managed_proxies_json(conn, &frpc_nodes)?;
+                    Ok((s, serde_json::to_value(frpc_nodes)?, mp))
+                })
+                .await?
+        };
+
+        let clients = json_parse(state.as_ref().and_then(|s| s.get("clients_json")), json!([]));
+        let proxies = json_parse(state.as_ref().and_then(|s| s.get("proxies_json")), json!([]));
+        let server_info = match state
+            .as_ref()
+            .and_then(|s| s.get("server_info_json"))
+            .filter(|v| js_truthy(v))
+        {
+            Some(v) => json_parse(Some(v), Value::Null),
+            None => Value::Null,
+        };
+
+        let mut prepared: Vec<(Value, Value, Value)> = Vec::new();
+        let mut requests: Vec<Value> = Vec::new();
+        if let Some(list) = clients.as_array() {
+            for (idx, c) in list.iter().enumerate() {
+                let matched_vec = match_client_proxies(&proxies, c);
+                let matched_val = Value::Array(matched_vec.clone());
+                let admin = resolve_frpc_admin_endpoint(&json!({
+                    "client": c,
+                    "matchedProxies": matched_val,
+                    "frpsEndpoint": f.endpoint,
+                    "frpsServerAddr": f.server_addr,
+                    "serverInfo": server_info,
+                    "webServerPort": wp_json,
+                }));
+                requests.push(json!({
+                    "key": idx.to_string(),
+                    "client": c,
+                    "opts": {
+                        "frpsId": f.id,
+                        "clusterId": f.cluster_id,
+                        "candidateEndpoints": candidate_endpoints(&admin),
+                        "matchedProxies": matched_val,
+                        "managedProxies": managed_proxies_val,
+                        "frpsProxies": proxies,
+                        "frpsHosts": [
+                            f.server_addr,
+                            f.endpoint,
+                            admin.get("frpsHost").cloned().unwrap_or(Value::Null),
+                            server_info.get("serverAddr").cloned().unwrap_or(Value::Null),
+                            server_info.get("server_addr").cloned().unwrap_or(Value::Null),
+                        ],
+                    },
+                }));
+                prepared.push((c.clone(), matched_val, admin));
+            }
+        }
+        let resolved = resolve_exclusive_cross_matches(&frpc_nodes_val, &Value::Array(requests));
+
+        let mut bind_port = to_number(
+            server_info
+                .get("bindPort")
+                .or_else(|| server_info.get("bind_port")),
+            0.0,
+        ) as i64;
+        if bind_port <= 0 {
+            bind_port = f.server_port.unwrap_or(7000);
+        }
+        if bind_port <= 0 {
+            bind_port = 7000;
+        }
+        let fallback_server_addr = if !f.server_addr.trim().is_empty() {
+            f.server_addr.clone()
+        } else {
+            let h = clean_host_input(&f.endpoint);
+            if h.is_empty() {
+                "127.0.0.1".to_string()
+            } else {
+                h
+            }
+        };
+
+        for (idx, (c, _matched, admin)) in prepared.into_iter().enumerate() {
+            if let Some(mv) = resolved.get(idx.to_string()) {
+                if !mv.is_null() {
+                    continue;
+                }
+            }
+            let client_id = str_or_empty(c.get("clientID"));
+            let hostname = str_or_empty(c.get("hostname"));
+            let client_ip = str_or_empty(c.get("clientIP"));
+            let client_key = str_or_empty(c.get("key"));
+            let base_item = json!({
+                "clientId": client_id,
+                "hostname": hostname,
+                "clientIP": client_ip,
+            });
+
+            if !c.get("online").map(js_truthy).unwrap_or(false) {
+                let mut item = base_item.clone();
+                item["status"] = json!("offline");
+                item["message"] = json!("客户端当前离线，跳过自动纳管");
+                item["attempts"] = json!([]);
+                items.push(item);
+                continue;
+            }
+
+            let mut candidates: Vec<(String, String, bool)> = Vec::new();
+            if let Some(le) = admin.get("lanEndpoint").and_then(Value::as_str) {
+                if !le.is_empty() {
+                    candidates.push((le.to_string(), "frpc-lan".to_string(), false));
+                }
+            }
+            if let Some(arr) = admin.get("adminCandidates").and_then(Value::as_array) {
+                for cand in arr {
+                    let ep = str_or_empty(cand.get("endpoint"));
+                    if ep.is_empty() || candidates.iter().any(|x| x.0 == ep) {
+                        continue;
+                    }
+                    let src = str_or_empty(cand.get("source"));
+                    let tls = cand.get("tlsSkipVerify").map(js_truthy).unwrap_or(false);
+                    candidates.push((ep, src, tls));
+                }
+            }
+            let suggested = str_or_empty(admin.get("suggestedEndpoint"));
+            if !suggested.is_empty() && !candidates.iter().any(|x| x.0 == suggested) {
+                candidates.push((suggested, str_or_empty(admin.get("endpointSource")), false));
+            }
+
+            let name_source = if !client_id.is_empty() {
+                client_id.clone()
+            } else if !hostname.is_empty() {
+                hostname.clone()
+            } else {
+                format!("frpc-{}", if client_key.is_empty() { "unknown" } else { client_key.as_str() })
+            };
+
+            let mut attempts: Vec<Value> = Vec::new();
+            let mut adopted: Option<(String, String, String, Value)> = None;
+
+            for (endpoint, source, tls_skip) in &candidates {
+                let test_body = json!({
+                    "kind": "frpc",
+                    "name": name_source,
+                    "endpoint": endpoint,
+                    "username": username,
+                    "password": password,
+                    "tlsSkipVerify": tls_skip,
+                    "timeoutMs": timeout_json,
+                });
+                let sec = core.security.clone();
+                let tb = test_body.clone();
+                let conn_res = core
+                    .db
+                    .run(move |conn| build_conn_input_for_test(conn, &tb, &sec))
+                    .await;
+                let conn = match conn_res {
+                    Ok(c2) => c2,
+                    Err(err) => {
+                        attempts.push(json!({
+                            "endpoint": endpoint,
+                            "source": source,
+                            "ok": false,
+                            "message": err.message,
+                            "latencyMs": Value::Null,
+                        }));
+                        continue;
+                    }
+                };
+                let eff_tls = conn.tls_skip_verify;
+                let r = if let Some(trigger) = core.node_probe_trigger() {
+                    match trigger.test_connection(&conn).await {
+                        Ok(v) => v,
+                        Err(e) => json!({
+                            "ok": false,
+                            "latencyMs": Value::Null,
+                            "message": e.message,
+                        }),
+                    }
+                } else {
+                    service::test_connection_value(&core, &conn).await
+                };
+                let probe_ok = truthy_opt(r.get("ok"));
+                let msg = str_or_empty(r.get("message"));
+                let latency = r.get("latencyMs").cloned().unwrap_or(Value::Null);
+                attempts.push(json!({
+                    "endpoint": endpoint,
+                    "source": source,
+                    "ok": probe_ok,
+                    "message": msg,
+                    "latencyMs": latency,
+                }));
+                if !probe_ok {
+                    continue;
+                }
+
+                let node_name = sanitize_auto_adopt_name(&name_source, &client_key);
+                let ep_norm = conn.endpoint.clone();
+                let ep_check = ep_norm.clone();
+                let existing_id = core
+                    .db
+                    .run(move |conn| {
+                        let existing = get_one(
+                            conn,
+                            "SELECT id FROM nodes WHERE endpoint = ?1 AND kind = 'frpc'",
+                            &[json!(ep_check)],
+                        )?;
+                        Ok(existing.map(|r| str_or_empty(r.get("id"))))
+                    })
+                    .await?;
+                if let Some(eid) = existing_id.filter(|s| !s.is_empty()) {
+                    adopted = Some((ep_norm, source.clone(), eid, latency));
+                    break;
+                }
+
+                let mut tags = vec![
+                    "自动拓扑".to_string(),
+                    if source == "frpc-lan" {
+                        "局域网直连".to_string()
+                    } else {
+                        "frps直连".to_string()
+                    },
+                ];
+                for t in &extra_tags {
+                    if !tags.contains(t) {
+                        tags.push(t.clone());
+                    }
+                }
+                let mut input = Map::new();
+                input.insert("kind".to_string(), json!("frpc"));
+                input.insert("name".to_string(), json!(node_name));
+                input.insert("endpoint".to_string(), json!(ep_norm));
+                input.insert("clusterId".to_string(), json!(f.cluster_id));
+                input.insert("username".to_string(), json!(username));
+                input.insert("password".to_string(), json!(password));
+                input.insert("tlsSkipVerify".to_string(), json!(eff_tls));
+                input.insert("timeoutMs".to_string(), timeout_json.clone());
+                input.insert("serverAddr".to_string(), json!(fallback_server_addr));
+                input.insert("serverPort".to_string(), json!(bind_port));
+                input.insert("clientId".to_string(), json!(client_id));
+                input.insert("upstreamNodeId".to_string(), json!(f.id));
+                input.insert("tags".to_string(), json!(tags));
+
+                let sec2 = core.security.clone();
+                let inp = input.clone();
+                let fallback_cluster = f.cluster_id.clone();
+                let created = core
+                    .db
+                    .run(move |conn| {
+                        insert_node_record(
+                            conn,
+                            &inp,
+                            &NodeRecordOptions {
+                                allow_auto_cluster: false,
+                                fallback_cluster_id: Some(fallback_cluster),
+                            },
+                            &sec2,
+                        )
+                    })
+                    .await?;
+                let _ = refresh_node_value(&core, &created.id, false).await;
+                adopted = Some((ep_norm, source.clone(), created.id, latency));
+                break;
+            }
+
+            if let Some((endpoint, source, node_id, latency)) = adopted {
+                adopted_count += 1;
+                let mut item = base_item;
+                item["status"] = json!("adopted");
+                item["endpoint"] = json!(endpoint);
+                item["source"] = json!(source);
+                item["nodeId"] = json!(node_id);
+                item["latencyMs"] = latency;
+                item["message"] = json!(if source == "frpc-lan" {
+                    format!("局域网地址 {endpoint} 可达，已自动纳管")
+                } else {
+                    format!("管理地址 {endpoint} 可达，已自动纳管")
+                });
+                item["attempts"] = Value::Array(attempts);
+                items.push(item);
+            } else {
+                let mut item = base_item;
+                item["status"] = json!("unreachable");
+                item["message"] = json!(if candidates.is_empty() {
+                    "未找到可用的局域网地址或 frps 管理隧道"
+                } else {
+                    "所有候选管理地址均不可达"
+                });
+                item["attempts"] = Value::Array(attempts);
+                items.push(item);
+            }
+        }
+    }
+
+    let total = items.len();
+    let unreachable = items
+        .iter()
+        .filter(|x| x.get("status").and_then(Value::as_str) == Some("unreachable"))
+        .count();
+    let failed = items
+        .iter()
+        .filter(|x| x.get("status").and_then(Value::as_str) == Some("failed"))
+        .count();
+    let result = json!({
+        "ok": true,
+        "total": total,
+        "adopted": adopted_count,
+        "unreachable": unreachable,
+        "failed": failed,
+        "items": items,
+    });
+
+    if adopted_count > 0 {
+        let uid = ctx.user.as_ref().map(|u| u.id.clone());
+        let uname = ctx.username();
+        let audit = audit_entry(
+            &uid,
+            &uname,
+            "node.autoAdopt",
+            "",
+            &format!("自动纳管 {adopted_count} 个客户端"),
+            Some("success"),
+            &format!("探测 {total} 个未纳管客户端，成功纳管 {adopted_count} 个（优先尝试 frpc 局域网地址）"),
+        );
+        write_node_audit(&core, audit).await?;
+        core.broadcast("nodes");
+        core.broadcast("overview");
+    }
+
+    Ok(ApiResponse::ok(result))
 }
 
 // ---------------------------------------------------------------------------
@@ -476,7 +925,7 @@ async fn get_node_detail(
                 put_admin_client_fields(
                     &mut m,
                     &admin,
-                    &["suggestedEndpoint", "viaFrps", "adoptNote", "adminCandidates"],
+                    &["suggestedEndpoint", "lanEndpoint", "viaFrps", "adoptNote", "adminCandidates"],
                 );
                 enriched.push(Value::Object(m));
             }
@@ -1246,6 +1695,7 @@ async fn run_node_action(
 pub fn routes() -> Vec<(&'static str, &'static str, crate::api::HandlerFn)> {
     vec![
         ("POST", "/nodes/discover", boxed_handler(discover_clients)),
+        ("POST", "/nodes/auto-adopt", boxed_handler(auto_adopt_clients)),
         ("GET", "/nodes/:id", boxed_handler(get_node_detail)),
         ("POST", "/nodes/:id/probe", boxed_handler(probe_node)),
         ("GET", "/nodes/:id/metrics", boxed_handler(get_node_metrics)),
