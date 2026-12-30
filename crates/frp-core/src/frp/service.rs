@@ -1121,6 +1121,168 @@ pub async fn refresh_node_core(
     }
 }
 
+fn normalize_match_host(raw: &str) -> String {
+    crate::frpc_admin::clean_host_input(raw)
+        .trim()
+        .trim_end_matches('.')
+        .to_lowercase()
+}
+
+fn frps_bind_port_from_row(row: &Map<String, Value>, server_info: &Value) -> i64 {
+    let from_info = mget(server_info, "bindPort")
+        .or_else(|| mget(server_info, "bind_port"))
+        .map(js_to_number)
+        .filter(|n| n.is_finite() && *n > 0.0);
+    if let Some(p) = from_info {
+        return p as i64;
+    }
+    match row.get("server_port") {
+        Some(v) if js_truthy(v) => {
+            let n = js_to_number(v);
+            if n.is_finite() && n > 0.0 {
+                n as i64
+            } else {
+                7000
+            }
+        }
+        _ => 7000,
+    }
+}
+
+fn frps_matches_config_endpoint(row: &Map<String, Value>, server_info: &Value, host: &str, port: i64) -> bool {
+    if host.is_empty() || frps_bind_port_from_row(row, server_info) != port {
+        return false;
+    }
+    let mut candidates = vec![
+        normalize_match_host(&str_or_empty(row.get("server_addr"))),
+        normalize_match_host(&str_or_empty(row.get("endpoint"))),
+    ];
+    if row.get("ssh_enabled").map(js_truthy).unwrap_or(false) {
+        candidates.push(normalize_match_host(&str_or_empty(row.get("ssh_host"))));
+    }
+    if let Some(si) = mget(server_info, "serverAddr") {
+        candidates.push(normalize_match_host(&js_string(si)));
+    }
+    if let Some(si) = mget(server_info, "server_addr") {
+        candidates.push(normalize_match_host(&js_string(si)));
+    }
+    candidates.iter().any(|c| !c.is_empty() && c == host)
+}
+
+/// Best-effort reconcile of an frpc node's upstream frps against its own config file.
+/// Returns `Ok(true)` when the node record was updated.
+pub async fn reconcile_frpc_upstream_from_config(
+    core: &Arc<RuntimeCore>,
+    node_id: &str,
+    conn: &NodeConnInput,
+) -> CoreResult<bool> {
+    if conn.kind != "frpc" {
+        return Ok(false);
+    }
+    let cfg = match read_node_config_service(core, conn).await {
+        Ok(v) => v,
+        Err(_) => return Ok(false),
+    };
+    let content = str_or_empty(cfg.get("content"));
+    if content.trim().is_empty() {
+        return Ok(false);
+    }
+    let info = crate::frp::toml::parse_frpc_topology_config(&content);
+    let cfg_addr = info.server_addr.trim().to_string();
+    let cfg_host = normalize_match_host(&cfg_addr);
+    if cfg_host.is_empty() {
+        return Ok(false);
+    }
+    let cfg_port = if info.server_port >= 1 && info.server_port <= 65535 {
+        info.server_port
+    } else {
+        7000
+    };
+    let cfg_client_id = info.client_id.trim().to_string();
+
+    let nid = node_id.to_string();
+    let nid_match = node_id.to_string();
+    let cfg_addr_c = cfg_addr.clone();
+    let cfg_host_c = cfg_host.clone();
+    let cfg_client_id_c = cfg_client_id.clone();
+    let changed = core
+        .db
+        .run(move |db| {
+            let Some(node_row) = get_one(db, "SELECT * FROM nodes WHERE id = ?1", &[json!(nid)])? else {
+                return Ok(false);
+            };
+            let frps_rows = all_sql(
+                db,
+                "SELECT n.*, s.server_info_json AS st_server_info_json, s.status AS st_status
+                 FROM nodes n LEFT JOIN node_states s ON s.node_id = n.id
+                 WHERE n.kind = 'frps'",
+                &[],
+            )?;
+
+            let mut matched: Vec<(String, String, String)> = Vec::new();
+            for row in &frps_rows {
+                let server_info = json_parse(row.get("st_server_info_json"), json!({}));
+                if frps_matches_config_endpoint(row, &server_info, &cfg_host_c, cfg_port) {
+                    matched.push((
+                        str_or_empty(row.get("id")),
+                        str_or_empty(row.get("cluster_id")),
+                        str_or_empty(row.get("st_status")),
+                    ));
+                }
+            }
+            if matched.is_empty() {
+                return Ok(false);
+            }
+            let current_upstream = str_or_empty(node_row.get("upstream_node_id"));
+            let node_cluster = str_or_empty(node_row.get("cluster_id"));
+            let chosen = if matched.len() == 1 {
+                matched[0].clone()
+            } else {
+                matched
+                    .iter()
+                    .find(|(id, _, _)| !current_upstream.is_empty() && *id == current_upstream)
+                    .or_else(|| matched.iter().find(|(_, cluster, _)| *cluster == node_cluster))
+                    .or_else(|| matched.iter().find(|(_, _, status)| status == "online"))
+                    .unwrap_or(&matched[0])
+                    .clone()
+            };
+            let target_upstream = chosen.0;
+
+            let cur_addr = str_or_empty(node_row.get("server_addr"));
+            let cur_port = match node_row.get("server_port") {
+                Some(v) if js_truthy(v) => Some(js_to_number(v) as i64),
+                _ => None,
+            };
+            let cur_client = str_or_empty(node_row.get("client_id"));
+            let target_client = if cfg_client_id_c.is_empty() { cur_client.clone() } else { cfg_client_id_c.clone() };
+            let changed = current_upstream != target_upstream
+                || cur_addr != cfg_addr_c
+                || cur_port != Some(cfg_port)
+                || cur_client != target_client;
+            if !changed {
+                return Ok(false);
+            }
+            run_sql(
+                db,
+                "UPDATE nodes SET upstream_node_id = ?1, server_addr = ?2, server_port = ?3, client_id = ?4, updated_at = ?5 WHERE id = ?6",
+                &[
+                    json!(target_upstream),
+                    json!(cfg_addr_c),
+                    json!(cfg_port),
+                    json!(target_client),
+                    json!(now_iso()),
+                    json!(nid_match),
+                ],
+            )?;
+            Ok(true)
+        })
+        .await?;
+    if changed {
+        tracing::info!(node_id = %node_id, "frpc 上游 frps 已按配置文件校正");
+    }
+    Ok(changed)
+}
+
 async fn do_refresh_node(core: &Arc<RuntimeCore>, node_id: &str, broadcast: bool) -> CoreResult<Value> {
     let sec = core.security.clone();
     let nid_c = node_id.to_string();
@@ -1135,6 +1297,9 @@ async fn do_refresh_node(core: &Arc<RuntimeCore>, node_id: &str, broadcast: bool
 
     match collect_node_runtime(core, &conn).await {
         Ok(runtime) => {
+            if conn.kind == "frpc" {
+                let _ = reconcile_frpc_upstream_from_config(core, node_id, &conn).await;
+            }
             let now_ms_v = now_ms();
             let now = now_iso();
             let data = serde_json::to_value(&runtime).unwrap_or(Value::Null);

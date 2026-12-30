@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { NodeDto, NodeSummary } from '../shared/types.js';
 import { HttpError } from './errors.js';
 import {
+  allSql,
   getNodeDto,
   getNodeRaw,
   getNodeStateRow,
@@ -14,9 +15,36 @@ import {
   runSql,
   upsertNodeState,
   uuid,
+  type NodeConnInput,
 } from './db.js';
 import type { SseHub } from './events.js';
-import { collectNodeRuntime, isDemoConn, type RuntimeWithSummary } from './frp/service.js';
+import { collectNodeRuntime, isDemoConn, readNodeConfigService, type RuntimeWithSummary } from './frp/service.js';
+import { extractFrpcTopologyFromConfig } from './toml.js';
+import { cleanHostInput } from '../shared/frpcAdmin.js';
+
+function normalizeMatchHost(raw: unknown): string {
+  return cleanHostInput(String(raw || '')).replace(/\.$/, '').toLowerCase();
+}
+
+function frpsEffectivePort(row: any, serverInfo: any): number {
+  const infoPort = Number(serverInfo?.bindPort ?? serverInfo?.bind_port ?? 0);
+  if (Number.isFinite(infoPort) && infoPort > 0) return Math.trunc(infoPort);
+  const rowPort = Number(row?.server_port);
+  if (Number.isFinite(rowPort) && rowPort > 0) return Math.trunc(rowPort);
+  return 7000;
+}
+
+function frpsMatchesConfigEndpoint(row: any, serverInfo: any, host: string, port: number): boolean {
+  if (!host || frpsEffectivePort(row, serverInfo) !== port) return false;
+  const candidates = [
+    normalizeMatchHost(row.server_addr),
+    normalizeMatchHost(cleanHostInput(String(row.endpoint || ''))),
+  ];
+  if (Number(row.ssh_enabled)) candidates.push(normalizeMatchHost(row.ssh_host));
+  if (serverInfo?.serverAddr) candidates.push(normalizeMatchHost(serverInfo.serverAddr));
+  if (serverInfo?.server_addr) candidates.push(normalizeMatchHost(serverInfo.server_addr));
+  return candidates.some((c) => c !== '' && c === host);
+}
 
 export function upsertActiveAlert(
   db: DatabaseSync,
@@ -237,6 +265,79 @@ export class MonitorService {
     return { trafficIn, trafficOut, rateIn, rateOut };
   }
 
+  private async reconcileFrpcUpstream(nodeId: string, conn: NodeConnInput): Promise<boolean> {
+    if (conn.kind !== 'frpc') return false;
+    let cfg: { content: string };
+    try {
+      cfg = await readNodeConfigService(this.db, conn);
+    } catch {
+      return false;
+    }
+    const content = String(cfg?.content || '');
+    if (!content.trim()) return false;
+    const info = extractFrpcTopologyFromConfig(content);
+    const cfgAddr = String(info.serverAddr || '').trim();
+    const cfgHost = normalizeMatchHost(cfgAddr);
+    if (!cfgHost) return false;
+    const cfgPort =
+      Number.isInteger(info.serverPort) && info.serverPort >= 1 && info.serverPort <= 65535
+        ? info.serverPort
+        : 7000;
+    const cfgClientId = String(info.clientId || '').trim();
+
+    const nodeRow = getNodeRaw(this.db, nodeId);
+    if (!nodeRow) return false;
+    const frpsRows = allSql<any>(
+      this.db,
+      `SELECT n.*, s.server_info_json AS st_server_info_json, s.status AS st_status
+       FROM nodes n LEFT JOIN node_states s ON s.node_id = n.id
+       WHERE n.kind = 'frps'`,
+    );
+    const matched: Array<{ id: string; clusterId: string; status: string }> = [];
+    for (const r of frpsRows) {
+      const serverInfo = jsonParse<Record<string, any> | null>(r.st_server_info_json, null);
+      if (frpsMatchesConfigEndpoint(r, serverInfo, cfgHost, cfgPort)) {
+        matched.push({
+          id: String(r.id || ''),
+          clusterId: String(r.cluster_id || ''),
+          status: String(r.st_status || ''),
+        });
+      }
+    }
+    if (matched.length === 0) return false;
+    const currentUpstream = String(nodeRow.upstream_node_id || '');
+    const nodeCluster = String(nodeRow.cluster_id || '');
+    const chosen =
+      matched.length === 1
+        ? matched[0]
+        : matched.find((m) => currentUpstream && m.id === currentUpstream) ||
+          matched.find((m) => m.clusterId === nodeCluster) ||
+          matched.find((m) => m.status === 'online') ||
+          matched[0];
+    const curAddr = String(nodeRow.server_addr || '');
+    const curPortRaw = nodeRow.server_port === null || nodeRow.server_port === undefined ? null : Number(nodeRow.server_port);
+    const curPort = curPortRaw !== null && Number.isFinite(curPortRaw) ? curPortRaw : null;
+    const curClient = String(nodeRow.client_id || '');
+    const targetClient = cfgClientId || curClient;
+    const changed =
+      currentUpstream !== chosen.id ||
+      curAddr !== cfgAddr ||
+      curPort !== cfgPort ||
+      curClient !== targetClient;
+    if (!changed) return false;
+    runSql(
+      this.db,
+      'UPDATE nodes SET upstream_node_id = ?, server_addr = ?, server_port = ?, client_id = ?, updated_at = ? WHERE id = ?',
+      chosen.id,
+      cfgAddr,
+      cfgPort,
+      targetClient,
+      nowIso(),
+      nodeId,
+    );
+    return true;
+  }
+
   private async doRefreshNode(
     nodeId: string,
     opts: { broadcast?: boolean },
@@ -248,6 +349,13 @@ export class MonitorService {
 
     try {
       const runtime = await collectNodeRuntime(this.db, conn);
+      if (conn.kind === 'frpc') {
+        try {
+          await this.reconcileFrpcUpstream(nodeId, conn);
+        } catch {
+          // 配置文件读取失败时保持原有拓扑关联，不影响节点探测
+        }
+      }
       const nowMs = Date.now();
       const now = new Date(nowMs).toISOString();
       const prevState = getNodeStateRow(this.db, nodeId);
