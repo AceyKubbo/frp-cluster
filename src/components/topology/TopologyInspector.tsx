@@ -58,6 +58,7 @@ export function TopologyInspector({
   onSelectNode,
   onClearSelection,
   onRefreshTopology,
+  onRemoveNode,
 }: {
   selection: TopoSelection;
   graph: TopologyGraph | null;
@@ -68,6 +69,7 @@ export function TopologyInspector({
   onSelectNode: (graphNodeId: string) => void;
   onClearSelection: () => void;
   onRefreshTopology: () => void;
+  onRemoveNode?: (refId: string) => void;
 }) {
   const toast = useToast();
   const { hasRole } = useAuth();
@@ -454,6 +456,15 @@ export function TopologyInspector({
                 {topoNode.kind === 'frpc' && storeEnabled && canOperate && (
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => setProxyModalOpen(true)}>
                     <Plus size={13} /> 快速新增映射
+                  </button>
+                )}
+                {canOperate && onRemoveNode && (
+                  <button
+                    type="button"
+                    className="btn btn-danger-outline btn-sm"
+                    onClick={() => onRemoveNode(topoNode.refId!)}
+                  >
+                    <Trash2 size={13} /> 移除节点
                   </button>
                 )}
               </>

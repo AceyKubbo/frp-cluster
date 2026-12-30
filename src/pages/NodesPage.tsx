@@ -17,10 +17,11 @@ import {
   Search,
   RotateCcw,
   Terminal,
+  Trash2,
 } from 'lucide-react';
 import type { ClusterDto, NodeDto, NodeKind, NodeStatus } from '../../shared/types';
 import type { BatchAction } from '../../shared/types';
-import { get, post, subscribeEvents, debounce } from '../api/client';
+import { get, post, del, subscribeEvents, debounce } from '../api/client';
 import {
   Tabs,
   Badge,
@@ -32,6 +33,7 @@ import {
   SkeletonRows,
   Modal,
   StatusDot,
+  ConfirmDialog,
 } from '../components/ui';
 import { BatchImportModal } from '../components/nodes/BatchImportModal';
 import { DiscoverClientsModal } from '../components/nodes/DiscoverClientsModal';
@@ -47,7 +49,7 @@ export function NodesPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { hasRole } = useAuth();
-  const { openNodeForm, openNodeDetail, nodesVersion } = useUI();
+  const { openNodeForm, openNodeDetail, nodesVersion, bumpNodesVersion } = useUI();
   const canOperate = hasRole('operator');
 
   const [nodes, setNodes] = useState<NodeDto[]>([]);
@@ -75,6 +77,8 @@ export function NodesPage() {
   const [deployOpen, setDeployOpen] = useState(false);
   const [batchModal, setBatchModal] = useState<{ action?: BatchAction; targetIds: string[]; label?: string } | null>(null);
   const [probeBusy, setProbeBusy] = useState<string | null>(null);
+  const [removeTargets, setRemoveTargets] = useState<NodeDto[] | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   const loadClusters = useCallback(() => {
     get<ClusterDto[]>('/clusters')
@@ -287,6 +291,46 @@ export function NodesPage() {
     setBatchModal({ action, targetIds, label });
   };
 
+  const openRemoveConfirm = (ids: string[]) => {
+    const idSet = new Set(ids);
+    const targets = nodes.filter((n) => idSet.has(n.id));
+    if (targets.length === 0) {
+      toast.warning('当前没有可移除的节点');
+      return;
+    }
+    setRemoveTargets(targets);
+  };
+
+  const handleConfirmRemove = async () => {
+    if (!removeTargets || removing) return;
+    const targets = removeTargets;
+    setRemoving(true);
+    try {
+      const results = await Promise.allSettled(targets.map((n) => del(`/nodes/${encodeURIComponent(n.id)}`)));
+      const succeeded = targets.filter((_, i) => results[i].status === 'fulfilled');
+      const failed = targets.filter((_, i) => results[i].status === 'rejected');
+      if (succeeded.length > 0) {
+        bumpNodesVersion();
+        setSelected((prev) => {
+          const next = new Set(prev);
+          succeeded.forEach((n) => next.delete(n.id));
+          return next;
+        });
+        toast.success(`已移除 ${succeeded.length} 个节点`, succeeded.slice(0, 3).map((n) => n.name).join('、') + (succeeded.length > 3 ? ` 等 ${succeeded.length} 个` : ''));
+      }
+      if (failed.length > 0) {
+        const firstRejected = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+        toast.error(`移除节点失败（${failed.length} 个）`, `${failed.slice(0, 3).map((n) => n.name).join('、')}${failed.length > 3 ? ' 等' : ''}：${errMsg(firstRejected?.reason)}`);
+      }
+      setRemoveTargets(null);
+      await loadNodes(true);
+    } catch (err) {
+      toast.error('移除节点失败', errMsg(err));
+    } finally {
+      setRemoving(false);
+    }
+  };
+
   const sortIcon = (key: SortKey) => {
     if (sortKey !== key) return <span className="sort-indicator muted">⇅</span>;
     return sortDir === 'asc' ? <ChevronUp size={12} className="sort-indicator" /> : <ChevronDown size={12} className="sort-indicator" />;
@@ -321,6 +365,16 @@ export function NodesPage() {
             }}
           >
             <SlidersHorizontal size={15} /> 批量操作{selected.size > 0 ? ` (${selected.size})` : ''}
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger-outline"
+            onClick={() => {
+              const ids = selected.size > 0 ? Array.from(selected) : filtered.map((n) => n.id);
+              openRemoveConfirm(ids);
+            }}
+          >
+            <Trash2 size={15} /> 批量移除
           </button>
           {canOperate && (
             <>
@@ -596,6 +650,9 @@ export function NodesPage() {
             <button type="button" className="btn btn-outline btn-sm" onClick={() => openBatchFor('proxy.create', Array.from(selected), '批量下发代理')}>下发代理</button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => openBatchFor('config.merge', Array.from(selected), '批量合并配置')}>合并配置</button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => openBatchFor('frp.upgrade', Array.from(selected), '批量升级 frp 版本')}>升级版本</button>
+            <button type="button" className="btn btn-danger-outline btn-sm" onClick={() => openRemoveConfirm(Array.from(selected))}>
+              <Trash2 size={13} /> 移除节点
+            </button>
             <button type="button" className="btn btn-danger-outline btn-sm" onClick={() => openBatchFor(undefined, Array.from(selected))}>更多批量…</button>
           </div>
           <button type="button" className="btn btn-ghost btn-xs dock-clear" onClick={() => setSelected(new Set())}>清除选择</button>
@@ -605,6 +662,28 @@ export function NodesPage() {
       {importOpen && <BatchImportModal onClose={() => setImportOpen(false)} onDone={() => void loadNodes(true)} />}
       {discoverOpen && <DiscoverClientsModal onClose={() => setDiscoverOpen(false)} onDone={() => void loadNodes(true)} />}
       {deployOpen && <SshDeployModal onClose={() => setDeployOpen(false)} onDone={() => void loadNodes(true)} />}
+
+      {removeTargets && (
+        <ConfirmDialog
+          title={`确认移除 ${removeTargets.length} 个节点？`}
+          description={
+            <div>
+              <p>将从面板删除所选节点的纳管记录与凭据，并清理其运行状态、指标采样与未解决告警，不会修改远端服务器或卸载 frp 进程。此操作不可恢复。</p>
+              <p className="mono text-xs mt-8">
+                {removeTargets.slice(0, 12).map((n) => n.name).join('、')}
+                {removeTargets.length > 12 ? ` 等 ${removeTargets.length} 个节点` : ''}
+              </p>
+            </div>
+          }
+          confirmText="确认移除"
+          danger
+          loading={removing}
+          onClose={() => {
+            if (!removing) setRemoveTargets(null);
+          }}
+          onConfirm={handleConfirmRemove}
+        />
+      )}
 
       {batchModal && (
         <Modal

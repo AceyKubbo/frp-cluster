@@ -32,13 +32,14 @@ import {
   Plus,
 } from 'lucide-react';
 import type { NodeDto, TopologyGraph, TopologyNode, TopologyEdge } from '../../shared/types';
-import { get, post, subscribeEvents, debounce } from '../api/client';
+import { get, post, del, subscribeEvents, debounce } from '../api/client';
 import { nodeTypes } from '../components/topology/TopologyNodes';
 import { edgeTypes } from '../components/topology/TopologyEdge';
 import { computeTopologyLayout, computeBfsFocus, NODE_DIM, type LayoutResult } from '../components/topology/layout';
 import { TopologyInspector, type TopoSelection } from '../components/topology/TopologyInspector';
 import { ChannelCreateModal } from '../components/topology/ChannelCreateModal';
-import { useAuth, useTheme, useToast } from '../context/AppContext';
+import { ConfirmDialog } from '../components/ui';
+import { useAuth, useTheme, useToast, useUI } from '../context/AppContext';
 import { errMsg, dateStamp, downloadBlob } from '../utils/format';
 
 function nodeColorForMiniMap(n: Node): string {
@@ -57,6 +58,7 @@ function TopologyInner() {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const { theme } = useTheme();
+  const { bumpNodesVersion } = useUI();
   const { hasRole } = useAuth();
   const canOperate = hasRole('operator');
   const { fitView, setCenter, getZoom, getNode } = useReactFlow();
@@ -81,6 +83,8 @@ function TopologyInner() {
   const [exporting, setExporting] = useState(false);
   const [channelModalOpen, setChannelModalOpen] = useState(false);
   const [refreshingNodeIds, setRefreshingNodeIds] = useState<Set<string>>(() => new Set());
+  const [removingNodeId, setRemovingNodeId] = useState<string | null>(null);
+  const [removingBusy, setRemovingBusy] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const savedPositionsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
@@ -136,6 +140,32 @@ function TopologyInner() {
     },
     [loadData, toast],
   );
+
+  const handleRequestRemoveNode = useCallback((nodeId: string) => {
+    if (!nodeId) return;
+    setRemovingNodeId(nodeId);
+  }, []);
+
+  const handleConfirmRemoveNode = useCallback(async () => {
+    if (!removingNodeId) return;
+    setRemovingBusy(true);
+    try {
+      await del(`/nodes/${encodeURIComponent(removingNodeId)}`);
+      const removedName = graph?.nodes.find((n) => n.refId === removingNodeId)?.label || nodesCache.find((n) => n.id === removingNodeId)?.name || removingNodeId;
+      toast.success('节点已移除', `已从面板移除节点 ${removedName}`);
+      bumpNodesVersion();
+      setRemovingNodeId(null);
+      setSelection((prev) => {
+        if (prev?.type !== 'node') return prev;
+        return graph?.nodes.find((n) => n.id === prev.id)?.refId === removingNodeId ? null : prev;
+      });
+      await loadData(true);
+    } catch (err) {
+      toast.error('移除节点失败', errMsg(err));
+    } finally {
+      setRemovingBusy(false);
+    }
+  }, [removingNodeId, graph, nodesCache, toast, loadData, bumpNodesVersion]);
 
   useEffect(() => {
     void loadData();
@@ -257,6 +287,7 @@ function TopologyInner() {
           ...n.data,
           dimmed,
           onRefreshNode: handleRefreshNode,
+          onRemoveNode: handleRequestRemoveNode,
           refreshing: Boolean(refId && refreshingNodeIds.has(refId)),
         },
       };
@@ -300,6 +331,7 @@ function TopologyInner() {
     selection,
     setRfNodes,
     handleRefreshNode,
+    handleRequestRemoveNode,
     refreshingNodeIds,
   ]);
 
@@ -658,12 +690,27 @@ function TopologyInner() {
                   onSelectNode={focusGraphNode}
                   onClearSelection={() => setSelection(null)}
                   onRefreshTopology={() => void loadData(true)}
+                  onRemoveNode={handleRequestRemoveNode}
                 />
               </Panel>
             )}
           </ReactFlow>
         )}
       </div>
+
+      {removingNodeId && (
+        <ConfirmDialog
+          title={`从面板移除节点 ${graph?.nodes.find((n) => n.refId === removingNodeId)?.label || nodesCache.find((n) => n.id === removingNodeId)?.name || removingNodeId}？`}
+          description="仅从 FrpCluster 控制面删除该节点的纳管记录与凭据，并清理其运行状态、指标采样与未解决告警，不会修改远端服务器或卸载 frp 进程。"
+          confirmText="确认移除"
+          danger
+          loading={removingBusy}
+          onClose={() => {
+            if (!removingBusy) setRemovingNodeId(null);
+          }}
+          onConfirm={handleConfirmRemoveNode}
+        />
+      )}
 
       {channelModalOpen && (
         <ChannelCreateModal

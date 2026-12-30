@@ -1,6 +1,6 @@
 import React from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { Globe, Server, Monitor, Boxes, RefreshCw } from 'lucide-react';
+import { Globe, Server, Monitor, Boxes, RefreshCw, Trash2 } from 'lucide-react';
 import type { NodeStatus } from '../../../shared/types';
 import { StatusDot } from '../ui';
 import { formatBps, formatNumber } from '../../utils/format';
@@ -28,6 +28,7 @@ interface CardData {
   refId?: string;
   refreshing?: boolean;
   onRefreshNode?: (refId: string) => void;
+  onRemoveNode?: (refId: string) => void;
 }
 
 function getData(props: NodeProps): CardData {
@@ -60,6 +61,25 @@ function NodeRefreshButton({ d }: { d: CardData }) {
       }}
     >
       <RefreshCw size={12} className={refreshing ? 'spin' : ''} />
+    </button>
+  );
+}
+
+function NodeRemoveButton({ d }: { d: CardData }) {
+  if (!d.refId || !d.onRemoveNode) return null;
+  return (
+    <button
+      type="button"
+      className="topo-node-remove nodrag nopan"
+      title={`移除节点 ${d.label}`}
+      aria-label={`移除节点 ${d.label}`}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        d.onRemoveNode?.(String(d.refId));
+      }}
+    >
+      <Trash2 size={12} />
     </button>
   );
 }
@@ -117,6 +137,7 @@ export function FrpsNode(props: NodeProps) {
           <div className="topo-card-sub mono" title={d.sublabel}>{d.sublabel}</div>
         </div>
         <NodeRefreshButton d={d} />
+        <NodeRemoveButton d={d} />
         <StatusDot status={d.status} />
       </div>
       <div className="topo-frps-metrics">
@@ -150,6 +171,7 @@ export function FrpcNode(props: NodeProps) {
           <div className="topo-card-sub mono" title={d.sublabel}>{d.sublabel}</div>
         </div>
         <NodeRefreshButton d={d} />
+        <NodeRemoveButton d={d} />
         {unmanaged ? <span className="topo-unmanaged-pill">未直管</span> : <StatusDot status={d.status} />}
       </div>
       <div className="topo-frpc-foot">

@@ -901,7 +901,8 @@ html[data-theme="light"] .topology-stage::after {
 }
 
 /* ================= 新增通道 Modal ================= */
-.topo-node-refresh {
+.topo-node-refresh,
+.topo-node-remove {
   width: 22px;
   height: 22px;
   border-radius: 6px;
@@ -920,6 +921,11 @@ html[data-theme="light"] .topology-stage::after {
   color: var(--teal);
   background: var(--teal-soft);
   border-color: var(--teal-border);
+}
+.topo-node-remove:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
 }
 .topo-node-refresh:disabled {
   opacity: 0.72;

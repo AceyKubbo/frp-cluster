@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   toastWarning: vi.fn(),
   onRefreshTopology: vi.fn(),
+  onRemoveNode: vi.fn(),
   bumpNodesVersion: vi.fn(),
 }));
 
@@ -170,5 +171,27 @@ describe('TopologyInspector 隧道列表与节点刷新', () => {
     await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/nodes/n1/probe'));
     expect(mocks.toastSuccess).toHaveBeenCalledWith('巡检成功', '节点探测成功');
     expect(mocks.onRefreshTopology).toHaveBeenCalledTimes(1);
+  });
+
+  it('已纳管节点展示移除节点按钮并回调节点 ID', async () => {
+    render(
+      <TopologyInspector
+        selection={{ type: 'node', id: 'node-n1' }}
+        graph={graph}
+        visibleEdges={[]}
+        nodesMap={new Map([['n1', makeNodeDto()]])}
+        chainFocus={false}
+        onToggleChainFocus={vi.fn()}
+        onSelectNode={vi.fn()}
+        onClearSelection={vi.fn()}
+        onRefreshTopology={mocks.onRefreshTopology}
+        onRemoveNode={mocks.onRemoveNode}
+      />,
+    );
+
+    const removeBtn = await screen.findByRole('button', { name: /移除节点/ });
+    expect(removeBtn).toHaveClass('btn-danger-outline');
+    fireEvent.click(removeBtn);
+    expect(mocks.onRemoveNode).toHaveBeenCalledWith('n1');
   });
 });
