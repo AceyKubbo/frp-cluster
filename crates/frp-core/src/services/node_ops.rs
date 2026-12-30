@@ -7,7 +7,7 @@ use crate::db::{all_sql, get_one, NodeConnInput};
 use crate::error::{CoreError, CoreResult};
 use crate::frp::service::{self, ConfigWriteOptions};
 use crate::frpc_admin::{
-    find_managed_frpc_for_client, match_client_proxies, resolve_frpc_admin_endpoint,
+    match_client_proxies, resolve_exclusive_cross_matches, resolve_frpc_admin_endpoint,
     resolve_frps_dial_host,
 };
 use crate::jsutil::{
@@ -253,9 +253,12 @@ async fn discover_clients(
 
     let mut out: Vec<Value> = Vec::new();
     if let Some(list) = clients.as_array() {
-        for c in list {
+        // 先收集每个客户端的 admin 解析与交叉匹配请求，再一次性做独占分配，
+        // 避免同一个已纳管 frpc 被同一 frps 上的多个客户端同时认领。
+        let mut prepared: Vec<(&Value, Vec<Value>, Value, Value)> = Vec::new();
+        let mut requests: Vec<Value> = Vec::new();
+        for (idx, c) in list.iter().enumerate() {
             let matched_vec = match_client_proxies(&proxies, c);
-            let proxy_count = matched_vec.len();
             let matched_val = Value::Array(matched_vec.clone());
 
             let mut admin_opts = Map::new();
@@ -271,15 +274,16 @@ async fn discover_clients(
             }
             let admin = resolve_frpc_admin_endpoint(&Value::Object(admin_opts));
 
-            let managed = find_managed_frpc_for_client(
-                &frpc_nodes_val,
-                c,
-                &json!({
+            requests.push(json!({
+                "key": idx.to_string(),
+                "client": c,
+                "opts": {
                     "frpsId": frps_node_id,
                     "clusterId": frps_dto.cluster_id,
                     "candidateEndpoints": candidate_endpoints(&admin),
                     "matchedProxies": matched_val,
                     "managedProxies": managed_proxies_val,
+                    "frpsProxies": proxies,
                     "frpsHosts": [
                         frps_dto.server_addr,
                         frps_dto.endpoint,
@@ -287,8 +291,18 @@ async fn discover_clients(
                         server_info.get("serverAddr").cloned().unwrap_or(Value::Null),
                         server_info.get("server_addr").cloned().unwrap_or(Value::Null),
                     ],
-                }),
-            );
+                },
+            }));
+            prepared.push((c, matched_vec, admin, matched_val));
+        }
+        let resolved = resolve_exclusive_cross_matches(&frpc_nodes_val, &Value::Array(requests));
+
+        for (idx, (c, matched_vec, admin, _matched_val)) in prepared.into_iter().enumerate() {
+            let proxy_count = matched_vec.len();
+            let managed = resolved
+                .get(idx.to_string())
+                .filter(|v| !v.is_null())
+                .cloned();
 
             let mut remote_ports: Vec<f64> = Vec::new();
             for p in &matched_vec {
@@ -417,7 +431,9 @@ async fn get_node_detail(
     let clients_out = if node.kind == "frps" {
         let mut enriched: Vec<Value> = Vec::new();
         if let Some(list) = raw_clients.as_array() {
-            for c in list {
+            let mut prepared: Vec<(&Value, Value)> = Vec::new();
+            let mut requests: Vec<Value> = Vec::new();
+            for (idx, c) in list.iter().enumerate() {
                 let matched_val = Value::Array(match_client_proxies(&proxies, c));
                 let admin = resolve_frpc_admin_endpoint(&json!({
                     "client": c,
@@ -427,15 +443,16 @@ async fn get_node_detail(
                     "serverInfo": server_info,
                     "webServerPort": 7400,
                 }));
-                let managed = find_managed_frpc_for_client(
-                    &frpc_nodes_val,
-                    c,
-                    &json!({
+                requests.push(json!({
+                    "key": idx.to_string(),
+                    "client": c,
+                    "opts": {
                         "frpsId": node.id,
                         "clusterId": node.cluster_id,
                         "candidateEndpoints": candidate_endpoints(&admin),
                         "matchedProxies": matched_val,
                         "managedProxies": managed_proxies_val,
+                        "frpsProxies": proxies,
                         "frpsHosts": [
                             node.server_addr,
                             node.endpoint,
@@ -443,8 +460,17 @@ async fn get_node_detail(
                             server_info.get("serverAddr").cloned().unwrap_or(Value::Null),
                             server_info.get("server_addr").cloned().unwrap_or(Value::Null),
                         ],
-                    }),
-                );
+                    },
+                }));
+                prepared.push((c, admin));
+            }
+            let resolved =
+                resolve_exclusive_cross_matches(&frpc_nodes_val, &Value::Array(requests));
+            for (idx, (c, admin)) in prepared.into_iter().enumerate() {
+                let managed = resolved
+                    .get(idx.to_string())
+                    .filter(|v| !v.is_null())
+                    .cloned();
                 let mut m = c.as_object().cloned().unwrap_or_default();
                 insert_managed_fields(&mut m, &managed);
                 put_admin_client_fields(

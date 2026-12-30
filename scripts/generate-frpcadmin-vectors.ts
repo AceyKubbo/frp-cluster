@@ -16,7 +16,9 @@ import {
   isBlockedMetadataHost,
   isValidAdminEndpointUrl,
   matchClientProxies,
+  matchManagedFrpcByTunnels,
   renderAdminAddressTemplate,
+  resolveExclusiveCrossMatches,
   resolveFrpcAdminEndpoint,
   resolveFrpsDialHost,
 } from '../shared/frpcAdmin.ts';
@@ -748,99 +750,201 @@ buildCrossMatchCases();
 function buildCrossMatchCases(): void {
   const find = (nodes: unknown, client: unknown, opts: unknown) =>
     findManagedFrpcForClient(nodes as any, client as any, opts as any);
+  const byTunnels = (nodes: unknown, client: unknown, opts: unknown) =>
+    matchManagedFrpcByTunnels(nodes as any, client as any, opts as any);
+  const resolveExclusive = (nodes: unknown, requests: unknown) =>
+    resolveExclusiveCrossMatches(nodes as any, requests as any);
 
-  const frpsHosts = ['121.41.123.129', 'http://121.41.123.129:7500'];
-  const runClient = { clientID: '8f3a9c12e4b74d01a2b3c4d5e6f70819', key: '8f3a9c12e4b74d01a2b3c4d5e6f70819', hostname: 'desktop-host-99', clientIP: '120.202.181.86' };
-
-  // 4b: Screenshot scenario — managed frpc "mx62" has 5 proxies (3 online on this frps, 2 elsewhere/offline),
-  // frps reports 3 online proxies tagged with ephemeral runID; endpoint is direct 127.0.0.1 (frps admin on same machine via SSH forward) or non-candidate.
-  const mx62 = { id: 'mx62-node', kind: 'frpc', name: 'mx62', endpoint: 'http://192.168.31.62:7400', clientId: 'mx62', clusterId: 'cl1', upstreamNodeId: 'f1', serverAddr: '121.41.123.129' };
-  const mx62FrpsProxies = [
-    tcpProxy({ name: 'ssh', clientId: runClient.clientID, remotePort: 35064 }),
-    tcpProxy({ name: 'rdp', clientId: runClient.clientID, remotePort: 35774 }),
-    tcpProxy({ name: 'web', clientId: runClient.clientID, remotePort: 35080, localPort: 8080 }),
+  const frpsHosts = ['121.41.123.129', 'http://frps-a.example.com:7500'];
+  const runId = '4b39c07ec5403a4b39c07ec5403a4b39';
+  const runClient = {
+    clientID: runId, key: runId, hostname: 'desktop-host-99', clientIP: '120.202.181.86', online: true,
+  };
+  // mx62：已纳管 frpc，绑定到上游 f1（upstreamNodeId），未配置固定 clientId，管理端 endpoint 不在 frps 主机上
+  const mx62 = {
+    id: 'mx62-node', kind: 'frpc', name: 'mx62', endpoint: 'http://192.168.31.62:7400',
+    clientId: '', clusterId: 'cl1', upstreamNodeId: 'f1', serverAddr: '121.41.123.129',
+  };
+  // frps f1 上的在线隧道：本客户端（runID）3 条 + 另一个客户端 1 条
+  const frpsProxies = [
+    tcpProxy({ name: 'ssh', clientId: runId, remotePort: 35064 }),
+    tcpProxy({ name: 'rdp', clientId: runId, remotePort: 35774 }),
+    tcpProxy({ name: 'web', clientId: runId, remotePort: 35080, localPort: 8080 }),
+    tcpProxy({ name: 'other-client-svc', clientId: 'other-run-id', remotePort: 40001 }),
   ];
+  const rel = [frpsProxies[0], frpsProxies[1], frpsProxies[2]];
+  // mx62 自身缓存的隧道：3 条在线（与 frps 上 3 条一致）+ 2 条离线/失败的历史配置模板
   const mx62AdminProxies = [
-    tcpProxy({ name: 'ssh', clientId: '', localPort: 22, remotePort: 35064, remoteAddr: '121.41.123.129:35064' }),
-    tcpProxy({ name: 'rdp', clientId: '', localPort: 3389, remotePort: 35774, remoteAddr: '121.41.123.129:35774' }),
-    tcpProxy({ name: 'web', clientId: '', localPort: 8080, remotePort: 35080, remoteAddr: '121.41.123.129:35080' }),
-    tcpProxy({ name: 'other-frps-1', clientId: '', localPort: 9001, remotePort: 35494, remoteAddr: '1.2.3.4:35494' }),
-    tcpProxy({ name: 'other-frps-2', clientId: '', localPort: 9002, remotePort: 35495, status: 'error', remoteAddr: ':35495' }),
+    tcpProxy({ name: 'ssh', clientId: '', localPort: 22, remotePort: 35064, status: 'online', remoteAddr: '121.41.123.129:35064' }),
+    tcpProxy({ name: 'rdp', clientId: '', localPort: 3389, remotePort: 35774, status: 'online', remoteAddr: '121.41.123.129:35774' }),
+    tcpProxy({ name: 'web', clientId: '', localPort: 8080, remotePort: 35080, status: 'online', remoteAddr: '121.41.123.129:35080' }),
+    tcpProxy({ name: 'old', clientId: '', localPort: 9001, remotePort: 35494, status: 'offline', remoteAddr: ':35494' }),
+    tcpProxy({ name: 'failed', clientId: '', localPort: 9002, remotePort: 35495, status: 'error', remoteAddr: ':35495' }),
   ];
-  const baseCrossOpts = { frpsId: 'f1', clusterId: 'cl1', candidateEndpoints: [] as string[], matchedProxies: mx62FrpsProxies, managedProxies: { 'mx62-node': mx62AdminProxies }, frpsHosts };
+  const baseCrossOpts = {
+    frpsId: 'f1', clusterId: 'cl1', candidateEndpoints: [] as string[],
+    matchedProxies: rel, managedProxies: { 'mx62-node': mx62AdminProxies },
+    frpsProxies, frpsHosts,
+  };
 
+  // 基础匹配：双方 3 条在线隧道端口一致 -> 命中 mx62
   push('findManagedFrpcForClient', [[mx62], runClient, baseCrossOpts], find([mx62], runClient, baseCrossOpts));
-  // Without new opts -> null (legacy behavior preserved)
+  push('matchManagedFrpcByTunnels', [[mx62], runClient, baseCrossOpts], byTunnels([mx62], runClient, baseCrossOpts));
+  // 旧调用方式（无交叉匹配参数）-> null，保持旧行为
   push('findManagedFrpcForClient', [[mx62], runClient, { frpsId: 'f1', clusterId: 'cl1', candidateEndpoints: [] }], find([mx62], runClient, { frpsId: 'f1', clusterId: 'cl1', candidateEndpoints: [] }));
-  // Empty matchedProxies -> null
   push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, matchedProxies: [] }], find([mx62], runClient, { ...baseCrossOpts, matchedProxies: [] }));
 
-  // 4a: endpoint directly points at frps host + one of the client's remotePorts (no managedProxies needed)
+  // 离线客户端（重启残留的历史 runID）不参与交叉匹配
+  const offlineClient = { ...runClient, online: false };
+  push('findManagedFrpcForClient', [[mx62], offlineClient, baseCrossOpts], find([mx62], offlineClient, baseCrossOpts));
+  push('matchManagedFrpcByTunnels', [[mx62], offlineClient, baseCrossOpts], byTunnels([mx62], offlineClient, baseCrossOpts));
+
+  // 已纳管节点离线/失败的历史隧道配置不能作为匹配证据
+  const offlineOnlyAdmin = [
+    tcpProxy({ name: 'old', clientId: '', remotePort: 35494, status: 'offline', remoteAddr: ':35494' }),
+    tcpProxy({ name: 'failed', clientId: '', remotePort: 35495, status: 'error', remoteAddr: ':35495' }),
+  ];
+  const relOldPorts = [
+    tcpProxy({ name: 'takeover', clientId: runId, remotePort: 35494 }),
+    tcpProxy({ name: 'takeover2', clientId: runId, remotePort: 35495 }),
+  ];
+  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, matchedProxies: relOldPorts, managedProxies: { 'mx62-node': offlineOnlyAdmin } }], find([mx62], runClient, { ...baseCrossOpts, matchedProxies: relOldPorts, managedProxies: { 'mx62-node': offlineOnlyAdmin } }));
+
+  // 同一 frps（同一服务器）上的不同 frpc：mx62 的在线端口属于 runId，另一个 frpc（runID2）不能被合并进 mx62
+  const otherClient = { clientID: 'run-id-2', key: 'run-id-2', hostname: 'desktop-host-99', clientIP: '120.202.181.86', online: true };
+  const frpsProxiesBoth = [
+    ...frpsProxies.filter((p: any) => p.clientId === runId),
+    tcpProxy({ name: 'b-1', clientId: 'run-id-2', remotePort: 41001 }),
+    tcpProxy({ name: 'b-2', clientId: 'run-id-2', remotePort: 41002 }),
+  ];
+  const relOther = [frpsProxiesBoth[3], frpsProxiesBoth[4]];
+  push('findManagedFrpcForClient', [[mx62], otherClient, { ...baseCrossOpts, matchedProxies: relOther, frpsProxies: frpsProxiesBoth }], find([mx62], otherClient, { ...baseCrossOpts, matchedProxies: relOther, frpsProxies: frpsProxiesBoth }));
+  // 同服务器不同 frpc 接管了 mx62 一条历史端口，但 mx62 的在线端口仍属于 runId：ownership 冲突必须排除 mx62
+  const frpsProxiesOverlap = [
+    tcpProxy({ name: 'mx-1', clientId: runId, remotePort: 35064 }),
+    tcpProxy({ name: 'b-take', clientId: 'run-id-2', remotePort: 35494 }),
+    tcpProxy({ name: 'b-2', clientId: 'run-id-2', remotePort: 35495 }),
+  ];
+  const relTake = [frpsProxiesOverlap[1], frpsProxiesOverlap[2]];
+  push('findManagedFrpcForClient', [[mx62], otherClient, { ...baseCrossOpts, matchedProxies: relTake, frpsProxies: frpsProxiesOverlap }], find([mx62], otherClient, { ...baseCrossOpts, matchedProxies: relTake, frpsProxies: frpsProxiesOverlap }));
+
+  // 一个 frpc 不可能被两个 frps 纳管：mx62 属于 f1，f2 上同端口客户端不能匹配到它
+  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, frpsId: 'f2' }], find([mx62], runClient, { ...baseCrossOpts, frpsId: 'f2' }));
+  // 严格解析的上游是 f2，对 f1 直接排除
+  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, managedUpstreamFrps: { 'mx62-node': 'f2' } }], find([mx62], runClient, { ...baseCrossOpts, managedUpstreamFrps: { 'mx62-node': 'f2' } }));
+  // upstreamNodeId 明确指向 f2：即使 serverAddr 命中 f1 也排除
+  const mx62OnF2 = { ...mx62, upstreamNodeId: 'f2' };
+  push('findManagedFrpcForClient', [[mx62OnF2], runClient, baseCrossOpts], find([mx62OnF2], runClient, baseCrossOpts));
+
+  // 仅同分组、serverAddr 不在当前 frps 主机列表：不能确认绑定当前 frps -> 不匹配
+  const otherHostNode = { ...mx62, id: 'other-host', upstreamNodeId: null, serverAddr: '10.99.99.99' };
+  push('findManagedFrpcForClient', [[otherHostNode], runClient, { ...baseCrossOpts, managedProxies: { 'other-host': mx62AdminProxies } }], find([otherHostNode], runClient, { ...baseCrossOpts, managedProxies: { 'other-host': mx62AdminProxies } }));
+  // serverAddr 命中 frpsHosts -> 绑定成功并匹配
+  const boundByAddr = { ...mx62, id: 'bound-addr', upstreamNodeId: null, serverAddr: 'frps-a.example.com' };
+  push('findManagedFrpcForClient', [[boundByAddr], runClient, { ...baseCrossOpts, managedProxies: { 'bound-addr': mx62AdminProxies } }], find([boundByAddr], runClient, { ...baseCrossOpts, managedProxies: { 'bound-addr': mx62AdminProxies } }));
+
+  // 4a：管理端 endpoint 主机:端口直接指向当前 frps 上该客户端的在线隧道端口（无 managedProxies 也可匹配）
   const epNode = { id: 'ep1', kind: 'frpc', name: 'direct-panel', endpoint: 'http://121.41.123.129:35774/', clientId: '', clusterId: 'cl-other', upstreamNodeId: null, serverAddr: '' };
-  push('findManagedFrpcForClient', [[epNode], runClient, { frpsId: 'f1', clusterId: 'cl1', candidateEndpoints: [], matchedProxies: mx62FrpsProxies, frpsHosts }], find([epNode], runClient, { frpsId: 'f1', clusterId: 'cl1', candidateEndpoints: [], matchedProxies: mx62FrpsProxies, frpsHosts }));
-  // IPv6 endpoint host normalization
-  const ipv6Proxies = [tcpProxy({ name: 'p1', clientId: runClient.clientID, type: 'tcp', remotePort: 24000, remoteAddr: ':24000' }), tcpProxy({ name: 'p2', clientId: runClient.clientID, type: 'tcp', remotePort: 24001, remoteAddr: ':24001' })];
+  push('findManagedFrpcForClient', [[epNode], runClient, { ...baseCrossOpts, candidateEndpoints: [], managedProxies: undefined }], find([epNode], runClient, { ...baseCrossOpts, candidateEndpoints: [], managedProxies: undefined }));
+  // IPv6 endpoint 主机归一化
+  const ipv6Proxies = [
+    tcpProxy({ name: 'p1', clientId: runId, type: 'tcp', remotePort: 24000, remoteAddr: ':24000' }),
+    tcpProxy({ name: 'p2', clientId: runId, type: 'tcp', remotePort: 24001, remoteAddr: ':24001' }),
+  ];
   const ipv6Node = { id: 'v6', kind: 'frpc', name: 'v6node', endpoint: 'http://[2001:db8::1]:24000', clientId: '', clusterId: 'cl1', upstreamNodeId: null };
   push('findManagedFrpcForClient', [[ipv6Node], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: ipv6Proxies, frpsHosts: ['2001:db8::1'] }], find([ipv6Node], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: ipv6Proxies, frpsHosts: ['2001:db8::1'] }));
-  // 4a must NOT match endpoint port belonging to frps itself when it is NOT in relPortSet
-  const wrongEpPort = { ...epNode, endpoint: 'http://121.41.123.129:7500' };
-  push('findManagedFrpcForClient', [[wrongEpPort], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: mx62FrpsProxies, frpsHosts }], find([wrongEpPort], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: mx62FrpsProxies, frpsHosts }));
+  // 4a 端口不在该客户端隧道端口集合中 -> 不匹配
+  push('findManagedFrpcForClient', [[{ ...epNode, endpoint: 'http://121.41.123.129:7500' }], runClient, baseCrossOpts], find([{ ...epNode, endpoint: 'http://121.41.123.129:7500' }], runClient, baseCrossOpts));
+  // 4a 两个候选无法区分 -> null
+  const epTwin = { ...epNode, id: 'ep2', endpoint: 'http://121.41.123.129:35064' };
+  push('findManagedFrpcForClient', [[epNode, epTwin], runClient, { ...baseCrossOpts, candidateEndpoints: [], managedProxies: undefined }], find([epNode, epTwin], runClient, { ...baseCrossOpts, candidateEndpoints: [], managedProxies: undefined }));
 
-  // 4b negative & scope cases
-  const otherClientProxies = [tcpProxy({ name: 'a', clientId: 'someone-else', remotePort: 41001 }), tcpProxy({ name: 'b', clientId: 'someone-else', remotePort: 41002 })];
-  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, matchedProxies: otherClientProxies }], find([mx62], runClient, { ...baseCrossOpts, matchedProxies: otherClientProxies }));
+  // 重叠强度门槛：单端口客户端与单端口节点 1:1 匹配；部分重叠（端口数不一致且不足 2 个）不匹配
+  const singlePortRel = [tcpProxy({ name: 'only', clientId: runId, remotePort: 35064 })];
+  const singleAdmin = [tcpProxy({ name: 'only', clientId: '', remotePort: 35064 })];
+  const singlePortNode = { ...mx62, id: 'single', name: 'single' };
+  const singleFrps = [singlePortRel[0]];
+  push('findManagedFrpcForClient', [[singlePortNode], runClient, { ...baseCrossOpts, matchedProxies: singlePortRel, frpsProxies: singleFrps, managedProxies: { single: singleAdmin } }], find([singlePortNode], runClient, { ...baseCrossOpts, matchedProxies: singlePortRel, frpsProxies: singleFrps, managedProxies: { single: singleAdmin } }));
+  const multiNode = { ...mx62, id: 'multi', name: 'multi' };
+  const multiRel = [tcpProxy({ name: 'only', clientId: runId, remotePort: 35064 }), tcpProxy({ name: 'only2', clientId: runId, remotePort: 35065 })];
+  const multiAdmin = [tcpProxy({ name: 'only', clientId: '', remotePort: 35064 }), tcpProxy({ name: 'x', clientId: '', remotePort: 36000 })];
+  push('findManagedFrpcForClient', [[multiNode], runClient, { ...baseCrossOpts, matchedProxies: multiRel, managedProxies: { multi: multiAdmin } }], find([multiNode], runClient, { ...baseCrossOpts, matchedProxies: multiRel, managedProxies: { multi: multiAdmin } }));
+  // 无 frpsProxies 时同样受门槛保护：共享 2 个以上端口才匹配
+  const twoSharedAdmin = [tcpProxy({ name: 'ssh', clientId: '', remotePort: 35064 }), tcpProxy({ name: 'rdp', clientId: '', remotePort: 35774 })];
+  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, frpsProxies: undefined, managedProxies: { 'mx62-node': twoSharedAdmin } }], find([mx62], runClient, { ...baseCrossOpts, frpsProxies: undefined, managedProxies: { 'mx62-node': twoSharedAdmin } }));
 
-  // Single shared port without frps binding -> null; with upstreamNodeId/serverAddr binding -> match
-  const onlyOneRel = [tcpProxy({ name: 'ssh', clientId: runClient.clientID, remotePort: 35064 })];
-  const unboundMx = { ...mx62, id: 'unbound-mx', upstreamNodeId: null, clusterId: 'cl1', serverAddr: '' };
-  push('findManagedFrpcForClient', [[unboundMx], runClient, { ...baseCrossOpts, matchedProxies: onlyOneRel, managedProxies: { 'unbound-mx': mx62AdminProxies } }], find([unboundMx], runClient, { ...baseCrossOpts, matchedProxies: onlyOneRel, managedProxies: { 'unbound-mx': mx62AdminProxies } }));
-  push('findManagedFrpcForClient', [[{ ...unboundMx, serverAddr: '121.41.123.129' }], runClient, { ...baseCrossOpts, matchedProxies: onlyOneRel, managedProxies: { 'unbound-mx': mx62AdminProxies } }], find([{ ...unboundMx, serverAddr: '121.41.123.129' }], runClient, { ...baseCrossOpts, matchedProxies: onlyOneRel, managedProxies: { 'unbound-mx': mx62AdminProxies } }));
-  // Two shared ports even when out of cluster & no upstreamNodeId -> inScope4 excludes if cluster differs; test same-cluster & different-cluster
-  const diffClusterUnbound = { ...unboundMx, id: 'diff-cl', clusterId: 'cl-other', serverAddr: '' };
-  push('findManagedFrpcForClient', [[diffClusterUnbound], runClient, { ...baseCrossOpts, managedProxies: { 'diff-cl': mx62AdminProxies } }], find([diffClusterUnbound], runClient, { ...baseCrossOpts, managedProxies: { 'diff-cl': mx62AdminProxies } }));
-  push('findManagedFrpcForClient', [[{ ...diffClusterUnbound, serverAddr: '121.41.123.129' }], runClient, { ...baseCrossOpts, managedProxies: { 'diff-cl': mx62AdminProxies } }], find([{ ...diffClusterUnbound, serverAddr: '121.41.123.129' }], runClient, { ...baseCrossOpts, managedProxies: { 'diff-cl': mx62AdminProxies } }));
+  // frps 归属冲突：mx62 在线端口 36000 在当前 frps 上属于另一个 clientId -> 直接排除 mx62
+  const frpsConflict = [
+    tcpProxy({ name: 'ssh', clientId: runId, remotePort: 35064 }),
+    tcpProxy({ name: 'rdp', clientId: runId, remotePort: 35774 }),
+    tcpProxy({ name: 'stolen', clientId: 'other-run-id', remotePort: 36000 }),
+  ];
+  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, frpsProxies: frpsConflict, matchedProxies: [frpsConflict[0], frpsConflict[1]] }], find([mx62], runClient, { ...baseCrossOpts, frpsProxies: frpsConflict, matchedProxies: [frpsConflict[0], frpsConflict[1]] }));
 
-  // Ambiguity: two managed frpcs both share same ports with equal score -> null (unless narrowed by upstream/bound/cluster)
-  const twinA = { ...mx62, id: 'twinA', name: 'twinA', endpoint: 'http://10.0.0.1:7400' };
-  const twinB = { ...mx62, id: 'twinB', name: 'twinB', endpoint: 'http://10.0.0.2:7400' };
-  const twinOpts = { ...baseCrossOpts, matchedProxies: onlyOneRel, managedProxies: { twinA: mx62AdminProxies, twinB: mx62AdminProxies } };
-  push('findManagedFrpcForClient', [[twinA, twinB], runClient, twinOpts], find([twinA, twinB], runClient, twinOpts));
-  push('findManagedFrpcForClient', [[twinA, twinB], runClient, baseCrossOpts], find([twinA, twinB], runClient, baseCrossOpts));
-  const twinOptsUpstream = { ...twinOpts, managedProxies: { twinA: mx62AdminProxies, twinB: mx62AdminProxies } };
-  push('findManagedFrpcForClient', [[{ ...twinA, clusterId: 'cl-other' }, twinB], runClient, twinOptsUpstream], find([{ ...twinA, clusterId: 'cl-other' }, twinB], runClient, twinOptsUpstream));
-
-  // Score ordering: node with 3 shared ports beats node with 2 shared ports
-  const partialNode = { ...mx62, id: 'partial', endpoint: 'http://10.0.0.3:7400' };
-  const partialProxies = mx62AdminProxies.slice(0, 2);
-  push('findManagedFrpcForClient', [[partialNode, mx62], runClient, { ...baseCrossOpts, managedProxies: { partial: partialProxies, 'mx62-node': mx62AdminProxies } }], find([partialNode, mx62], runClient, { ...baseCrossOpts, managedProxies: { partial: partialProxies, 'mx62-node': mx62AdminProxies } }));
-
-  // HTTP customDomains matching (2 distinct domains)
+  // HTTP customDomains：vhost remotePort 不作为端口依据，只按域名匹配
   const httpRel = [
-    tcpProxy({ name: 's1', type: 'http', remotePort: undefined, remoteAddr: 'http://a.example.com', customDomains: ['A.example.com'] }),
-    tcpProxy({ name: 's2', type: 'http', remotePort: undefined, remoteAddr: 'http://b.example.com', customDomains: ['b.example.com'] }),
+    tcpProxy({ name: 's1', type: 'http', clientId: runId, remotePort: 80, remoteAddr: 'http://a.example.com', customDomains: ['A.example.com'] }),
+    tcpProxy({ name: 's2', type: 'http', clientId: runId, remotePort: 80, remoteAddr: 'http://b.example.com', customDomains: ['b.example.com'] }),
   ];
   const httpManaged = [
-    tcpProxy({ name: 's1', type: 'http', remotePort: undefined, remoteAddr: 'http://a.example.com', customDomains: ['http://a.example.com/'] }),
-    tcpProxy({ name: 's2', type: 'http', remotePort: undefined, remoteAddr: 'http://b.example.com', customDomains: ['b.example.com.'] }),
+    tcpProxy({ name: 's1', type: 'http', remotePort: 80, remoteAddr: 'http://a.example.com', customDomains: ['http://a.example.com/'] }),
+    tcpProxy({ name: 's2', type: 'http', remotePort: 80, remoteAddr: 'http://b.example.com', customDomains: ['b.example.com.'] }),
   ];
   const httpNode = { id: 'http-n', kind: 'frpc', name: 'http-node', endpoint: 'http://10.1.1.1:7400', clientId: '', clusterId: 'cl1', upstreamNodeId: 'f1' };
   push('findManagedFrpcForClient', [[httpNode], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: httpRel, managedProxies: { 'http-n': httpManaged } }], find([httpNode], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: httpRel, managedProxies: { 'http-n': httpManaged } }));
+  // 两个不同 HTTP frpc 共用 vhost 端口 80 但域名完全不同 -> 不得因端口相同匹配
+  const httpOther = [tcpProxy({ name: 't1', type: 'http', clientId: runId, remotePort: 80, remoteAddr: 'http://c.example.com', customDomains: ['c.example.com'] })];
+  push('findManagedFrpcForClient', [[httpNode], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: httpOther, managedProxies: { 'http-n': httpManaged } }], find([httpNode], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: httpOther, managedProxies: { 'http-n': httpManaged } }));
+  // 1 个共享域名 + 1 个共享端口可匹配
+  const mixedRel = [
+    tcpProxy({ name: 's1', type: 'http', clientId: runId, remotePort: 80, remoteAddr: 'http://a.example.com', customDomains: ['a.example.com'] }),
+    tcpProxy({ name: 'ssh', clientId: runId, remotePort: 35064 }),
+  ];
+  push('findManagedFrpcForClient', [[httpNode], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: mixedRel, managedProxies: { 'http-n': httpManaged } }], find([httpNode], runClient, { frpsId: 'f1', clusterId: 'cl1', matchedProxies: mixedRel, managedProxies: { 'http-n': httpManaged } }));
 
-  // Type mismatch on same port (udp vs tcp) must not count as shared port
-  const udpRel = [tcpProxy({ name: 'u1', type: 'udp', remotePort: 35064 }), tcpProxy({ name: 'u2', type: 'udp', remotePort: 35774 })];
-  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, matchedProxies: udpRel }], find([mx62], runClient, { ...baseCrossOpts, matchedProxies: udpRel }));
+  // 同端口类型不一致（udp vs tcp）不计入共享端口
+  const udpRel = [
+    tcpProxy({ name: 'u1', type: 'udp', clientId: runId, remotePort: 35064 }),
+    tcpProxy({ name: 'u2', type: 'udp', clientId: runId, remotePort: 35774 }),
+  ];
+  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, frpsProxies: undefined, matchedProxies: udpRel }], find([mx62], runClient, { ...baseCrossOpts, frpsProxies: undefined, matchedProxies: udpRel }));
 
-  // Existing rules 1-3 take precedence over cross matching
-  const cidNode = { ...mx62, id: 'cid-win', name: 'cid-win', clientId: runClient.clientID, endpoint: 'http://10.9.9.9:7400' };
+  // 多候选歧义：同分返回 null；upstreamMatches 可区分时选唯一
+  const twinA = { ...mx62, id: 'twinA', name: 'twinA', endpoint: 'http://10.0.0.1:7400' };
+  const twinB = { ...mx62, id: 'twinB', name: 'twinB', endpoint: 'http://10.0.0.2:7400' };
+  const twinOpts = { ...baseCrossOpts, managedProxies: { twinA: mx62AdminProxies, twinB: mx62AdminProxies } };
+  push('findManagedFrpcForClient', [[twinA, twinB], runClient, twinOpts], find([twinA, twinB], runClient, twinOpts));
+  push('findManagedFrpcForClient', [[{ ...twinA, upstreamNodeId: null }, twinB], runClient, twinOpts], find([{ ...twinA, upstreamNodeId: null }, twinB], runClient, twinOpts));
+
+  // excludeManagedIds：已被规则 1–3 或其它客户端占用的节点跳过
+  push('findManagedFrpcForClient', [[mx62], runClient, { ...baseCrossOpts, excludeManagedIds: ['mx62-node'] }], find([mx62], runClient, { ...baseCrossOpts, excludeManagedIds: ['mx62-node'] }));
+
+  // 规则 1–3 优先于交叉匹配
+  const cidNode = { ...mx62, id: 'cid-win', name: 'cid-win', clientId: runId, endpoint: 'http://10.9.9.9:7400' };
   push('findManagedFrpcForClient', [[cidNode, mx62], runClient, { ...baseCrossOpts, managedProxies: { 'cid-win': [], 'mx62-node': mx62AdminProxies } }], find([cidNode, mx62], runClient, { ...baseCrossOpts, managedProxies: { 'cid-win': [], 'mx62-node': mx62AdminProxies } }));
 
-  // Randomized cross-matching stress cases with independent PRNG so existing vectors remain unchanged
+  // resolveExclusiveCrossMatches：独占分配（一个已纳管 frpc 至多对应一个 frps 客户端）
+  const req = (key: string, client: any, opts: any) => ({ key, client, opts });
+  push('resolveExclusiveCrossMatches', [[mx62], [req('0', runClient, baseCrossOpts)]], resolveExclusive([mx62], [req('0', runClient, baseCrossOpts)]));
+  // 两个请求同时指向 mx62 -> 歧义，全部 null（绝不合并两个 frpc）
+  push('resolveExclusiveCrossMatches', [[mx62], [req('0', runClient, baseCrossOpts), req('1', runClient, baseCrossOpts)]], resolveExclusive([mx62], [req('0', runClient, baseCrossOpts), req('1', runClient, baseCrossOpts)]));
+  // 规则 1–3 已占用的节点不再参与其它客户端交叉匹配
+  const ruleClient = { clientID: 'mx62', key: 'mx62', hostname: 'x', online: true };
+  push('resolveExclusiveCrossMatches', [[{ ...mx62, clientId: 'mx62' }], [req('0', ruleClient, baseCrossOpts), req('1', runClient, baseCrossOpts)]], resolveExclusive([{ ...mx62, clientId: 'mx62' }], [req('0', ruleClient, baseCrossOpts), req('1', runClient, baseCrossOpts)]));
+  // 两个客户端各自匹配自己的已纳管节点，互不干扰
+  const mx62b = { ...mx62, id: 'mx62-b', name: 'mx62b' };
+  const adminB = [tcpProxy({ name: 'b-1', clientId: '', remotePort: 41001 }), tcpProxy({ name: 'b-2', clientId: '', remotePort: 41002 })];
+  push('resolveExclusiveCrossMatches', [[mx62, mx62b], [req('0', runClient, baseCrossOpts), req('1', otherClient, { ...baseCrossOpts, matchedProxies: relOther, frpsProxies: frpsProxiesBoth, managedProxies: { 'mx62-node': mx62AdminProxies, 'mx62-b': adminB } })]], resolveExclusive([mx62, mx62b], [req('0', runClient, baseCrossOpts), req('1', otherClient, { ...baseCrossOpts, matchedProxies: relOther, frpsProxies: frpsProxiesBoth, managedProxies: { 'mx62-node': mx62AdminProxies, 'mx62-b': adminB } })]));
+  // 同一已纳管 frpc 被两台 frps 的请求同时认领 -> 全部 null
+  push('resolveExclusiveCrossMatches', [[mx62], [req('f1', runClient, baseCrossOpts), req('f2', runClient, { ...baseCrossOpts, frpsId: 'f2' })]], resolveExclusive([mx62], [req('f1', runClient, baseCrossOpts), req('f2', runClient, { ...baseCrossOpts, frpsId: 'f2' })]));
+
+  // 随机交叉匹配与独占分配用例（独立 PRNG，不影响前面历史向量）
   const xrnd = mulberry32(0xbeef1234);
   const rpick = <T,>(arr: readonly T[]): T => arr[Math.floor(xrnd() * arr.length)];
   const types = ['tcp', 'udp', 'http', '', 'TCP'];
+  const poolPorts = Array.from({ length: 12 }, (_, k) => 20000 + k);
   for (let i = 0; i < 600; i++) {
-    const poolPorts = Array.from({ length: 12 }, (_, k) => 20000 + k);
-    const makePs = (n: number) => {
+    const makePs = (n: number, clientIdPool: string[]) => {
       const out: any[] = [];
       for (let k = 0; k < n; k++) {
         const rp = rpick(poolPorts);
@@ -852,11 +956,14 @@ function buildCrossMatchCases(): void {
           remoteAddr: xrnd() < 0.5 ? `:${rp}` : xrnd() < 0.5 ? `1.2.3.4:${rp}` : '',
           customDomains: t === 'http' ? [`d${rp}.example.com`] : undefined,
           status: rpick(['online', 'offline', 'error']),
+          clientId: rpick(clientIdPool),
         });
       }
       return out;
     };
-    const rel = makePs(1 + Math.floor(xrnd() * 4));
+    const cidPool = [runId, 'fixed-cid', 'other-run-id', ''];
+    const frpsProxies = makePs(1 + Math.floor(xrnd() * 5), cidPool);
+    const rel = frpsProxies.filter(() => xrnd() < 0.8);
     const nCount = 1 + Math.floor(xrnd() * 4);
     const nodes: any[] = [];
     const managedProxies: Record<string, any[]> = {};
@@ -873,13 +980,14 @@ function buildCrossMatchCases(): void {
         upstreamNodeId: rpick(['f1', 'f2', null, '']),
         serverAddr: rpick(['121.41.123.129', '8.8.8.8', '', '127.0.0.1']),
       });
-      managedProxies[id] = xrnd() < 0.85 ? makePs(1 + Math.floor(xrnd() * 5)) : [];
+      managedProxies[id] = xrnd() < 0.85 ? makePs(1 + Math.floor(xrnd() * 4), ['', '', '']) : [];
     }
-    const cl = {
+    const cl: any = {
       clientID: rpick([runClient.clientID, 'fixed-cid', 'unknown', '']),
       key: rpick([runClient.key, 'unknown-k']),
       hostname: rpick(['desktop-host-99', 'mx62', 'third', '']),
     };
+    if (xrnd() < 0.8) cl.online = xrnd() < 0.85;
     const opts: any = {
       frpsId: rpick(['f1', 'f2']),
       clusterId: rpick(['cl1', 'cl2']),
@@ -887,8 +995,37 @@ function buildCrossMatchCases(): void {
     };
     if (xrnd() < 0.9) opts.matchedProxies = rel;
     if (xrnd() < 0.9) opts.managedProxies = managedProxies;
+    if (xrnd() < 0.9) opts.frpsProxies = frpsProxies;
     if (xrnd() < 0.9) opts.frpsHosts = rpick([frpsHosts, ['2001:db8::9'], ['127.0.0.1'], []]);
+    if (xrnd() < 0.4) opts.managedUpstreamFrps = rpick([{ n0: 'f1', n1: 'f2' }, { n0: 'f2' }]);
+    if (xrnd() < 0.3) opts.excludeManagedIds = rpick([['n0'], ['n1'], []]);
     push('findManagedFrpcForClient', [nodes, cl, opts], find(nodes, cl, opts));
+    push('matchManagedFrpcByTunnels', [nodes, cl, opts], byTunnels(nodes, cl, opts));
+
+    if (xrnd() < 0.35) {
+      const reqCount = 1 + Math.floor(xrnd() * 2);
+      const requests: any[] = [];
+      for (let k = 0; k < reqCount; k++) {
+        const c2: any = {
+          clientID: rpick([runClient.clientID, 'fixed-cid', 'other-run-id', '']),
+          key: rpick([runClient.key, 'other-run-id', '']),
+          hostname: rpick(['desktop-host-99', 'mx62', '']),
+        };
+        if (xrnd() < 0.8) c2.online = xrnd() < 0.85;
+        const o2: any = {
+          frpsId: rpick(['f1', 'f2']),
+          clusterId: rpick(['cl1', 'cl2']),
+          candidateEndpoints: [],
+          matchedProxies: frpsProxies.filter(() => xrnd() < 0.7),
+          managedProxies,
+          frpsProxies,
+          frpsHosts: rpick([frpsHosts, ['127.0.0.1'], []]),
+        };
+        if (xrnd() < 0.5) o2.managedUpstreamFrps = { n0: 'f1', n1: 'f2' };
+        requests.push({ key: `k${k}`, client: c2, opts: o2 });
+      }
+      push('resolveExclusiveCrossMatches', [nodes, requests], resolveExclusive(nodes, requests));
+    }
   }
 }
 

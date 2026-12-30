@@ -14,8 +14,8 @@ import { allSql, getNodeStateRow, jsonParse, listClustersDto, listNodeDtos } fro
 import { isProxyOnlineStatus } from './frp/adapter.js';
 import { pick, toNumber } from './frp/httpClient.js';
 import {
-  findManagedFrpcForClient,
   matchClientProxies,
+  resolveExclusiveCrossMatches,
   resolveFrpcAdminEndpoint,
 } from '../shared/frpcAdmin.js';
 
@@ -286,12 +286,39 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
   const managedProxiesById: Record<string, ProxyDto[]> = {};
   for (const m of frpcNodes) managedProxiesById[m.id] = bundles.get(m.id)?.proxies || [];
 
-  for (const f of frpsNodes) {
-    const fb = bundles.get(f.id)!;
-    const laneId = `lane-${f.clusterId}`;
-    const matchedFrpcForClient = new Map<string, string>();
+  // 已纳管 frpc 的严格上游 frps：只看 upstreamNodeId 或精确 serverAddr(+serverPort) 命中，不含同分组兜底
+  const frpsIdSet = new Set(frpsNodes.map((f) => f.id));
+  const managedUpstreamFrpsById: Record<string, string> = {};
+  for (const m of frpcNodes) {
+    if (m.upstreamNodeId && frpsIdSet.has(m.upstreamNodeId)) {
+      managedUpstreamFrpsById[m.id] = m.upstreamNodeId;
+      continue;
+    }
+    if (m.serverAddr) {
+      const port = m.serverPort || 7000;
+      const cands = frpsNodes.filter((f) => {
+        const b = bundles.get(f.id);
+        const fPort = toNumber(pick(b?.serverInfo, 'bindPort', 'bind_port'), f.serverPort || 7000);
+        const fHost = endpointHost(f.endpoint);
+        const siAddr = pick(b?.serverInfo, 'serverAddr', 'server_addr');
+        const addrMatch =
+          f.serverAddr === m.serverAddr ||
+          fHost === m.serverAddr ||
+          (typeof siAddr === 'string' && siAddr === m.serverAddr);
+        return addrMatch && fPort === port;
+      });
+      if (cands.length === 1) managedUpstreamFrpsById[m.id] = cands[0].id;
+    }
+  }
 
-    for (const c of fb.clients) {
+  // 批量解析每个 (frps, client) 的纳管匹配：规则 1–3 优先，规则 4 交叉匹配独占分配
+  // （一个已纳管 frpc 至多对应一个 frps 客户端，避免同一 frps 上不同 frpc 或跨 frps 被合并）
+  const crossMatchRequests: Array<{ key: string; client: ClientInfoDto; opts: Record<string, unknown> }> = [];
+  for (let fi = 0; fi < frpsNodes.length; fi++) {
+    const f = frpsNodes[fi];
+    const fb = bundles.get(f.id)!;
+    for (let ci = 0; ci < fb.clients.length; ci++) {
+      const c = fb.clients[ci];
       const rel = matchClientProxies(fb.proxies, c);
       const admin = resolveFrpcAdminEndpoint({
         client: c,
@@ -301,14 +328,42 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
         serverInfo: fb.serverInfo,
         webServerPort: 7400,
       });
-      const matchedManaged = findManagedFrpcForClient(frpcNodes, c, {
-        frpsId: f.id,
-        clusterId: f.clusterId,
-        candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
-        matchedProxies: rel,
-        managedProxies: managedProxiesById,
-        frpsHosts: [f.serverAddr, f.endpoint, admin.frpsHost, fb.serverInfo?.serverAddr].filter(Boolean) as string[],
+      crossMatchRequests.push({
+        key: `${fi}:${ci}`,
+        client: c,
+        opts: {
+          frpsId: f.id,
+          clusterId: f.clusterId,
+          candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+          matchedProxies: rel,
+          managedProxies: managedProxiesById,
+          frpsProxies: fb.proxies,
+          frpsHosts: [f.serverAddr, f.endpoint, admin.frpsHost, fb.serverInfo?.serverAddr, fb.serverInfo?.server_addr].filter(Boolean) as string[],
+          managedUpstreamFrps: managedUpstreamFrpsById,
+        },
       });
+    }
+  }
+  const crossMatchResults = resolveExclusiveCrossMatches(frpcNodes, crossMatchRequests);
+
+  for (let fi = 0; fi < frpsNodes.length; fi++) {
+    const f = frpsNodes[fi];
+    const fb = bundles.get(f.id)!;
+    const laneId = `lane-${f.clusterId}`;
+    const matchedFrpcForClient = new Map<string, string>();
+
+    for (let ci = 0; ci < fb.clients.length; ci++) {
+      const c = fb.clients[ci];
+      const rel = matchClientProxies(fb.proxies, c);
+      const admin = resolveFrpcAdminEndpoint({
+        client: c,
+        matchedProxies: rel,
+        frpsEndpoint: f.endpoint,
+        frpsServerAddr: f.serverAddr,
+        serverInfo: fb.serverInfo,
+        webServerPort: 7400,
+      });
+      const matchedManaged = crossMatchResults[`${fi}:${ci}`] || null;
 
       if (matchedManaged) {
         matchedFrpcForClient.set(c.key || c.clientID, matchedManaged.id);

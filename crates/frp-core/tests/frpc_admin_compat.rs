@@ -7,8 +7,8 @@
 use frp_core::frpc_admin::{
     build_frpc_admin_candidates, clean_host_input, find_managed_frpc_for_client, format_host_for_url,
     is_blocked_metadata_host, is_valid_admin_endpoint_url, match_client_proxies,
-    render_admin_address_template, resolve_frpc_admin_endpoint, resolve_frps_dial_host,
-    DEFAULT_FRPC_WEB_SERVER_PORT,
+    match_managed_frpc_by_tunnels, render_admin_address_template, resolve_exclusive_cross_matches,
+    resolve_frpc_admin_endpoint, resolve_frps_dial_host, DEFAULT_FRPC_WEB_SERVER_PORT,
 };
 use serde_json::{json, Map, Value};
 
@@ -424,19 +424,30 @@ fn match_client_proxies_ownership_and_find_managed_by_endpoint() {
     );
 }
 
-// 10. findManagedFrpcForClient 在无固定 clientID（frps 上报随机 runID）时按隧道端口/域名交叉匹配，避免重复卡片
+// 10. 交叉匹配（无固定 clientID 时按在线共享隧道交叉匹配）必须满足：
+//    - 同一个 frps（同一服务器）上的不同 frpc 绝不能被合并成一个节点；
+//    - 一个已纳管 frpc 不可能被两个 frps 纳管；
+//    - 离线残留 runID / 离线历史隧道配置 / http vhost 公共端口不参与匹配。
 #[test]
 fn find_managed_frpc_cross_match_shared_tunnels_without_fixed_client_id() {
     let run_id = "4b39c07ec5403...";
+    let run_b = "run-b-frpc-on-same-host";
     let client = make_client(json!({
         "clientID": run_id, "key": run_id, "runID": run_id, "user": "",
-        "hostname": "DESKTOP-RANDOM", "clientIP": "120.202.181.86",
+        "hostname": "PC-SHARED", "clientIP": "120.202.181.86", "online": true,
     }));
+    let client_b = make_client(json!({
+        "clientID": run_b, "key": run_b, "runID": run_b, "user": "",
+        "hostname": "PC-SHARED", "clientIP": "120.202.181.86", "online": true,
+    }));
+
+    // frps f1 上当前在线的隧道：客户端 A（随机 runID）3 条 + 同服务器另一 frpc B 2 条
     let frps_proxies = json!([
-        tcp_proxy(json!({ "name": "web-1", "clientId": run_id, "user": "", "localPort": 8080, "remotePort": 35064 })),
-        tcp_proxy(json!({ "name": "web-2", "clientId": run_id, "user": "", "localPort": 8081, "remotePort": 35774 })),
-        tcp_proxy(json!({ "name": "web-3", "clientId": run_id, "user": "", "localPort": 8082, "remotePort": 36010 })),
-        tcp_proxy(json!({ "name": "other-svc", "clientId": "other-cid", "localPort": 9000, "remotePort": 40001 })),
+        tcp_proxy(json!({ "name": "a-1", "clientId": run_id, "user": "", "localPort": 8080, "remotePort": 35064 })),
+        tcp_proxy(json!({ "name": "a-2", "clientId": run_id, "user": "", "localPort": 8081, "remotePort": 35774 })),
+        tcp_proxy(json!({ "name": "a-3", "clientId": run_id, "user": "", "localPort": 8082, "remotePort": 36010 })),
+        tcp_proxy(json!({ "name": "b-1", "clientId": run_b, "user": "", "localPort": 9001, "remotePort": 35494 })),
+        tcp_proxy(json!({ "name": "b-2", "clientId": run_b, "user": "", "localPort": 9002, "remotePort": 35495 })),
     ]);
     let rel = match_client_proxies(&frps_proxies, &client);
     let rel_ports: Vec<i64> = rel.iter().map(|p| p["remotePort"].as_i64().unwrap_or(0)).collect();
@@ -444,102 +455,115 @@ fn find_managed_frpc_cross_match_shared_tunnels_without_fixed_client_id() {
 
     let managed = json!([
         { "id": "m-mx62", "kind": "frpc", "name": "mx62", "endpoint": "http://100.64.1.25:7400", "clientId": "", "clusterId": "cl1", "upstreamNodeId": "f1", "serverAddr": "121.41.123.129" },
-        { "id": "m-other", "kind": "frpc", "name": "other", "endpoint": "http://100.64.1.99:7400", "clientId": "", "clusterId": "cl1", "upstreamNodeId": "f1", "serverAddr": "121.41.123.129" },
     ]);
+    // mx62 缓存：3 条在线（与 frps 上 A 的 3 条一致）+ 2 条离线历史模板端口（恰好是旁边 frpc B 正在跑的 35494/35495）
     let managed_proxies = json!({
         "m-mx62": [
-            tcp_proxy(json!({ "name": "svc-1", "remotePort": 35064 })),
-            tcp_proxy(json!({ "name": "svc-2", "remotePort": 35774 })),
-            tcp_proxy(json!({ "name": "svc-3", "remotePort": 35494, "status": "offline" })),
-            tcp_proxy(json!({ "name": "svc-4", "remotePort": 36100 })),
-            tcp_proxy(json!({ "name": "svc-5", "remotePort": 36101 })),
-        ],
-        "m-other": [
-            tcp_proxy(json!({ "name": "other-1", "remotePort": 40001 })),
-            tcp_proxy(json!({ "name": "other-2", "remotePort": 40002 })),
+            tcp_proxy(json!({ "name": "a-1", "remotePort": 35064, "status": "online" })),
+            tcp_proxy(json!({ "name": "a-2", "remotePort": 35774, "status": "online" })),
+            tcp_proxy(json!({ "name": "a-3", "remotePort": 36010, "status": "online" })),
+            tcp_proxy(json!({ "name": "old-1", "remotePort": 35494, "status": "offline" })),
+            tcp_proxy(json!({ "name": "old-2", "remotePort": 35495, "status": "offline" })),
         ],
     });
     let base_opts = json!({ "frpsId": "f1", "clusterId": "cl1", "candidateEndpoints": [] });
+    let cross_opts = json!({
+        "frpsId": "f1", "clusterId": "cl1", "candidateEndpoints": [],
+        "matchedProxies": rel, "managedProxies": managed_proxies,
+        "frpsProxies": frps_proxies, "frpsHosts": ["121.41.123.129", "http://frps-a.example.com:7500"],
+    });
 
+    // 旧调用（无交叉匹配）找不到 -> 修复前同一客户端会显示为 disc-* + node-* 两张卡片
     assert_eq!(find_managed_frpc_for_client(&managed, &client, &base_opts), None);
+    // A 命中 mx62（3 条在线共享端口）
     assert_eq!(
-        find_managed_frpc_for_client(
-            &managed,
-            &client,
-            &json!({
-                "frpsId": "f1", "clusterId": "cl1", "candidateEndpoints": [],
-                "matchedProxies": rel, "managedProxies": managed_proxies,
-                "frpsHosts": ["121.41.123.129", "http://frps-a.example.com:7500"],
-            }),
-        )
-        .unwrap()["id"],
+        find_managed_frpc_for_client(&managed, &client, &cross_opts).unwrap()["id"],
         "m-mx62"
     );
 
-    // 同一 frps 上端口唯一监听：其它客户端的隧道命中其它 frpc
-    let other_rel = match_client_proxies(&frps_proxies, &make_client(json!({ "clientID": "other-cid", "key": "other-cid" })));
+    // 同一 frps 上另一 frpc B：即使 B 的在线端口 35494/35495 恰好命中 mx62 缓存的离线历史端口，也绝不能被并入 mx62
+    let rel_b = match_client_proxies(&frps_proxies, &client_b);
+    assert_eq!(rel_b.len(), 2);
+    assert_eq!(find_managed_frpc_for_client(&managed, &client_b, &cross_opts), None);
+
+    // 独占分配：A -> m-mx62，B -> null；两个客户端同时认领同一节点时全部 null（绝不合并两个 frpc）
+    let resolved = resolve_exclusive_cross_matches(
+        &managed,
+        &json!([
+            { "key": "a", "client": client, "opts": cross_opts },
+            { "key": "b", "client": client_b, "opts": cross_opts },
+        ]),
+    );
+    assert_eq!(resolved["a"]["id"], "m-mx62");
+    assert_eq!(resolved["b"], Value::Null);
+    let dup = resolve_exclusive_cross_matches(
+        &managed,
+        &json!([
+            { "key": "a1", "client": client, "opts": cross_opts },
+            { "key": "a2", "client": client, "opts": cross_opts },
+        ]),
+    );
+    assert_eq!(dup["a1"], Value::Null);
+    assert_eq!(dup["a2"], Value::Null);
+
+    // 一个 frpc 不可能被两个 frps 纳管：f2 上同端口客户端不能匹配 mx62；managedUpstreamFrps 指向 f2 时对 f1 也排除
     assert_eq!(
         find_managed_frpc_for_client(
             &managed,
-            &json!({ "clientID": "other-cid", "key": "other-cid" }),
-            &json!({
-                "frpsId": "f1", "clusterId": "cl1", "candidateEndpoints": [],
-                "matchedProxies": other_rel, "managedProxies": managed_proxies,
-                "frpsHosts": ["121.41.123.129"],
-            }),
-        )
-        .unwrap()["id"],
-        "m-other"
-    );
-
-    // 未绑定当前 frps 的节点：单端口不匹配，2 个共享端口才匹配
-    let unbound = json!({ "id": "m-unbound", "kind": "frpc", "name": "unbound", "endpoint": "http://10.99.99.99:7400", "clientId": "", "clusterId": "cl1", "upstreamNodeId": Value::Null, "serverAddr": "10.99.99.99" });
-    let unbound_arr = json!([unbound.clone()]);
-    assert_eq!(
-        find_managed_frpc_for_client(
-            &unbound_arr,
             &client,
             &json!({
-                "frpsId": "f1", "clusterId": "cl1", "matchedProxies": [rel[0]],
-                "managedProxies": { "m-unbound": [tcp_proxy(json!({ "remotePort": 35064 }))] },
-                "frpsHosts": ["121.41.123.129"],
+                "frpsId": "f2", "clusterId": "cl1", "candidateEndpoints": [],
+                "matchedProxies": rel, "managedProxies": managed_proxies,
+                "frpsProxies": frps_proxies, "frpsHosts": ["121.41.123.129"],
             }),
         ),
         None
     );
     assert_eq!(
         find_managed_frpc_for_client(
-            &unbound_arr,
+            &managed,
             &client,
             &json!({
-                "frpsId": "f1", "clusterId": "cl1", "matchedProxies": [rel[0], rel[1]],
-                "managedProxies": { "m-unbound": [tcp_proxy(json!({ "remotePort": 35064 })), tcp_proxy(json!({ "remotePort": 35774 }))] },
-                "frpsHosts": ["121.41.123.129"],
-            }),
-        )
-        .unwrap()["id"],
-        "m-unbound"
-    );
-
-    // 同分并列返回 None
-    let unbound2 = json!({ "id": "m-unbound-2", "kind": "frpc", "name": "unbound2", "endpoint": "http://10.99.99.98:7400", "clientId": "", "clusterId": "cl1", "upstreamNodeId": Value::Null, "serverAddr": "10.99.99.98" });
-    assert_eq!(
-        find_managed_frpc_for_client(
-            &json!([unbound, unbound2]),
-            &client,
-            &json!({
-                "frpsId": "f1", "clusterId": "cl1", "matchedProxies": [rel[0], rel[1]],
-                "managedProxies": {
-                    "m-unbound": [tcp_proxy(json!({ "remotePort": 35064 })), tcp_proxy(json!({ "remotePort": 35774 }))],
-                    "m-unbound-2": [tcp_proxy(json!({ "remotePort": 35064 })), tcp_proxy(json!({ "remotePort": 35774 }))],
-                },
-                "frpsHosts": ["121.41.123.129"],
+                "frpsId": "f1", "clusterId": "cl1",
+                "matchedProxies": rel, "managedProxies": managed_proxies,
+                "frpsProxies": frps_proxies, "frpsHosts": ["121.41.123.129"],
+                "managedUpstreamFrps": { "m-mx62": "f2" },
             }),
         ),
         None
     );
 
-    // 4a endpoint host:port 命中当前 frps 上属于该客户端的隧道端口
+    // 离线客户端（重启残留的历史 runID）不参与交叉匹配
+    let offline_client = make_client(json!({
+        "clientID": run_id, "key": run_id, "runID": run_id, "user": "",
+        "hostname": "PC-SHARED", "clientIP": "120.202.181.86", "online": false,
+    }));
+    assert_eq!(
+        find_managed_frpc_for_client(&managed, &offline_client, &cross_opts),
+        None
+    );
+
+    // frps 归属一致性：mx62 在线隧道里含一个在当前 frps 上属于其它 clientId 的端口 -> 直接排除 mx62
+    let conflicted_proxies = json!({
+        "m-mx62": [
+            tcp_proxy(json!({ "name": "a-1", "remotePort": 35064, "status": "online" })),
+            tcp_proxy(json!({ "name": "b-1", "remotePort": 35494, "status": "online" })),
+        ],
+    });
+    assert_eq!(
+        find_managed_frpc_for_client(
+            &managed,
+            &client,
+            &json!({
+                "frpsId": "f1", "clusterId": "cl1",
+                "matchedProxies": rel, "managedProxies": conflicted_proxies,
+                "frpsProxies": frps_proxies, "frpsHosts": ["121.41.123.129"],
+            }),
+        ),
+        None
+    );
+
+    // 4a：管理端 endpoint 主机:端口直接指向当前 frps 上该客户端的在线隧道端口
     let by_ep_port = json!({ "id": "m-ep-port", "kind": "frpc", "name": "ep-port", "endpoint": "http://frps-a.example.com:35064", "clientId": "", "clusterId": "cl1", "upstreamNodeId": Value::Null });
     assert_eq!(
         find_managed_frpc_for_client(
@@ -559,9 +583,12 @@ fn find_managed_frpc_cross_match_shared_tunnels_without_fixed_client_id() {
         None
     );
 
-    // HTTP customDomains 交叉匹配
-    let http_client = make_client(json!({ "clientID": run_id, "key": run_id, "user": "", "hostname": "DESKTOP-RANDOM" }));
-    let http_rel = vec![tcp_proxy(json!({ "name": "site", "type": "http", "clientId": run_id, "remotePort": 0, "customDomains": ["App.Example.com"] }))];
+    // HTTP customDomains 交叉匹配（2 个在线共享域名；http vhost 公共端口不参与端口匹配）
+    let http_client = make_client(json!({ "clientID": run_id, "key": run_id, "user": "", "hostname": "PC-SHARED" }));
+    let http_rel = json!([
+        tcp_proxy(json!({ "name": "site", "type": "http", "clientId": run_id, "remotePort": 0, "customDomains": ["App.Example.com"] })),
+        tcp_proxy(json!({ "name": "site2", "type": "http", "clientId": run_id, "remotePort": 0, "customDomains": ["b.example.com"] })),
+    ]);
     let m_http = json!({ "id": "m-http", "kind": "frpc", "name": "mx62-http", "endpoint": "http://100.64.1.26:7400", "clientId": "", "clusterId": "cl1", "upstreamNodeId": "f1", "serverAddr": "121.41.123.129" });
     assert_eq!(
         find_managed_frpc_for_client(
@@ -569,7 +596,10 @@ fn find_managed_frpc_cross_match_shared_tunnels_without_fixed_client_id() {
             &http_client,
             &json!({
                 "frpsId": "f1", "clusterId": "cl1", "matchedProxies": http_rel,
-                "managedProxies": { "m-http": [tcp_proxy(json!({ "name": "site", "type": "http", "remotePort": 0, "customDomains": ["app.example.com"] }))] },
+                "managedProxies": { "m-http": [
+                    tcp_proxy(json!({ "name": "site", "type": "http", "remotePort": 0, "customDomains": ["app.example.com"] })),
+                    tcp_proxy(json!({ "name": "site2", "type": "http", "remotePort": 0, "customDomains": ["b.example.com"] })),
+                ] },
                 "frpsHosts": ["121.41.123.129"],
             }),
         )
@@ -645,6 +675,9 @@ fn dispatch_vector(fn_name: &str, args: &[Value]) -> Value {
         "resolveFrpcAdminEndpoint" => resolve_frpc_admin_endpoint(&args[0]),
         "findManagedFrpcForClient" => find_managed_frpc_for_client(&args[0], &args[1], &args[2])
             .unwrap_or(Value::Null),
+        "matchManagedFrpcByTunnels" => match_managed_frpc_by_tunnels(&args[0], &args[1], &args[2])
+            .unwrap_or(Value::Null),
+        "resolveExclusiveCrossMatches" => resolve_exclusive_cross_matches(&args[0], &args[1]),
         other => panic!("unknown vector fn name: {other}"),
     }
 }

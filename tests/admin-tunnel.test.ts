@@ -6,6 +6,7 @@ import {
   findManagedFrpcForClient,
   matchClientProxies,
   renderAdminAddressTemplate,
+  resolveExclusiveCrossMatches,
   resolveFrpcAdminEndpoint,
   resolveFrpsDialHost,
 } from '../shared/frpcAdmin';
@@ -234,83 +235,133 @@ test('matchClientProxies 不串用同 user 下属于其它 clientId 的隧道；
   assert.equal(findManagedFrpcForClient(managed, { clientID: 'Z', key: 'kZ' }, { frpsId: 'f1', clusterId: 'cl1' }), null);
 });
 
-test('findManagedFrpcForClient 在 frpc 无固定 clientID（frps 上报随机 runID）时按隧道端口/域名交叉匹配已纳管节点，避免重复卡片', () => {
+test('findManagedFrpcForClient 交叉匹配：同一 frps 上不同 frpc 不合并、一个 frpc 不被两个 frps 纳管、离线历史端口不参与', () => {
   const runID = '4b39c07ec5403...';
-  const client = makeClient({ clientID: runID, key: runID, runID, user: '', hostname: 'DESKTOP-RANDOM', clientIP: '120.202.181.86' });
+  const runB = 'run-b-frpc-on-same-host';
+  const client = makeClient({ clientID: runID, key: runID, runID, user: '', hostname: 'PC-SHARED', clientIP: '120.202.181.86', online: true });
+  const clientB = makeClient({ clientID: runB, key: runB, runID: runB, user: '', hostname: 'PC-SHARED', clientIP: '120.202.181.86', online: true });
   const frpsProxies: ProxyDto[] = [
-    tcpProxy({ name: 'web-1', clientId: runID, user: '', localPort: 8080, remotePort: 35064 }),
-    tcpProxy({ name: 'web-2', clientId: runID, user: '', localPort: 8081, remotePort: 35774 }),
-    tcpProxy({ name: 'web-3', clientId: runID, user: '', localPort: 8082, remotePort: 36010 }),
-    tcpProxy({ name: 'other-svc', clientId: 'other-cid', localPort: 9000, remotePort: 40001 }),
+    tcpProxy({ name: 'a-1', clientId: runID, user: '', localPort: 8080, remotePort: 35064 }),
+    tcpProxy({ name: 'a-2', clientId: runID, user: '', localPort: 8081, remotePort: 35774 }),
+    tcpProxy({ name: 'a-3', clientId: runID, user: '', localPort: 8082, remotePort: 36010 }),
+    tcpProxy({ name: 'b-1', clientId: runB, user: '', localPort: 9001, remotePort: 35494 }),
+    tcpProxy({ name: 'b-2', clientId: runB, user: '', localPort: 9002, remotePort: 35495 }),
   ];
   const rel = matchClientProxies(frpsProxies, client);
   assert.deepEqual(rel.map((p) => p.remotePort), [35064, 35774, 36010]);
 
   const managed = [
     { id: 'm-mx62', kind: 'frpc', name: 'mx62', endpoint: 'http://100.64.1.25:7400', clientId: '', clusterId: 'cl1', upstreamNodeId: 'f1', serverAddr: '121.41.123.129' },
-    { id: 'm-other', kind: 'frpc', name: 'other', endpoint: 'http://100.64.1.99:7400', clientId: '', clusterId: 'cl1', upstreamNodeId: 'f1', serverAddr: '121.41.123.129' },
   ];
+  // mx62 缓存：3 条在线（与 frps 上的 A 一致）+ 2 条离线历史模板端口（恰好是旁边 frpc B 正在跑的 35494/35495）
   const managedProxies: Record<string, ProxyDto[]> = {
     'm-mx62': [
-      tcpProxy({ name: 'svc-1', remotePort: 35064 }),
-      tcpProxy({ name: 'svc-2', remotePort: 35774 }),
-      tcpProxy({ name: 'svc-3', remotePort: 35494, status: 'offline' }),
-      tcpProxy({ name: 'svc-4', remotePort: 36100 }),
-      tcpProxy({ name: 'svc-5', remotePort: 36101 }),
-    ],
-    'm-other': [
-      tcpProxy({ name: 'other-1', remotePort: 40001 }),
-      tcpProxy({ name: 'other-2', remotePort: 40002 }),
+      tcpProxy({ name: 'a-1', remotePort: 35064, status: 'online' }),
+      tcpProxy({ name: 'a-2', remotePort: 35774, status: 'online' }),
+      tcpProxy({ name: 'a-3', remotePort: 36010, status: 'online' }),
+      tcpProxy({ name: 'old-1', remotePort: 35494, status: 'offline' }),
+      tcpProxy({ name: 'old-2', remotePort: 35495, status: 'offline' }),
     ],
   };
   const baseOpts = { frpsId: 'f1', clusterId: 'cl1', candidateEndpoints: [] };
+  const crossOpts = {
+    ...baseOpts,
+    matchedProxies: rel,
+    managedProxies,
+    frpsProxies,
+    frpsHosts: ['121.41.123.129', 'http://frps-a.example.com:7500'],
+  };
 
   // 旧匹配条件（clientId/name/管理端候选地址均未命中）返回 null，解释原 BUG；传入交叉匹配证据后命中 mx62
   assert.equal(findManagedFrpcForClient(managed, client, baseOpts), null);
-  assert.equal(
-    findManagedFrpcForClient(managed, client, {
-      ...baseOpts,
-      matchedProxies: rel,
-      managedProxies,
-      frpsHosts: ['121.41.123.129', 'http://frps-a.example.com:7500'],
-    })?.id,
-    'm-mx62',
-  );
+  assert.equal(findManagedFrpcForClient(managed, client, crossOpts)?.id, 'm-mx62');
 
-  // 同一 frps 上端口唯一监听：其它未纳管客户端的隧道只命中其它 frpc，不会误并到 mx62
-  const otherRel = matchClientProxies(frpsProxies, makeClient({ clientID: 'other-cid', key: 'other-cid' }));
-  assert.equal(
-    findManagedFrpcForClient(managed, { clientID: 'other-cid', key: 'other-cid' }, { ...baseOpts, matchedProxies: otherRel, managedProxies, frpsHosts: ['121.41.123.129'] })?.id,
-    'm-other',
-  );
+  // 同一 frps/同一服务器上的另一 frpc B：在线端口 35494/35495 恰好是 mx62 缓存的离线历史端口 -> 绝不能并入 mx62
+  const relB = matchClientProxies(frpsProxies, clientB);
+  assert.equal(relB.length, 2);
+  assert.equal(findManagedFrpcForClient(managed, clientB, crossOpts), null);
 
-  // 未绑定当前 frps 的节点需要至少 2 个共享端口/域名才允许合并（单个端口可能属于另一台 frps）
-  const unbound = { id: 'm-unbound', kind: 'frpc', name: 'unbound', endpoint: 'http://10.99.99.99:7400', clientId: '', clusterId: 'cl1', upstreamNodeId: null, serverAddr: '10.99.99.99' };
+  // 独占分配：A -> m-mx62，B -> null；两个客户端同时认领同一节点时全部 null
+  const resolved = resolveExclusiveCrossMatches(managed, [
+    { key: 'a', client, opts: crossOpts },
+    { key: 'b', client: clientB, opts: crossOpts },
+  ]);
+  assert.equal(resolved.a?.id, 'm-mx62');
+  assert.equal(resolved.b, null);
+  const dup = resolveExclusiveCrossMatches(managed, [
+    { key: 'a1', client, opts: crossOpts },
+    { key: 'a2', client, opts: crossOpts },
+  ]);
+  assert.equal(dup.a1, null);
+  assert.equal(dup.a2, null);
+
+  // 一个 frpc 不可能被两个 frps 纳管：f2 视角（同端口、同主机列表）不能匹配 mx62；严格解析上游为 f2 时对 f1 也排除
+  assert.equal(findManagedFrpcForClient(managed, client, { ...crossOpts, frpsId: 'f2' }), null);
   assert.equal(
-    findManagedFrpcForClient([unbound], client, { ...baseOpts, matchedProxies: rel.slice(0, 1), managedProxies: { [unbound.id]: [tcpProxy({ remotePort: 35064 })] }, frpsHosts: ['121.41.123.129'] }),
+    findManagedFrpcForClient(managed, client, { ...crossOpts, managedUpstreamFrps: { 'm-mx62': 'f2' } }),
     null,
   );
-  assert.equal(
-    findManagedFrpcForClient([unbound], client, { ...baseOpts, matchedProxies: rel.slice(0, 2), managedProxies: { [unbound.id]: [tcpProxy({ remotePort: 35064 }), tcpProxy({ remotePort: 35774 })] }, frpsHosts: ['121.41.123.129'] })?.id,
-    'm-unbound',
-  );
 
-  // 同分并列时不猜测，返回 null
-  const unbound2 = { ...unbound, id: 'm-unbound-2', endpoint: 'http://10.99.99.98:7400', serverAddr: '10.99.99.98' };
+  // 离线客户端（重启残留的历史 runID）不参与交叉匹配
+  const offlineClient = makeClient({ ...client, online: false });
+  assert.equal(findManagedFrpcForClient(managed, offlineClient, crossOpts), null);
+
+  // frps 归属一致性：mx62 在线隧道里含一个在当前 frps 上属于其它 clientId 的端口（35494 属于 runB）-> 直接排除
+  const conflictedProxies = {
+    'm-mx62': [
+      tcpProxy({ name: 'a-1', remotePort: 35064, status: 'online' }),
+      tcpProxy({ name: 'b-1', remotePort: 35494, status: 'online' }),
+    ],
+  };
+  assert.equal(findManagedFrpcForClient(managed, client, { ...crossOpts, managedProxies: conflictedProxies }), null);
+
+  // 绑定当前 frps 的节点：单个共享端口且节点缓存在线端口数不一致（部分重叠）不匹配；2 个共享端口才匹配
+  const bound = { id: 'm-bound', kind: 'frpc', name: 'bound', endpoint: 'http://10.99.99.99:7400', clientId: '', clusterId: 'cl1', upstreamNodeId: null, serverAddr: '121.41.123.129' };
   assert.equal(
-    findManagedFrpcForClient([unbound, unbound2], client, {
+    findManagedFrpcForClient([bound], client, {
       ...baseOpts,
-      matchedProxies: rel.slice(0, 2),
-      managedProxies: {
-        [unbound.id]: [tcpProxy({ remotePort: 35064 }), tcpProxy({ remotePort: 35774 })],
-        [unbound2.id]: [tcpProxy({ remotePort: 35064 }), tcpProxy({ remotePort: 35774 })],
-      },
+      matchedProxies: rel.slice(0, 1),
+      managedProxies: { [bound.id]: [tcpProxy({ remotePort: 35064 }), tcpProxy({ remotePort: 35774 })] },
       frpsHosts: ['121.41.123.129'],
     }),
     null,
   );
+  assert.equal(
+    findManagedFrpcForClient([bound], client, {
+      ...baseOpts,
+      matchedProxies: rel.slice(0, 2),
+      managedProxies: { [bound.id]: [tcpProxy({ remotePort: 35064 }), tcpProxy({ remotePort: 35774 })] },
+      frpsHosts: ['121.41.123.129'],
+    })?.id,
+    'm-bound',
+  );
+  // 仅同分组、serverAddr 不指向当前 frps：不能确认绑定 -> 不匹配
+  const otherFrpsNode = { ...bound, id: 'm-other-frps', upstreamNodeId: null, serverAddr: '10.99.99.99' };
+  assert.equal(
+    findManagedFrpcForClient([otherFrpsNode], client, {
+      ...baseOpts,
+      matchedProxies: rel,
+      managedProxies: { [otherFrpsNode.id]: managedProxies['m-mx62'] },
+      frpsHosts: ['121.41.123.129'],
+    }),
+    null,
+  );
+  // 同分并列时不猜测，返回 null
+  const bound2 = { ...bound, id: 'm-bound-2', serverAddr: 'frps-a.example.com' };
+  assert.equal(
+    findManagedFrpcForClient([bound, bound2], client, {
+      ...baseOpts,
+      matchedProxies: rel.slice(0, 2),
+      managedProxies: {
+        [bound.id]: [tcpProxy({ remotePort: 35064 }), tcpProxy({ remotePort: 35774 })],
+        [bound2.id]: [tcpProxy({ remotePort: 35064 }), tcpProxy({ remotePort: 35774 })],
+      },
+      frpsHosts: ['121.41.123.129', 'http://frps-a.example.com:7500'],
+    }),
+    null,
+  );
 
-  // 4a：管理端 endpoint 的 host:port 直接指向该 frps 上属于该客户端的隧道端口（无需 frpc 缓存隧道）
+  // 4a：管理端 endpoint 的 host:port 直接指向当前 frps 上属于该客户端的在线隧道端口（无需 frpc 缓存隧道）
   const byEpPort = { id: 'm-ep-port', kind: 'frpc', name: 'ep-port', endpoint: 'http://frps-a.example.com:35064', clientId: '', clusterId: 'cl1', upstreamNodeId: null };
   assert.equal(
     findManagedFrpcForClient([byEpPort], client, { ...baseOpts, matchedProxies: rel, frpsHosts: ['frps-a.example.com'] })?.id,
@@ -321,15 +372,23 @@ test('findManagedFrpcForClient 在 frpc 无固定 clientID（frps 上报随机 r
     null,
   );
 
-  // 4b：HTTP 隧道 customDomains 交叉匹配（忽略大小写）
-  const httpClient = makeClient({ clientID: runID, key: runID, user: '', hostname: 'DESKTOP-RANDOM' });
-  const httpRel = [tcpProxy({ name: 'site', type: 'http', clientId: runID, remotePort: 0, customDomains: ['App.Example.com'] })];
+  // 4b：HTTP 隧道 customDomains 交叉匹配（忽略大小写；http vhost 公共端口不参与端口匹配）
+  const httpClient = makeClient({ clientID: runID, key: runID, user: '', hostname: 'PC-SHARED' });
+  const httpRel = [
+    tcpProxy({ name: 'site', type: 'http', clientId: runID, remotePort: 0, customDomains: ['App.Example.com'] }),
+    tcpProxy({ name: 'site2', type: 'http', clientId: runID, remotePort: 0, customDomains: ['b.example.com'] }),
+  ];
   const mHttp = { id: 'm-http', kind: 'frpc', name: 'mx62-http', endpoint: 'http://100.64.1.26:7400', clientId: '', clusterId: 'cl1', upstreamNodeId: 'f1', serverAddr: '121.41.123.129' };
   assert.equal(
     findManagedFrpcForClient([mHttp], httpClient, {
       ...baseOpts,
       matchedProxies: httpRel,
-      managedProxies: { [mHttp.id]: [tcpProxy({ name: 'site', type: 'http', remotePort: 0, customDomains: ['app.example.com'] })] },
+      managedProxies: {
+        [mHttp.id]: [
+          tcpProxy({ name: 'site', type: 'http', remotePort: 0, customDomains: ['app.example.com'] }),
+          tcpProxy({ name: 'site2', type: 'http', remotePort: 0, customDomains: ['b.example.com'] }),
+        ],
+      },
       frpsHosts: ['121.41.123.129'],
     })?.id,
     'm-http',

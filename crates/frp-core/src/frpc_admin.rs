@@ -22,14 +22,19 @@
 //!     - `opts` keys: `client`, `matchedProxies`, `frpsEndpoint`, `frpsServerAddr?`, `frpsHostOverride?`,
 //!       `serverInfo?`, `webServerPort?`, `addressTemplate?`
 //! - `find_managed_frpc_for_client(frpc_nodes: &Value, client: &Value, opts: &Value) -> Option<Value>`
-//!     - `frpc_nodes`: JSON array of managed node DTOs; `client` keys: `clientID?`, `key?`, `hostname?`;
+//!     - `frpc_nodes`: JSON array of managed node DTOs; `client` keys: `clientID?`, `key?`, `hostname?`, `online?`;
 //!       `opts` keys: `frpsId`, `clusterId`, `candidateEndpoints?`, `matchedProxies?`,
-//!       `managedProxies?` (`{ [nodeId]: proxies }`), `frpsHosts?`. `None` serializes to JSON `null`.
+//!       `managedProxies?` (`{ [nodeId]: proxies }`), `frpsHosts?`, `frpsProxies?`,
+//!       `managedUpstreamFrps?` (`{ [nodeId]: frpsId }`), `excludeManagedIds?`. `None` serializes to JSON `null`.
+//! - `match_managed_frpc_by_tunnels(frpc_nodes: &Value, client: &Value, opts: &Value) -> Option<Value>`
+//!     - 交叉匹配兜底规则（规则 4），只在双方在线隧道共享绑定且端口归属无冲突时匹配。
+//! - `resolve_exclusive_cross_matches(frpc_nodes: &Value, requests: &Value) -> Value`
+//!     - 批量交叉匹配并保证一个已纳管 frpc 最多匹配一个 frps 客户端（`requests` 元素：`key`、`client`、`opts`）。
 
 use percent_encoding::{utf8_percent_encode, AsciiSet, CONTROLS};
 use regex::{Captures, Regex};
 use serde_json::{json, Map, Value};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 use url::Url;
 
@@ -1298,14 +1303,71 @@ pub fn find_managed_frpc_for_client(
     }
 
     // 4) 隧道交叉匹配（frpc 未配置固定 clientID 时 frps 上报的 clientID 为 runID）
-    let empty_arr = Vec::new();
-    let matched: &[Value] = opts
-        .get("matchedProxies")
-        .and_then(|v| v.as_array())
-        .map(|a| a.as_slice())
-        .unwrap_or(&empty_arr);
-    if matched.is_empty() {
+    match_managed_frpc_by_tunnels(frpc_nodes, client, opts)
+}
+
+fn cross_port_type(p: &Value) -> String {
+    let t = str_or_empty(p.get("type")).to_lowercase();
+    if t.is_empty() {
+        "tcp".to_string()
+    } else {
+        t
+    }
+}
+
+fn is_vhost_proxy_type(t: &str) -> bool {
+    t == "http" || t == "https"
+}
+
+/// TS `matchManagedFrpcByTunnels(frpcNodes, client, opts): T | null`
+/// 交叉匹配（仅在前置规则都未命中后作为兜底）：
+/// - 一个 frpc 只连一个上游 frps：候选节点必须确认绑定到当前 frps，且上游不是另一个 frps；
+/// - 离线客户端（online === false，重启残留的历史 runID）不参与交叉匹配；
+/// - 只使用双方都 online 的隧道端口/域名，http/https 不使用 vhost 端口做依据；
+/// - frps 归属一致性校验：候选节点在线隧道中若某个端口在当前 frps 上属于别的 clientId，直接排除；
+/// - 匹配强度不足或多个候选无法区分时返回 None，绝不猜测合并。
+pub fn match_managed_frpc_by_tunnels(
+    frpc_nodes: &Value,
+    client: &Value,
+    opts: &Value,
+) -> Option<Value> {
+    if client.get("online").and_then(|v| v.as_bool()) == Some(false) {
         return None;
+    }
+    let empty = Vec::new();
+    let nodes: &[Value] = frpc_nodes
+        .as_array()
+        .map(|v| v.as_slice())
+        .unwrap_or(&empty);
+    let list: Vec<&Value> = nodes
+        .iter()
+        .filter(|n| {
+            let k = n.get("kind");
+            !k.is_some_and(js_truthy) || js_strict_eq(k, Some(&Value::String("frpc".to_string())))
+        })
+        .collect();
+    let frps_id_str = str_or_empty(opts.get("frpsId"));
+    let empty_str_val = Value::String(String::new());
+    let cid_val = client
+        .get("clientID")
+        .filter(|v| js_truthy(v))
+        .unwrap_or(&empty_str_val);
+    let key_val = client
+        .get("key")
+        .filter(|v| js_truthy(v))
+        .unwrap_or(&empty_str_val);
+    let cid = str_or_empty(Some(cid_val));
+    let key = str_or_empty(Some(key_val));
+
+    let mut exclude_set: HashSet<String> = HashSet::new();
+    if let Some(arr) = opts.get("excludeManagedIds").and_then(|v| v.as_array()) {
+        for id in arr {
+            if let Some(s) = id.as_str() {
+                if !s.is_empty() {
+                    exclude_set.insert(s.to_string());
+                }
+            }
+        }
     }
 
     let mut frps_hosts_set: HashSet<String> = HashSet::new();
@@ -1318,15 +1380,28 @@ pub fn find_managed_frpc_for_client(
         }
     }
 
-    let mut rel_ports: Vec<(String, i64)> = Vec::new();
+    let empty_arr = Vec::new();
+    let matched: &[Value] = opts
+        .get("matchedProxies")
+        .and_then(|v| v.as_array())
+        .map(|a| a.as_slice())
+        .unwrap_or(&empty_arr);
+    let mut rel_port_keys: Vec<String> = Vec::new();
     let mut rel_port_values: Vec<i64> = Vec::new();
     let mut rel_domains: Vec<String> = Vec::new();
     for p in matched {
-        let rp = extract_remote_port(p);
-        if rp > 0 {
-            rel_ports.push((str_or_empty(p.get("type")).to_lowercase(), rp));
-            if !rel_port_values.contains(&rp) {
-                rel_port_values.push(rp);
+        if !is_proxy_online(p) {
+            continue;
+        }
+        let t = cross_port_type(p);
+        if !is_vhost_proxy_type(&t) {
+            let rp = extract_remote_port(p);
+            let pk = format!("{}:{}", t, rp);
+            if rp > 0 && !rel_port_keys.contains(&pk) {
+                rel_port_keys.push(pk);
+                if !rel_port_values.contains(&rp) {
+                    rel_port_values.push(rp);
+                }
             }
         }
         for d in proxy_domains(p) {
@@ -1335,35 +1410,98 @@ pub fn find_managed_frpc_for_client(
             }
         }
     }
-    if rel_port_values.is_empty() && rel_domains.is_empty() {
+    if rel_port_keys.is_empty() && rel_domains.is_empty() {
         return None;
     }
 
-    let server_addr_key = |m: &Value| host_key(m.get("serverAddr"));
-    let upstream_matches = |m: &Value| {
-        m.get("upstreamNodeId").is_some_and(js_truthy)
-            && js_strict_eq(m.get("upstreamNodeId"), frps_id)
-    };
-    let in_scope4 = |m: &Value| {
-        if upstream_matches(m) || js_strict_eq(m.get("clusterId"), cluster_id) {
-            return true;
+    let frps_proxies_opt = opts.get("frpsProxies").and_then(|v| v.as_array());
+    let has_frps_proxies = frps_proxies_opt.is_some();
+    let mut frps_owners_by_port: HashMap<i64, Vec<String>> = HashMap::new();
+    if let Some(frps_proxies) = frps_proxies_opt {
+        for p in frps_proxies {
+            if !is_proxy_online(p) {
+                continue;
+            }
+            let t = cross_port_type(p);
+            if is_vhost_proxy_type(&t) {
+                continue;
+            }
+            let rp = extract_remote_port(p);
+            if rp <= 0 {
+                continue;
+            }
+            let owner = str_or_empty(p.get("clientId"));
+            if owner.is_empty() {
+                continue;
+            }
+            let entry = frps_owners_by_port.entry(rp).or_default();
+            if !entry.contains(&owner) {
+                entry.push(owner);
+            }
         }
-        let sak = server_addr_key(m);
-        !sak.is_empty() && frps_hosts_set.contains(&sak)
+    }
+
+    let up_id = |m: &Value| str_or_empty(m.get("upstreamNodeId"));
+    let mu_up_id = |m: &Value| -> String {
+        let Some(map) = opts.get("managedUpstreamFrps").and_then(|v| v.as_object()) else {
+            return String::new();
+        };
+        let Some(mid) = m.get("id").and_then(|v| v.as_str()) else {
+            return String::new();
+        };
+        map.get(mid)
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string()
     };
+    let upstream_matches = |m: &Value| {
+        let u = up_id(m);
+        !u.is_empty() && u == frps_id_str
+    };
+    let server_addr_key = |m: &Value| host_key(m.get("serverAddr"));
     let bound_to_frps = |m: &Value| {
         if upstream_matches(m) {
             return true;
         }
+        let mu = mu_up_id(m);
+        if !mu.is_empty() && mu == frps_id_str {
+            return true;
+        }
         let sak = server_addr_key(m);
         !sak.is_empty() && frps_hosts_set.contains(&sak)
     };
+    let no_upstream_conflict = |m: &Value| {
+        if let Some(mid) = m.get("id").and_then(|v| v.as_str()) {
+            if exclude_set.contains(mid) {
+                return false;
+            }
+        }
+        let u = up_id(m);
+        if !u.is_empty() && u != frps_id_str {
+            return false;
+        }
+        let mu = mu_up_id(m);
+        if !mu.is_empty() && mu != frps_id_str {
+            return false;
+        }
+        true
+    };
+    let in_candidate_scope = |m: &Value| no_upstream_conflict(m) && bound_to_frps(m);
+    let narrow_unique = |arr: Vec<&Value>| -> Option<Value> {
+        let by_up: Vec<&Value> = arr.iter().copied().filter(|m| upstream_matches(m)).collect();
+        let top = if !by_up.is_empty() { by_up } else { arr };
+        if top.len() == 1 {
+            Some(top[0].clone())
+        } else {
+            None
+        }
+    };
 
-    // 4a) 管理端地址直接指向该 frps 上属于该客户端的隧道端口
+    // 4a) 管理端地址直接指向当前 frps 上属于该客户端的在线隧道端口（endpoint 本身即证明经由当前 frps 隧道）
     let by_tunnel_endpoint: Vec<&Value> = list
         .iter()
         .filter(|m| {
-            if !in_scope4(m) {
+            if !no_upstream_conflict(m) {
                 return false;
             }
             let ep_port = endpoint_explicit_port(m.get("endpoint"));
@@ -1376,27 +1514,16 @@ pub fn find_managed_frpc_for_client(
         .copied()
         .collect();
     if !by_tunnel_endpoint.is_empty() {
-        if let Some(m) = by_tunnel_endpoint.iter().find(|m| upstream_matches(m)) {
-            return Some((**m).clone());
-        }
-        if let Some(m) = by_tunnel_endpoint
-            .iter()
-            .find(|m| js_strict_eq(m.get("clusterId"), cluster_id))
-        {
-            return Some((**m).clone());
-        }
-        return Some(by_tunnel_endpoint[0].clone());
+        return narrow_unique(by_tunnel_endpoint);
     }
 
-    // 4b) 共享隧道端口/域名：避免误合并，多候选同分时返回 None 而不是猜测
-    let managed_proxies_map = opts.get("managedProxies").and_then(|v| v.as_object());
-    let Some(managed_proxies_map) = managed_proxies_map else {
+    // 4b) 双方在线隧道共享绑定 + frps 端口归属一致性校验
+    let Some(managed_proxies_map) = opts.get("managedProxies").and_then(|v| v.as_object()) else {
         return None;
     };
-
-    let mut scored: Vec<(&Value, i64, bool)> = Vec::new();
+    let mut scored: Vec<(&Value, i64)> = Vec::new();
     for m in &list {
-        if !in_scope4(m) {
+        if !in_candidate_scope(m) {
             continue;
         }
         let Some(m_id) = m.get("id").and_then(|v| v.as_str()) else {
@@ -1409,9 +1536,49 @@ pub fn find_managed_frpc_for_client(
         else {
             continue;
         };
+        let m_online: Vec<&Value> = m_proxies.iter().filter(|mp| is_proxy_online(mp)).collect();
+        if m_online.is_empty() {
+            continue;
+        }
 
+        if has_frps_proxies {
+            let mut conflict = false;
+            for mp in &m_online {
+                let t = cross_port_type(mp);
+                if is_vhost_proxy_type(&t) {
+                    continue;
+                }
+                let rp = extract_remote_port(mp);
+                if rp <= 0 {
+                    continue;
+                }
+                if let Some(owners) = frps_owners_by_port.get(&rp) {
+                    if !owners.is_empty()
+                        && !owners
+                            .iter()
+                            .any(|o| o.as_str() == cid || (!key.is_empty() && o.as_str() == key))
+                    {
+                        conflict = true;
+                        break;
+                    }
+                }
+            }
+            if conflict {
+                continue;
+            }
+        }
+
+        let mut m_port_keys: Vec<String> = Vec::new();
         let mut m_domains: Vec<String> = Vec::new();
-        for mp in m_proxies {
+        for mp in &m_online {
+            let t = cross_port_type(mp);
+            if !is_vhost_proxy_type(&t) {
+                let rp = extract_remote_port(mp);
+                let pk = format!("{}:{}", t, rp);
+                if rp > 0 && !m_port_keys.contains(&pk) {
+                    m_port_keys.push(pk);
+                }
+            }
             for d in proxy_domains(mp) {
                 if !m_domains.contains(&d) {
                     m_domains.push(d);
@@ -1419,66 +1586,109 @@ pub fn find_managed_frpc_for_client(
             }
         }
 
-        let mut matched_ports: i64 = 0;
-        for rp in &rel_port_values {
-            let rel_types: Vec<&str> = rel_ports
-                .iter()
-                .filter(|(_, port)| port == rp)
-                .map(|(t, _)| t.as_str())
-                .collect();
-            let hit = m_proxies.iter().any(|mp| {
-                if extract_remote_port(mp) != *rp {
-                    return false;
-                }
-                let mt = str_or_empty(mp.get("type")).to_lowercase();
-                rel_types.iter().any(|rt| rt == &mt.as_str() || rt.is_empty() || mt.is_empty())
-            });
-            if hit {
-                matched_ports += 1;
-            }
-        }
-        let matched_domains = rel_domains.iter().filter(|d| m_domains.contains(d)).count() as i64;
-        let score = matched_ports + matched_domains;
-        let bound = bound_to_frps(m);
-        if score >= 2 || (score >= 1 && bound) {
-            scored.push((*m, score, bound));
+        let shared_ports = rel_port_keys.iter().filter(|k| m_port_keys.contains(k)).count() as i64;
+        let shared_domains = rel_domains.iter().filter(|d| m_domains.contains(d)).count() as i64;
+        let qualifies = shared_ports >= 2
+            || (shared_ports == 1 && rel_port_keys.len() == 1 && m_port_keys.len() == 1)
+            || shared_domains >= 2
+            || (shared_domains >= 1 && shared_ports >= 1);
+        if qualifies {
+            scored.push((*m, shared_ports + shared_domains));
         }
     }
 
     if scored.is_empty() {
         return None;
     }
-    let max_score = scored.iter().map(|(_, s, _)| *s).max().unwrap_or(0);
-    let mut top: Vec<(&Value, bool)> = scored
+    let max_score = scored.iter().map(|(_, s)| *s).max().unwrap_or(0);
+    let top: Vec<&Value> = scored
         .iter()
-        .filter(|(_, s, _)| *s == max_score)
-        .map(|(m, _, b)| (*m, *b))
+        .filter(|(_, s)| *s == max_score)
+        .map(|(m, _)| *m)
         .collect();
+    narrow_unique(top)
+}
 
-    let narrow_upstream: Vec<(&Value, bool)> = top
-        .iter()
-        .filter(|(m, _)| upstream_matches(m))
-        .copied()
-        .collect();
-    if !narrow_upstream.is_empty() {
-        top = narrow_upstream;
-    }
-    let narrow_bound: Vec<(&Value, bool)> = top.iter().filter(|(_, b)| *b).copied().collect();
-    if !narrow_bound.is_empty() {
-        top = narrow_bound;
-    }
-    let narrow_cluster: Vec<(&Value, bool)> = top
-        .iter()
-        .filter(|(m, _)| js_strict_eq(m.get("clusterId"), cluster_id))
-        .copied()
-        .collect();
-    if !narrow_cluster.is_empty() {
-        top = narrow_cluster;
+/// TS `resolveExclusiveCrossMatches(frpcNodes, requests): Record<string, T | null>`
+/// 批量解析交叉匹配并保证一对一独占：
+/// - 已被规则 1–3 匹配的已纳管节点先保留，不再参与其它客户端的交叉匹配；
+/// - 同一已纳管 frpc 最多匹配一个 frps 客户端（绝不被两台 frps / 两个不同 frpc 同时认领）；
+/// - 若多个客户端同时交叉匹配到同一个已纳管节点，说明存在歧义，则这些客户端全部不做交叉匹配。
+pub fn resolve_exclusive_cross_matches(frpc_nodes: &Value, requests: &Value) -> Value {
+    let empty = Vec::new();
+    let reqs: &[Value] = requests.as_array().map(|v| v.as_slice()).unwrap_or(&empty);
+    let mut results = Map::new();
+    let mut reserved_ids: Vec<String> = Vec::new();
+    let mut pending: Vec<&Value> = Vec::new();
+
+    for req in reqs {
+        let key = str_or_empty(req.get("key"));
+        let client = req.get("client").cloned().unwrap_or(Value::Null);
+        let mut opts_obj = req
+            .get("opts")
+            .and_then(|v| v.as_object())
+            .cloned()
+            .unwrap_or_default();
+        opts_obj.insert("matchedProxies".to_string(), Value::Array(Vec::new()));
+        if !opts_obj.get("clusterId").is_some_and(js_truthy) {
+            opts_obj.insert("clusterId".to_string(), Value::String(String::new()));
+        }
+        if !opts_obj.get("candidateEndpoints").is_some_and(|v| v.is_array()) {
+            opts_obj.insert("candidateEndpoints".to_string(), Value::Array(Vec::new()));
+        }
+        let m = find_managed_frpc_for_client(frpc_nodes, &client, &Value::Object(opts_obj));
+        if let Some(mv) = m {
+            if let Some(id) = mv.get("id").and_then(|v| v.as_str()) {
+                if !id.is_empty() && !reserved_ids.iter().any(|x| x == id) {
+                    reserved_ids.push(id.to_string());
+                }
+            }
+            results.insert(key, mv);
+        } else {
+            pending.push(req);
+        }
     }
 
-    if top.len() == 1 {
-        Some(top[0].0.clone())
-    } else {
-        None
+    let mut proposals: Vec<(String, Option<Value>)> = Vec::new();
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    let reserved_val: Vec<Value> = reserved_ids
+        .iter()
+        .map(|id| Value::String(id.clone()))
+        .collect();
+    for req in pending {
+        let key = str_or_empty(req.get("key"));
+        let client = req.get("client").cloned().unwrap_or(Value::Null);
+        let mut opts_obj = req
+            .get("opts")
+            .and_then(|v| v.as_object())
+            .cloned()
+            .unwrap_or_default();
+        opts_obj.insert(
+            "excludeManagedIds".to_string(),
+            Value::Array(reserved_val.clone()),
+        );
+        let m = match_managed_frpc_by_tunnels(frpc_nodes, &client, &Value::Object(opts_obj));
+        if let Some(mv) = &m {
+            if let Some(id) = mv.get("id").and_then(|v| v.as_str()) {
+                *counts.entry(id.to_string()).or_insert(0) += 1;
+            }
+        }
+        proposals.push((key, m));
     }
+
+    for (key, m) in proposals {
+        let accepted = match &m {
+            Some(mv) => mv
+                .get("id")
+                .and_then(|v| v.as_str())
+                .is_some_and(|id| counts.get(id).copied().unwrap_or(0) == 1),
+            None => false,
+        };
+        if accepted {
+            results.insert(key, m.unwrap_or(Value::Null));
+        } else {
+            results.insert(key, Value::Null);
+        }
+    }
+    Value::Object(results)
 }

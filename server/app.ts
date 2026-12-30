@@ -81,8 +81,8 @@ import { MonitorService } from './monitor.js';
 import { BatchRunner, BATCH_ACTIONS, preflightBatch } from './batch.js';
 import { buildTopologyGraph } from './topology.js';
 import {
-  findManagedFrpcForClient,
   matchClientProxies,
+  resolveExclusiveCrossMatches,
   resolveFrpcAdminEndpoint,
   resolveFrpsDialHost,
 } from '../shared/frpcAdmin.js';
@@ -1452,7 +1452,10 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       const allNodes = listNodeDtos(db);
       const frpcNodes = allNodes.filter((n) => n.kind === 'frpc');
 
-      const out: DiscoveredClient[] = clients.map((c) => {
+      const managedProxies = Object.fromEntries(
+        frpcNodes.map((n) => [n.id, jsonParse<ProxyDto[]>(getNodeStateRow(db, n.id)?.proxies_json, [])]),
+      );
+      const prepared = clients.map((c, idx) => {
         const matchedProxies = matchClientProxies(proxies, c);
         const admin = resolveFrpcAdminEndpoint({
           client: c,
@@ -1464,16 +1467,26 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
           webServerPort,
           addressTemplate,
         });
-        const managed = findManagedFrpcForClient(frpcNodes, c, {
-          frpsId: frpsNodeId,
-          clusterId: frpsDto.clusterId,
-          candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
-          matchedProxies,
-          managedProxies: Object.fromEntries(
-            frpcNodes.map((n) => [n.id, jsonParse<ProxyDto[]>(getNodeStateRow(db, n.id)?.proxies_json, [])]),
-          ),
-          frpsHosts: [frpsDto.serverAddr, frpsDto.endpoint, admin.frpsHost, serverInfo?.serverAddr].filter(Boolean) as string[],
-        });
+        return { idx, c, matchedProxies, admin };
+      });
+      const crossMatched = resolveExclusiveCrossMatches(
+        frpcNodes,
+        prepared.map(({ idx, c, matchedProxies, admin }) => ({
+          key: String(idx),
+          client: c,
+          opts: {
+            frpsId: frpsNodeId,
+            clusterId: frpsDto.clusterId,
+            candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+            matchedProxies,
+            managedProxies,
+            frpsProxies: proxies,
+            frpsHosts: [frpsDto.serverAddr, frpsDto.endpoint, admin.frpsHost, serverInfo?.serverAddr, serverInfo?.server_addr].filter(Boolean) as string[],
+          },
+        })),
+      );
+      const out: DiscoveredClient[] = prepared.map(({ idx, c, matchedProxies, admin }) => {
+        const managed = crossMatched[String(idx)] || null;
         const remotePorts = Array.from(new Set(matchedProxies.map((p) => toNumber(p.remotePort, 0)).filter((p) => p > 0))).slice(0, 20);
 
         return {
@@ -1728,7 +1741,10 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
       if (node.kind === 'frps') {
         const proxies = jsonParse<ProxyDto[]>(s?.proxies_json, []);
         const frpcNodes = listNodeDtos(db).filter((n) => n.kind === 'frpc');
-        enrichedClients = rawClients.map((c) => {
+        const managedProxies = Object.fromEntries(
+          frpcNodes.map((n) => [n.id, jsonParse<ProxyDto[]>(getNodeStateRow(db, n.id)?.proxies_json, [])]),
+        );
+        const prepared = rawClients.map((c, idx) => {
           const matchedProxies = matchClientProxies(proxies, c);
           const admin = resolveFrpcAdminEndpoint({
             client: c,
@@ -1738,16 +1754,26 @@ export function createApp(options: CreateAppOptions = {}): AppHandle {
             serverInfo,
             webServerPort: 7400,
           });
-          const managed = findManagedFrpcForClient(frpcNodes, c, {
-            frpsId: node.id,
-            clusterId: node.clusterId,
-            candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
-            matchedProxies,
-            managedProxies: Object.fromEntries(
-              frpcNodes.map((n) => [n.id, jsonParse<ProxyDto[]>(getNodeStateRow(db, n.id)?.proxies_json, [])]),
-            ),
-            frpsHosts: [node.serverAddr, node.endpoint, admin.frpsHost, serverInfo?.serverAddr].filter(Boolean) as string[],
-          });
+          return { idx, c, matchedProxies, admin };
+        });
+        const crossMatched = resolveExclusiveCrossMatches(
+          frpcNodes,
+          prepared.map(({ idx, c, matchedProxies, admin }) => ({
+            key: String(idx),
+            client: c,
+            opts: {
+              frpsId: node.id,
+              clusterId: node.clusterId,
+              candidateEndpoints: admin.adminCandidates.map((x) => x.endpoint),
+              matchedProxies,
+              managedProxies,
+              frpsProxies: proxies,
+              frpsHosts: [node.serverAddr, node.endpoint, admin.frpsHost, serverInfo?.serverAddr, serverInfo?.server_addr].filter(Boolean) as string[],
+            },
+          })),
+        );
+        enrichedClients = prepared.map(({ idx, c, admin }) => {
+          const managed = crossMatched[String(idx)] || null;
           return {
             ...c,
             managedNodeId: managed?.id,

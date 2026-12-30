@@ -4,7 +4,7 @@ use crate::db::all_sql;
 use crate::error::CoreResult;
 use crate::frp::adapter::is_proxy_online_status;
 use crate::frpc_admin::{
-    find_managed_frpc_for_client, match_client_proxies, resolve_frpc_admin_endpoint,
+    match_client_proxies, resolve_exclusive_cross_matches, resolve_frpc_admin_endpoint,
 };
 use crate::jsutil::{js_round, js_string, js_to_number, js_truthy, now_iso, str_or_empty, to_number};
 use crate::model::{ClusterDto, NodeDto};
@@ -781,16 +781,61 @@ pub fn build_topology_graph(conn: &Connection) -> CoreResult<Value> {
     }
     let managed_proxies_val = Value::Object(managed_proxies_map);
 
-    // 1) 基于各 frps 的 clients / proxies 创建发现客户端并连接已纳管 frpc
-    for f in &frps_nodes {
+    // 已纳管 frpc 的严格上游 frps：只看 upstreamNodeId 或精确 serverAddr(+serverPort) 命中，
+    // 不含同分组兜底；用于交叉匹配时阻止把属于另一台 frps 的 frpc 误认成当前 frps 的客户端。
+    let mut managed_upstream_frps_map = Map::new();
+    for m in &frpc_nodes {
+        let explicit_uid = m
+            .upstream_node_id
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .filter(|uid| frps_nodes.iter().any(|f| f.id == *uid));
+        let strict_upstream = if let Some(uid) = explicit_uid {
+            Some(uid.to_string())
+        } else if !m.server_addr.is_empty() {
+            let port = match m.server_port {
+                Some(p) if p != 0 => p as f64,
+                _ => 7000.0,
+            };
+            let candidates: Vec<&NodeDto> = frps_nodes
+                .iter()
+                .filter(|f| {
+                    let b = bundles.get(&f.id);
+                    let f_port = frps_bind_port(f, b);
+                    let f_host = endpoint_host(&f.endpoint);
+                    let server_info_addr = pick(b.map(|x| &x.server_info), &["serverAddr"])
+                        .and_then(|v| v.as_str());
+                    let addr_match = f.server_addr == m.server_addr
+                        || f_host == m.server_addr
+                        || server_info_addr == Some(m.server_addr.as_str());
+                    addr_match && f_port == port
+                })
+                .collect();
+            if candidates.len() == 1 {
+                Some(candidates[0].id.clone())
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        if let Some(uid) = strict_upstream {
+            managed_upstream_frps_map.insert(m.id.clone(), Value::String(uid));
+        }
+    }
+    let managed_upstream_frps_val = Value::Object(managed_upstream_frps_map);
+
+    // 先批量解析每个 (frps, client) 的纳管匹配：规则 1–3 优先，规则 4 交叉匹配按
+    // 「一个已纳管 frpc 至多对应一个 frps 客户端」独占分配，避免同一 frps 上不同 frpc 或跨 frps 被合并成一个。
+    let mut match_requests: Vec<Value> = Vec::new();
+    for (f_idx, f) in frps_nodes.iter().enumerate() {
         let fb = bundles.get(&f.id);
         let fb_proxies: &[Value] = fb.map(|b| b.proxies.as_slice()).unwrap_or(&[]);
         let fb_clients: &[Value] = fb.map(|b| b.clients.as_slice()).unwrap_or(&[]);
         let fb_server_info = fb.map(|b| &b.server_info).unwrap_or(&Value::Null);
-        let lane_id = format!("lane-{}", f.cluster_id);
-
-        for c in fb_clients {
-            let rel = match_client_proxies(&Value::Array(fb_proxies.to_vec()), c);
+        let fb_proxies_val = Value::Array(fb_proxies.to_vec());
+        for (c_idx, c) in fb_clients.iter().enumerate() {
+            let rel = match_client_proxies(&fb_proxies_val, c);
             let admin = build_admin_resolution(c.clone(), &rel, f, fb_server_info);
             let candidate_endpoints: Vec<Value> = admin
                 .get("adminCandidates")
@@ -808,18 +853,42 @@ pub fn build_topology_graph(conn: &Connection) -> CoreResult<Value> {
                 fb_server_info.get("serverAddr").cloned().unwrap_or(Value::Null),
                 fb_server_info.get("server_addr").cloned().unwrap_or(Value::Null),
             ]);
-            let matched_managed_val = find_managed_frpc_for_client(
-                &frpc_nodes_val,
-                c,
-                &json!({
+            match_requests.push(json!({
+                "key": format!("{}:{}", f_idx, c_idx),
+                "client": c,
+                "opts": {
                     "frpsId": f.id,
                     "clusterId": f.cluster_id,
                     "candidateEndpoints": candidate_endpoints,
                     "matchedProxies": rel,
                     "managedProxies": managed_proxies_val,
+                    "frpsProxies": fb_proxies_val,
                     "frpsHosts": frps_hosts,
-                }),
-            );
+                    "managedUpstreamFrps": managed_upstream_frps_val,
+                },
+            }));
+        }
+    }
+    let precomputed_matches = resolve_exclusive_cross_matches(
+        &frpc_nodes_val,
+        &Value::Array(match_requests),
+    );
+
+    // 1) 基于各 frps 的 clients / proxies 创建发现客户端并连接已纳管 frpc
+    for (f_idx, f) in frps_nodes.iter().enumerate() {
+        let fb = bundles.get(&f.id);
+        let fb_proxies: &[Value] = fb.map(|b| b.proxies.as_slice()).unwrap_or(&[]);
+        let fb_clients: &[Value] = fb.map(|b| b.clients.as_slice()).unwrap_or(&[]);
+        let fb_server_info = fb.map(|b| &b.server_info).unwrap_or(&Value::Null);
+        let lane_id = format!("lane-{}", f.cluster_id);
+
+        for (c_idx, c) in fb_clients.iter().enumerate() {
+            let rel = match_client_proxies(&Value::Array(fb_proxies.to_vec()), c);
+            let admin = build_admin_resolution(c.clone(), &rel, f, fb_server_info);
+            let matched_managed_val = precomputed_matches
+                .get(format!("{}:{}", f_idx, c_idx))
+                .filter(|v| !v.is_null())
+                .cloned();
 
             let matched_m_node = matched_managed_val
                 .as_ref()

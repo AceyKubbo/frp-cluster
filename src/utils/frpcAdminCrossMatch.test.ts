@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findManagedFrpcForClient, matchClientProxies } from '../../shared/frpcAdmin';
+import { findManagedFrpcForClient, matchClientProxies, resolveExclusiveCrossMatches } from '../../shared/frpcAdmin';
 import type { ClientInfoDto, ProxyDto } from '../../shared/types';
 
 function tcpProxy(over: Record<string, unknown> = {}): ProxyDto {
@@ -14,28 +14,41 @@ function tcpProxy(over: Record<string, unknown> = {}): ProxyDto {
     todayTrafficIn: 0,
     todayTrafficOut: 0,
     ...over,
-    ...(remotePort > 0 ? { remotePort } : {}),
+    ...(remotePort > 0 && over.remotePort !== undefined ? { remotePort } : {}),
   } as ProxyDto;
 }
 
 describe('frpcAdmin 交叉匹配（无固定 clientID 时同一客户端只显示一个卡片）', () => {
-  it('frps 上报随机 runID + 出口 IP 时，按共享隧道端口匹配已纳管 frpc，且不误并其它客户端', () => {
+  it('frps 上报随机 runID + 出口 IP 时，按在线共享隧道端口匹配已纳管 frpc，且不误并同一 frps 上其它 frpc', () => {
     const runID = '4b39c07ec5403...';
+    const runB = 'run-b-frpc-on-same-host';
     const frpsProxies = [
-      tcpProxy({ name: 'web-1', clientId: runID, user: '', localPort: 8080, remotePort: 35064 }),
-      tcpProxy({ name: 'web-2', clientId: runID, user: '', localPort: 8081, remotePort: 35774 }),
-      tcpProxy({ name: 'web-3', clientId: runID, user: '', localPort: 8082, remotePort: 36010 }),
-      tcpProxy({ name: 'other', clientId: 'other-cid', localPort: 9000, remotePort: 40001 }),
+      tcpProxy({ name: 'a-1', clientId: runID, user: '', localPort: 8080, remotePort: 35064 }),
+      tcpProxy({ name: 'a-2', clientId: runID, user: '', localPort: 8081, remotePort: 35774 }),
+      tcpProxy({ name: 'a-3', clientId: runID, user: '', localPort: 8082, remotePort: 36010 }),
+      tcpProxy({ name: 'b-1', clientId: runB, user: '', localPort: 9001, remotePort: 35494 }),
+      tcpProxy({ name: 'b-2', clientId: runB, user: '', localPort: 9002, remotePort: 35495 }),
     ] as ProxyDto[];
     const client = {
       key: runID,
       clientID: runID,
       runID,
       user: '',
-      hostname: 'DESKTOP-RANDOM',
+      hostname: 'PC-SHARED',
       clientIP: '120.202.181.86',
+      online: true,
+    } as ClientInfoDto;
+    const clientB = {
+      key: runB,
+      clientID: runB,
+      runID: runB,
+      user: '',
+      hostname: 'PC-SHARED',
+      clientIP: '120.202.181.86',
+      online: true,
     } as ClientInfoDto;
     const rel = matchClientProxies(frpsProxies, client);
+    const relB = matchClientProxies(frpsProxies, clientB);
 
     const mx62 = {
       id: 'mx62-node',
@@ -49,24 +62,37 @@ describe('frpcAdmin 交叉匹配（无固定 clientID 时同一客户端只显�
     };
     const managedProxies = {
       [mx62.id]: [
-        tcpProxy({ name: 'svc-1', remotePort: 35064 }),
-        tcpProxy({ name: 'svc-2', remotePort: 35774 }),
-        tcpProxy({ name: 'svc-3', remotePort: 35494, status: 'offline' }),
-        tcpProxy({ name: 'svc-4', remotePort: 36100 }),
-        tcpProxy({ name: 'svc-5', remotePort: 36101 }),
+        tcpProxy({ name: 'a-1', remotePort: 35064, status: 'online' }),
+        tcpProxy({ name: 'a-2', remotePort: 35774, status: 'online' }),
+        tcpProxy({ name: 'a-3', remotePort: 36010, status: 'online' }),
+        tcpProxy({ name: 'old-1', remotePort: 35494, status: 'offline' }),
+        tcpProxy({ name: 'old-2', remotePort: 35495, status: 'offline' }),
       ],
     };
 
     expect(findManagedFrpcForClient([mx62], client, { frpsId: 'f1', clusterId: 'cl1', candidateEndpoints: [] })).toBeNull();
-    expect(
-      findManagedFrpcForClient([mx62], client, {
-        frpsId: 'f1',
-        clusterId: 'cl1',
-        candidateEndpoints: [],
-        matchedProxies: rel,
-        managedProxies,
-        frpsHosts: ['121.41.123.129'],
-      })?.id,
-    ).toBe('mx62-node');
+    const crossOpts = {
+      frpsId: 'f1',
+      clusterId: 'cl1',
+      candidateEndpoints: [],
+      matchedProxies: rel,
+      managedProxies,
+      frpsProxies,
+      frpsHosts: ['121.41.123.129'],
+    };
+    expect(findManagedFrpcForClient([mx62], client, crossOpts)?.id).toBe('mx62-node');
+    // 同一 frps 上另一 frpc B：即使 B 的在线端口与 mx62 缓存的离线历史端口重合，也绝不能并入 mx62
+    expect(findManagedFrpcForClient([mx62], clientB, { ...crossOpts, matchedProxies: relB })).toBeNull();
+    // 独占分配：A 命中 mx62，B 为 null
+    const resolved = resolveExclusiveCrossMatches([mx62], [
+      { key: 'a', client, opts: crossOpts },
+      { key: 'b', client: clientB, opts: { ...crossOpts, matchedProxies: relB } },
+    ]);
+    expect(resolved.a?.id).toBe('mx62-node');
+    expect(resolved.b).toBeNull();
+    // 一个 frpc 不可能被两个 frps 纳管
+    expect(findManagedFrpcForClient([mx62], client, { ...crossOpts, frpsId: 'f2' })).toBeNull();
+    // 离线客户端不参与
+    expect(findManagedFrpcForClient([mx62], { ...client, online: false }, crossOpts)).toBeNull();
   });
 });
