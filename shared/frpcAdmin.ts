@@ -748,12 +748,19 @@ export function findManagedFrpcForClient<T extends ManagedNodeLike>(
   }
 
   const inScope = list.filter(
-    (m) => m.upstreamNodeId === opts.frpsId || m.clusterId === opts.clusterId,
+    (m) =>
+      (m.upstreamNodeId === opts.frpsId || m.clusterId === opts.clusterId) &&
+      (!m.upstreamNodeId || m.upstreamNodeId === opts.frpsId),
   );
-  const byName = inScope.find(
+  const byName = inScope.filter(
     (m) => (cid && m.name === cid) || (client.hostname && m.name === client.hostname),
   );
-  if (byName) return byName;
+  if (byName.length === 1) return byName[0];
+  if (byName.length > 1) {
+    // 多个同名已纳管节点：仅在能由显式 upstreamNodeId 唯一消歧时匹配，否则视为歧义不猜测
+    const bound = byName.filter((m) => m.upstreamNodeId && m.upstreamNodeId === opts.frpsId);
+    if (bound.length === 1) return bound[0];
+  }
 
   return matchManagedFrpcByTunnels(frpcNodes, client, opts);
 }
@@ -775,6 +782,7 @@ export function resolveExclusiveCrossMatches<T extends ManagedNodeLike>(
   const results: Record<string, T | null> = {};
   const reservedIds: string[] = [];
   const pending: typeof requests = [];
+  const earlyClaims: Array<{ req: (typeof requests)[number]; m: T }> = [];
 
   for (const req of requests) {
     const m = findManagedFrpcForClient(frpcNodes, req.client, {
@@ -783,11 +791,40 @@ export function resolveExclusiveCrossMatches<T extends ManagedNodeLike>(
       candidateEndpoints: req.opts.candidateEndpoints || [],
       matchedProxies: [],
     });
-    if (m) {
-      results[req.key] = m;
-      if (m.id && !reservedIds.includes(m.id)) reservedIds.push(m.id);
+    const explicitUpstream = m && typeof m.upstreamNodeId === 'string' ? m.upstreamNodeId : '';
+    if (m && !(explicitUpstream && req.opts.frpsId && explicitUpstream !== req.opts.frpsId)) {
+      earlyClaims.push({ req, m });
     } else {
       pending.push(req);
+    }
+  }
+
+  // 规则 1–3 的早期命中同样必须满足一对一独占：同一已纳管节点被多个请求认领时视为歧义，
+  // 仅在能由显式上游唯一归属时保留一个，其余放回隧道交叉匹配继续裁决。
+  const claimsByNode = new Map<string, Array<{ req: (typeof requests)[number]; m: T }>>();
+  for (const claim of earlyClaims) {
+    const id = claim.m.id || '';
+    const group = claimsByNode.get(id);
+    if (group) group.push(claim);
+    else claimsByNode.set(id, [claim]);
+  }
+  const acceptedClaims = new Set<{ req: (typeof requests)[number]; m: T }>();
+  for (const group of claimsByNode.values()) {
+    if (group.length === 1) {
+      acceptedClaims.add(group[0]);
+      continue;
+    }
+    const boundWinners = group.filter(
+      ({ req, m }) => m.upstreamNodeId && req.opts.frpsId && m.upstreamNodeId === req.opts.frpsId,
+    );
+    if (boundWinners.length === 1) acceptedClaims.add(boundWinners[0]);
+  }
+  for (const claim of earlyClaims) {
+    if (acceptedClaims.has(claim)) {
+      results[claim.req.key] = claim.m;
+      if (claim.m.id && !reservedIds.includes(claim.m.id)) reservedIds.push(claim.m.id);
+    } else {
+      pending.push(claim.req);
     }
   }
 

@@ -96,3 +96,49 @@ describe('frpcAdmin 交叉匹配（无固定 clientID 时同一客户端只显�
     expect(findManagedFrpcForClient([mx62], { ...client, online: false }, crossOpts)).toBeNull();
   });
 });
+
+describe('frpcAdmin 重名节点与规则 1–3 独占', () => {
+  const baseOpts = { clusterId: 'cl1', candidateEndpoints: [] };
+  const clientNamed = (hostname: string, clientID = '') =>
+    ({ clientID, key: '', hostname, online: true }) as ClientInfoDto;
+
+  it('多个同名已纳管 frpc：按显式 upstreamNodeId 唯一消歧，不同 frps 各自命中自己的节点', () => {
+    const m1 = { id: 'm1', kind: 'frpc', name: '同名节点', endpoint: 'http://10.0.0.1:7400', clientId: '', clusterId: 'cl1', upstreamNodeId: 'f1' };
+    const m2 = { id: 'm2', kind: 'frpc', name: '同名节点', endpoint: 'http://10.0.0.2:7400', clientId: '', clusterId: 'cl1', upstreamNodeId: 'f2' };
+
+    expect(findManagedFrpcForClient([m1, m2], clientNamed('同名节点'), { ...baseOpts, frpsId: 'f1' })?.id).toBe('m1');
+    expect(findManagedFrpcForClient([m1, m2], clientNamed('同名节点'), { ...baseOpts, frpsId: 'f2' })?.id).toBe('m2');
+
+    const resolved = resolveExclusiveCrossMatches([m1, m2], [
+      { key: 'a', client: clientNamed('同名节点'), opts: { ...baseOpts, frpsId: 'f1' } },
+      { key: 'b', client: clientNamed('同名节点'), opts: { ...baseOpts, frpsId: 'f2' } },
+    ]);
+    expect(resolved.a?.id).toBe('m1');
+    expect(resolved.b?.id).toBe('m2');
+  });
+
+  it('同名节点无法消歧时不猜测；未绑定上游的同名节点不被两台 frps 同时认领', () => {
+    const ambiguous = [
+      { id: 'm1', kind: 'frpc', name: '同名节点', endpoint: 'http://10.0.0.1:7400', clientId: '', clusterId: 'cl1' },
+      { id: 'm2', kind: 'frpc', name: '同名节点', endpoint: 'http://10.0.0.2:7400', clientId: '', clusterId: 'cl1' },
+    ];
+    expect(findManagedFrpcForClient(ambiguous, clientNamed('同名节点'), { ...baseOpts, frpsId: 'f1' })).toBeNull();
+
+    const unbound = [{ id: 'm1', kind: 'frpc', name: '同名节点', endpoint: 'http://10.0.0.1:7400', clientId: '', clusterId: 'cl1' }];
+    const both = resolveExclusiveCrossMatches(unbound, [
+      { key: 'a', client: clientNamed('同名节点'), opts: { ...baseOpts, frpsId: 'f1' } },
+      { key: 'b', client: clientNamed('同名节点'), opts: { ...baseOpts, frpsId: 'f2' } },
+    ]);
+    expect(both.a).toBeNull();
+    expect(both.b).toBeNull();
+
+    const bound = [{ ...unbound[0], upstreamNodeId: 'f1' }];
+    expect(findManagedFrpcForClient(bound, clientNamed('同名节点'), { ...baseOpts, frpsId: 'f2' })).toBeNull();
+    const resolved = resolveExclusiveCrossMatches(bound, [
+      { key: 'a', client: clientNamed('同名节点'), opts: { ...baseOpts, frpsId: 'f1' } },
+      { key: 'b', client: clientNamed('同名节点'), opts: { ...baseOpts, frpsId: 'f2' } },
+    ]);
+    expect(resolved.a?.id).toBe('m1');
+    expect(resolved.b).toBeNull();
+  });
+});

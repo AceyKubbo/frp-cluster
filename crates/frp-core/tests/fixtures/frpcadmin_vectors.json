@@ -66659,14 +66659,13 @@
       }
     ],
     "result": {
-      "id": "mn-0",
+      "id": "mn-6",
       "kind": "",
-      "name": "edge-02",
-      "endpoint": "http://m0.example.com:7417 ",
+      "name": "client-1",
+      "endpoint": "http://m6.example.com:7482",
       "clientId": "",
-      "clusterId": "cl2",
-      "upstreamNodeId": "frps-other",
-      "extraField": 0
+      "upstreamNodeId": "frps-3",
+      "extraField": 6
     }
   },
   {
@@ -66758,14 +66757,13 @@
       }
     ],
     "result": {
-      "id": "mn-0",
+      "id": "mn-6",
       "kind": "",
-      "name": "edge-02",
-      "endpoint": "http://m0.example.com:7417 ",
+      "name": "client-1",
+      "endpoint": "http://m6.example.com:7482",
       "clientId": "",
-      "clusterId": "cl2",
-      "upstreamNodeId": "frps-other",
-      "extraField": 0
+      "upstreamNodeId": "frps-3",
+      "extraField": 6
     }
   },
   {
@@ -71409,16 +71407,7 @@
         "clusterId": "cl1"
       }
     ],
-    "result": {
-      "id": "mn-1",
-      "kind": "frpc",
-      "name": "edge-02",
-      "endpoint": "http://10.1.2.3:17405/",
-      "clientId": "other-client",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 1
-    }
+    "result": null
   },
   {
     "fn": "buildFrpcAdminCandidates",
@@ -82811,15 +82800,7 @@
         "candidateEndpoints": []
       }
     ],
-    "result": {
-      "id": "mn-0",
-      "name": "edge-02",
-      "endpoint": "http://m0.example.com:7429 ",
-      "clientId": "",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 0
-    }
+    "result": null
   },
   {
     "fn": "findManagedFrpcForClient",
@@ -82899,15 +82880,7 @@
         "clusterId": "cl1"
       }
     ],
-    "result": {
-      "id": "mn-0",
-      "name": "edge-02",
-      "endpoint": "http://m0.example.com:7429 ",
-      "clientId": "",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 0
-    }
+    "result": null
   },
   {
     "fn": "buildFrpcAdminCandidates",
@@ -126880,16 +126853,7 @@
         "candidateEndpoints": []
       }
     ],
-    "result": {
-      "id": "mn-0",
-      "kind": "frpc",
-      "name": "$`",
-      "endpoint": "http://m0.example.com:7449///",
-      "clientId": "other-client",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 0
-    }
+    "result": null
   },
   {
     "fn": "findManagedFrpcForClient",
@@ -126966,16 +126930,7 @@
         "clusterId": "cl1"
       }
     ],
-    "result": {
-      "id": "mn-0",
-      "kind": "frpc",
-      "name": "$`",
-      "endpoint": "http://m0.example.com:7449///",
-      "clientId": "other-client",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 0
-    }
+    "result": null
   },
   {
     "fn": "buildFrpcAdminCandidates",
@@ -144989,15 +144944,7 @@
         ]
       }
     ],
-    "result": {
-      "id": "mn-1",
-      "kind": "",
-      "name": "B",
-      "endpoint": "http://m1.example.com:7469 ",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 1
-    }
+    "result": null
   },
   {
     "fn": "findManagedFrpcForClient",
@@ -145032,15 +144979,7 @@
         "clusterId": "cl1"
       }
     ],
-    "result": {
-      "id": "mn-1",
-      "kind": "",
-      "name": "B",
-      "endpoint": "http://m1.example.com:7469 ",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 1
-    }
+    "result": null
   },
   {
     "fn": "buildFrpcAdminCandidates",
@@ -149801,15 +149740,7 @@
         ]
       }
     ],
-    "result": {
-      "id": "mn-1",
-      "name": "pc.local",
-      "endpoint": "http://m1.example.com:7484",
-      "clientId": "",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 1
-    }
+    "result": null
   },
   {
     "fn": "findManagedFrpcForClient",
@@ -149845,15 +149776,7 @@
         "clusterId": "cl1"
       }
     ],
-    "result": {
-      "id": "mn-1",
-      "name": "pc.local",
-      "endpoint": "http://m1.example.com:7484",
-      "clientId": "",
-      "clusterId": "cl1",
-      "upstreamNodeId": "frps-other",
-      "extraField": 1
-    }
+    "result": null
   },
   {
     "fn": "buildFrpcAdminCandidates",
@@ -249439,16 +249362,6 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "121.41.123.129"
-      },
       "k1": {
         "id": "n1",
         "kind": "frpc",
@@ -249458,7 +249371,8 @@
         "clusterId": "cl2",
         "upstreamNodeId": "f1",
         "serverAddr": "121.41.123.129"
-      }
+      },
+      "k0": null
     }
   },
   {
@@ -251714,16 +251628,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "121.41.123.129"
-      }
+      "k0": null
     }
   },
   {
@@ -252565,16 +252470,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "endpoint": "http://[2001:db8::9]:20004",
-        "clientId": "fixed-cid",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": ""
-      }
+      "k0": null
     }
   },
   {
@@ -253533,26 +253429,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n3",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.3:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "",
-        "serverAddr": "121.41.123.129"
-      },
-      "k1": {
-        "id": "n3",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.3:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "",
-        "serverAddr": "121.41.123.129"
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -258052,16 +257930,7 @@
         ]
       }
     ],
-    "result": {
-      "id": "n3",
-      "kind": "frpc",
-      "name": "third",
-      "endpoint": "http://[2001:db8::9]:20004",
-      "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-      "clusterId": "cl1",
-      "upstreamNodeId": "f1",
-      "serverAddr": "121.41.123.129"
-    }
+    "result": null
   },
   {
     "fn": "matchManagedFrpcByTunnels",
@@ -260569,26 +260438,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "fixed-cid",
-        "clusterId": "cl1",
-        "upstreamNodeId": "",
-        "serverAddr": "121.41.123.129"
-      },
-      "k1": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "fixed-cid",
-        "clusterId": "cl1",
-        "upstreamNodeId": "",
-        "serverAddr": "121.41.123.129"
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -261036,14 +260887,14 @@
       }
     ],
     "result": {
-      "id": "n0",
+      "id": "n1",
       "kind": "frpc",
       "name": "mx62",
       "endpoint": "http://[2001:db8::9]:20004",
-      "clientId": "fixed-cid",
+      "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
       "clusterId": "cl2",
-      "upstreamNodeId": "f2",
-      "serverAddr": "8.8.8.8"
+      "upstreamNodeId": null,
+      "serverAddr": ""
     }
   },
   {
@@ -265732,16 +265583,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.0:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f2",
-        "serverAddr": "121.41.123.129"
-      }
+      "k0": null
     }
   },
   {
@@ -266434,16 +266276,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "8.8.8.8"
-      },
+      "k0": null,
       "k1": null
     }
   },
@@ -267905,16 +267738,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": ""
-      }
+      "k0": null
     }
   },
   {
@@ -269097,16 +268921,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "121.41.123.129"
-      }
+      "k0": null
     }
   },
   {
@@ -287816,16 +287631,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "fixed-cid",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": "121.41.123.129"
-      }
+      "k0": null
     }
   },
   {
@@ -287904,16 +287710,7 @@
         }
       }
     ],
-    "result": {
-      "id": "n0",
-      "kind": "frpc",
-      "name": "third",
-      "endpoint": "http://[2001:db8::9]:20004",
-      "clientId": "",
-      "clusterId": "cl1",
-      "upstreamNodeId": "f2",
-      "serverAddr": ""
-    }
+    "result": null
   },
   {
     "fn": "matchManagedFrpcByTunnels",
@@ -289156,26 +288953,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://[2001:db8::9]:20004",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": ""
-      },
-      "k1": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://[2001:db8::9]:20004",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": ""
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -293818,16 +293597,7 @@
         ]
       }
     ],
-    "result": {
-      "id": "n2",
-      "kind": "frpc",
-      "name": "mx62",
-      "endpoint": "http://10.0.0.1:7400",
-      "clientId": "fixed-cid",
-      "clusterId": "cl1",
-      "upstreamNodeId": "f1",
-      "serverAddr": "127.0.0.1"
-    }
+    "result": null
   },
   {
     "fn": "matchManagedFrpcByTunnels",
@@ -297416,16 +297186,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": "8.8.8.8"
-      },
+      "k0": null,
       "k1": null
     }
   },
@@ -299163,17 +298924,8 @@
       ]
     ],
     "result": {
-      "k1": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": ""
-      },
-      "k0": null
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -299992,26 +299744,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      },
-      "k1": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -327094,16 +326828,7 @@
         "excludeManagedIds": []
       }
     ],
-    "result": {
-      "id": "n0",
-      "kind": "frpc",
-      "name": "third",
-      "endpoint": "http://10.0.0.1:7400",
-      "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-      "clusterId": "cl1",
-      "upstreamNodeId": "f1",
-      "serverAddr": "8.8.8.8"
-    }
+    "result": null
   },
   {
     "fn": "matchManagedFrpcByTunnels",
@@ -334268,16 +333993,7 @@
         "upstreamNodeId": "f2",
         "serverAddr": ""
       },
-      "k1": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "third",
-        "endpoint": "http://10.0.0.0:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      }
+      "k1": null
     }
   },
   {
@@ -338916,16 +338632,6 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "fixed-cid",
-        "clusterId": "cl1",
-        "upstreamNodeId": "",
-        "serverAddr": "121.41.123.129"
-      },
       "k1": {
         "id": "n3",
         "kind": "frpc",
@@ -338935,7 +338641,8 @@
         "clusterId": "cl1",
         "upstreamNodeId": "f1",
         "serverAddr": "8.8.8.8"
-      }
+      },
+      "k0": null
     }
   },
   {
@@ -344191,16 +343898,7 @@
         "upstreamNodeId": null,
         "serverAddr": "121.41.123.129"
       },
-      "k1": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "fixed-cid",
-        "clusterId": "cl1",
-        "upstreamNodeId": null,
-        "serverAddr": "121.41.123.129"
-      }
+      "k1": null
     }
   },
   {
@@ -357440,16 +357138,6 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://[2001:db8::9]:20004",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f2",
-        "serverAddr": "121.41.123.129"
-      },
       "k1": {
         "id": "n1",
         "kind": "frpc",
@@ -357459,7 +357147,8 @@
         "clusterId": "cl1",
         "upstreamNodeId": "f2",
         "serverAddr": "121.41.123.129"
-      }
+      },
+      "k0": null
     }
   },
   {
@@ -361240,14 +360929,14 @@
       }
     ],
     "result": {
-      "id": "n2",
+      "id": "n3",
       "kind": "frpc",
       "name": "mx62",
-      "endpoint": "http://121.41.123.129:20003",
+      "endpoint": "http://10.0.0.3:7400",
       "clientId": "",
-      "clusterId": "cl2",
-      "upstreamNodeId": "f2",
-      "serverAddr": "121.41.123.129"
+      "clusterId": "cl1",
+      "upstreamNodeId": "f1",
+      "serverAddr": "8.8.8.8"
     }
   },
   {
@@ -362362,17 +362051,8 @@
       ]
     ],
     "result": {
-      "k1": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "121.41.123.129"
-      },
-      "k0": null
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -373264,16 +372944,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://10.0.0.2:7400",
-        "clientId": "fixed-cid",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      }
+      "k0": null
     }
   },
   {
@@ -373976,14 +373647,14 @@
       }
     ],
     "result": {
-      "id": "n2",
+      "id": "n3",
       "kind": "frpc",
       "name": "third",
-      "endpoint": "http://10.0.0.1:7400",
-      "clientId": "fixed-cid",
+      "endpoint": "http://121.41.123.129:20003",
+      "clientId": "",
       "clusterId": "cl1",
-      "upstreamNodeId": null,
-      "serverAddr": "127.0.0.1"
+      "upstreamNodeId": "f1",
+      "serverAddr": "121.41.123.129"
     }
   },
   {
@@ -379784,16 +379455,6 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://[2001:db8::9]:20004",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": ""
-      },
       "k1": {
         "id": "n1",
         "kind": "frpc",
@@ -379803,7 +379464,8 @@
         "clusterId": "cl1",
         "upstreamNodeId": "f1",
         "serverAddr": "8.8.8.8"
-      }
+      },
+      "k0": null
     }
   },
   {
@@ -381349,16 +381011,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "121.41.123.129"
-      }
+      "k0": null
     }
   },
   {
@@ -382207,16 +381860,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "third",
-        "endpoint": "http://[2001:db8::9]:20004",
-        "clientId": "fixed-cid",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": ""
-      },
+      "k0": null,
       "k1": null
     }
   },
@@ -390932,26 +390576,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f2",
-        "serverAddr": "8.8.8.8"
-      },
-      "k1": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f2",
-        "serverAddr": "8.8.8.8"
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -399649,16 +399275,7 @@
         }
       }
     ],
-    "result": {
-      "id": "n0",
-      "kind": "frpc",
-      "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-      "endpoint": "http://10.0.0.1:7400",
-      "clientId": "",
-      "clusterId": "cl2",
-      "upstreamNodeId": "f1",
-      "serverAddr": ""
-    }
+    "result": null
   },
   {
     "fn": "matchManagedFrpcByTunnels",
@@ -401579,16 +401196,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n3",
-        "kind": "frpc",
-        "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "endpoint": "http://[2001:db8::9]:20004",
-        "clientId": "fixed-cid",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "8.8.8.8"
-      }
+      "k0": null
     }
   },
   {
@@ -407890,26 +407498,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      },
-      "k1": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -410941,16 +410531,7 @@
         "upstreamNodeId": "f1",
         "serverAddr": ""
       },
-      "k1": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "fixed-cid",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": ""
-      }
+      "k1": null
     }
   },
   {
@@ -411791,26 +411372,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      },
-      "k1": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -417773,16 +417336,7 @@
         ]
       }
     ],
-    "result": {
-      "id": "n2",
-      "kind": "frpc",
-      "name": "mx62",
-      "endpoint": "http://[2001:db8::9]:20004",
-      "clientId": "",
-      "clusterId": "cl1",
-      "upstreamNodeId": "f2",
-      "serverAddr": "127.0.0.1"
-    }
+    "result": null
   },
   {
     "fn": "matchManagedFrpcByTunnels",
@@ -428450,26 +428004,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://10.0.0.0:7400",
-        "clientId": "fixed-cid",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": "121.41.123.129"
-      },
-      "k1": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "third",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": ""
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -429962,16 +429498,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": "127.0.0.1"
-      }
+      "k0": null
     }
   },
   {
@@ -430862,16 +430389,6 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "third",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "8.8.8.8"
-      },
       "k1": {
         "id": "n1",
         "kind": "frpc",
@@ -430881,7 +430398,8 @@
         "clusterId": "cl1",
         "upstreamNodeId": "f1",
         "serverAddr": "8.8.8.8"
-      }
+      },
+      "k0": null
     }
   },
   {
@@ -433252,26 +432770,8 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      },
-      "k1": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "mx62",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f1",
-        "serverAddr": "127.0.0.1"
-      }
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -436273,16 +435773,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f1",
-        "serverAddr": "8.8.8.8"
-      }
+      "k0": null
     }
   },
   {
@@ -439609,17 +439100,8 @@
       ]
     ],
     "result": {
-      "k1": {
-        "id": "n1",
-        "kind": "frpc",
-        "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "fixed-cid",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f2",
-        "serverAddr": "8.8.8.8"
-      },
-      "k0": null
+      "k0": null,
+      "k1": null
     }
   },
   {
@@ -444282,16 +443764,7 @@
       ]
     ],
     "result": {
-      "k0": {
-        "id": "n0",
-        "kind": "frpc",
-        "name": "other",
-        "endpoint": "http://121.41.123.129:20003",
-        "clientId": "fixed-cid",
-        "clusterId": "cl1",
-        "upstreamNodeId": "f2",
-        "serverAddr": "127.0.0.1"
-      }
+      "k0": null
     }
   },
   {
@@ -444927,16 +444400,7 @@
         "upstreamNodeId": null,
         "serverAddr": "8.8.8.8"
       },
-      "k1": {
-        "id": "n2",
-        "kind": "frpc",
-        "name": "4b39c07ec5403a4b39c07ec5403a4b39",
-        "endpoint": "http://10.0.0.1:7400",
-        "clientId": "fixed-cid",
-        "clusterId": "cl2",
-        "upstreamNodeId": "f2",
-        "serverAddr": "121.41.123.129"
-      }
+      "k1": null
     }
   },
   {

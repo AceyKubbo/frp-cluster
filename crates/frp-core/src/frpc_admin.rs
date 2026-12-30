@@ -1287,18 +1287,41 @@ pub fn find_managed_frpc_for_client(
 
     let frps_id = opts.get("frpsId");
     let cluster_id = opts.get("clusterId");
+    let cid_truthy = js_truthy(cid_val);
+    let hostname_truthy = client.get("hostname").is_some_and(js_truthy);
+    let mut by_name: Vec<Value> = Vec::new();
     for m in &list {
-        if !(js_strict_eq(m.get("upstreamNodeId"), frps_id)
-            || js_strict_eq(m.get("clusterId"), cluster_id))
-        {
+        let upstream = m.get("upstreamNodeId");
+        let same_upstream = js_strict_eq(upstream, frps_id);
+        if !(same_upstream || js_strict_eq(m.get("clusterId"), cluster_id)) {
+            continue;
+        }
+        // 显式绑定到其它 frps 的节点不能按名称被当前 frps 认领
+        if upstream.is_some_and(js_truthy) && !same_upstream {
             continue;
         }
         let name = m.get("name");
-        let cid_match = js_truthy(cid_val) && js_strict_eq(name, Some(cid_val));
-        let hostname_match = client.get("hostname").is_some_and(js_truthy)
-            && js_strict_eq(name, client.get("hostname"));
+        let cid_match = cid_truthy && js_strict_eq(name, Some(cid_val));
+        let hostname_match =
+            hostname_truthy && js_strict_eq(name, client.get("hostname"));
         if cid_match || hostname_match {
-            return Some((*m).clone());
+            by_name.push((*m).clone());
+        }
+    }
+    if by_name.len() == 1 {
+        return Some(by_name[0].clone());
+    }
+    if by_name.len() > 1 {
+        // 多个同名已纳管节点：仅在能由显式 upstreamNodeId 唯一消歧时匹配，否则视为歧义不猜测
+        let bound: Vec<&Value> = by_name
+            .iter()
+            .filter(|m| {
+                m.get("upstreamNodeId").is_some_and(js_truthy)
+                    && js_strict_eq(m.get("upstreamNodeId"), frps_id)
+            })
+            .collect();
+        if bound.len() == 1 {
+            return Some(bound[0].clone());
         }
     }
 
@@ -1620,9 +1643,9 @@ pub fn resolve_exclusive_cross_matches(frpc_nodes: &Value, requests: &Value) -> 
     let mut results = Map::new();
     let mut reserved_ids: Vec<String> = Vec::new();
     let mut pending: Vec<&Value> = Vec::new();
+    let mut early_claims: Vec<(&Value, Value)> = Vec::new();
 
     for req in reqs {
-        let key = str_or_empty(req.get("key"));
         let client = req.get("client").cloned().unwrap_or(Value::Null);
         let mut opts_obj = req
             .get("opts")
@@ -1637,7 +1660,76 @@ pub fn resolve_exclusive_cross_matches(frpc_nodes: &Value, requests: &Value) -> 
             opts_obj.insert("candidateEndpoints".to_string(), Value::Array(Vec::new()));
         }
         let m = find_managed_frpc_for_client(frpc_nodes, &client, &Value::Object(opts_obj));
+        let mut claimed = false;
         if let Some(mv) = m {
+            let explicit_upstream = mv
+                .get("upstreamNodeId")
+                .filter(|v| js_truthy(v))
+                .cloned();
+            let req_frps_id = req
+                .get("opts")
+                .and_then(|o| o.get("frpsId"))
+                .filter(|v| js_truthy(v))
+                .cloned();
+            let upstream_conflict = match (&explicit_upstream, &req_frps_id) {
+                (Some(up), Some(fid)) => !js_strict_eq(Some(up), Some(fid)),
+                _ => false,
+            };
+            if !upstream_conflict {
+                early_claims.push((req, mv));
+                claimed = true;
+            }
+        }
+        if !claimed {
+            pending.push(req);
+        }
+    }
+
+    // 规则 1–3 的早期命中同样必须满足一对一独占：同一已纳管节点被多个请求认领时视为歧义，
+    // 仅在能由显式上游唯一归属时保留一个，其余放回隧道交叉匹配继续裁决。
+    let mut group_index: HashMap<String, usize> = HashMap::new();
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for (i, (_req, mv)) in early_claims.iter().enumerate() {
+        let id = mv
+            .get("id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        if let Some(&gi) = group_index.get(&id) {
+            groups[gi].push(i);
+        } else {
+            group_index.insert(id, groups.len());
+            groups.push(vec![i]);
+        }
+    }
+    let mut accepted_claim = vec![false; early_claims.len()];
+    for group in groups {
+        if group.len() == 1 {
+            accepted_claim[group[0]] = true;
+            continue;
+        }
+        let bound_winners: Vec<usize> = group
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let (req, mv) = &early_claims[i];
+                let upstream = mv.get("upstreamNodeId").filter(|v| js_truthy(v));
+                let req_frps = req
+                    .get("opts")
+                    .and_then(|o| o.get("frpsId"))
+                    .filter(|v| js_truthy(v));
+                upstream.is_some_and(|up| {
+                    req_frps.is_some_and(|fid| js_strict_eq(Some(up), Some(fid)))
+                })
+            })
+            .collect();
+        if bound_winners.len() == 1 {
+            accepted_claim[bound_winners[0]] = true;
+        }
+    }
+    for (i, (req, mv)) in early_claims.into_iter().enumerate() {
+        if accepted_claim[i] {
+            let key = str_or_empty(req.get("key"));
             if let Some(id) = mv.get("id").and_then(|v| v.as_str()) {
                 if !id.is_empty() && !reserved_ids.iter().any(|x| x == id) {
                     reserved_ids.push(id.to_string());

@@ -29,6 +29,7 @@ struct GraphAcc {
     node_ids: HashSet<String>,
     edge_ids: HashSet<String>,
     connected_pairs: HashSet<String>,
+    linked_frpc_targets: HashSet<String>,
 }
 
 impl GraphAcc {
@@ -40,6 +41,7 @@ impl GraphAcc {
             node_ids: HashSet::new(),
             edge_ids: HashSet::new(),
             connected_pairs: HashSet::new(),
+            linked_frpc_targets: HashSet::new(),
         }
     }
 
@@ -68,10 +70,14 @@ impl GraphAcc {
 
     fn link_frps_to_frpc(&mut self, frps_id: &str, target_graph_node_id: &str, status: &str, label: &str) {
         let pair_key = format!("{frps_id}->{target_graph_node_id}");
-        if self.connected_pairs.contains(&pair_key) {
+        // 一个 frpc 只能有一个上游 frps：即使匹配结果异常也绝不画出两个 frps 指向同一个 frpc
+        if self.connected_pairs.contains(&pair_key)
+            || self.linked_frpc_targets.contains(target_graph_node_id)
+        {
             return;
         }
         self.connected_pairs.insert(pair_key);
+        self.linked_frpc_targets.insert(target_graph_node_id.to_string());
         self.add_edge(obj(vec![
             (
                 "id",
@@ -1218,8 +1224,7 @@ pub fn build_topology_graph(conn: &Connection) -> CoreResult<Value> {
             graph_id_by_frpc_id.insert(m.id.clone(), frpc_graph_id.clone());
         }
 
-        let suffix = format!("->{frpc_graph_id}");
-        let already_linked = acc.connected_pairs.iter().any(|k| k.ends_with(&suffix));
+        let already_linked = acc.linked_frpc_targets.contains(&frpc_graph_id);
         if !already_linked {
             if let Some(upstream) = &upstream {
                 let rel = if !b_proxies.is_empty() {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { Globe, Server, Monitor, Boxes } from 'lucide-react';
+import { Globe, Server, Monitor, Boxes, RefreshCw } from 'lucide-react';
 import type { NodeStatus } from '../../../shared/types';
 import { StatusDot } from '../ui';
 import { formatBps, formatNumber } from '../../utils/format';
@@ -25,6 +25,9 @@ interface CardData {
   laneSubtitle?: string;
   laneColor?: string;
   laneUnhealthy?: number;
+  refId?: string;
+  refreshing?: boolean;
+  onRefreshNode?: (refId: string) => void;
 }
 
 function getData(props: NodeProps): CardData {
@@ -37,6 +40,27 @@ function handles(showTarget = true, showSource = true) {
       {showTarget && <Handle type="target" position={Position.Left} className="topo-handle" />}
       {showSource && <Handle type="source" position={Position.Right} className="topo-handle" />}
     </>
+  );
+}
+
+function NodeRefreshButton({ d }: { d: CardData }) {
+  if (!d.refId || !d.onRefreshNode) return null;
+  const refreshing = Boolean(d.refreshing);
+  return (
+    <button
+      type="button"
+      className="topo-node-refresh nodrag nopan"
+      disabled={refreshing}
+      title={refreshing ? '正在刷新节点数据…' : '刷新该节点数据'}
+      aria-label={`刷新节点 ${d.label}`}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        d.onRefreshNode?.(String(d.refId));
+      }}
+    >
+      <RefreshCw size={12} className={refreshing ? 'spin' : ''} />
+    </button>
   );
 }
 
@@ -92,6 +116,7 @@ export function FrpsNode(props: NodeProps) {
           <div className="topo-card-title" title={d.label}>{d.label}</div>
           <div className="topo-card-sub mono" title={d.sublabel}>{d.sublabel}</div>
         </div>
+        <NodeRefreshButton d={d} />
         <StatusDot status={d.status} />
       </div>
       <div className="topo-frps-metrics">
@@ -124,6 +149,7 @@ export function FrpcNode(props: NodeProps) {
           <div className="topo-card-title" title={d.label}>{d.label}</div>
           <div className="topo-card-sub mono" title={d.sublabel}>{d.sublabel}</div>
         </div>
+        <NodeRefreshButton d={d} />
         {unmanaged ? <span className="topo-unmanaged-pill">未直管</span> : <StatusDot status={d.status} />}
       </div>
       <div className="topo-frpc-foot">

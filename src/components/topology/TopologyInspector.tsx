@@ -233,8 +233,9 @@ export function TopologyInspector({
   const clientCount = detail?.node.summary.clientCount ?? topoNode.metrics.clientCount ?? 0;
 
   const proxyPreview = topoNode.kind === 'service'
-    ? (topoNode.proxies || []).slice(0, 8)
-    : (detail?.proxies ? detail.proxies.slice(0, 8) : (topoNode.proxies || []).slice(0, 8));
+    ? (topoNode.proxies || [])
+    : (detail?.proxies ? detail.proxies : (topoNode.proxies || []));
+  const visitorPreview = detail?.visitors || topoNode.visitors || [];
 
   const metaClientId = String(topoNode.metadata?.clientID ?? topoNode.metadata?.clientId ?? '');
   const suggestedEndpointRaw = topoNode.metadata?.suggestedEndpoint ? String(topoNode.metadata.suggestedEndpoint) : '';
@@ -291,9 +292,23 @@ export function TopologyInspector({
             <span>{kindText(topoNode.kind)}</span>
             {topoNode.kind !== 'entry' && lane && <span className="insp-lane-tag" style={{ color: lane.color }}>{lane.title}</span>}
           </div>
-          <button type="button" className="btn-icon btn-ghost btn-xs" onClick={onClearSelection} title="关闭并取消聚焦">
-            <X size={15} />
-          </button>
+          <div className="flex items-center gap-4">
+            {topoNode.managed && topoNode.refId && canOperate && (
+              <button
+                type="button"
+                className="btn-icon btn-ghost btn-xs"
+                onClick={() => void handleProbe()}
+                disabled={actionBusy === 'probe'}
+                title="刷新该节点数据"
+                aria-label="刷新该节点数据"
+              >
+                {actionBusy === 'probe' ? <Spinner size={12} /> : <RefreshCw size={13} />}
+              </button>
+            )}
+            <button type="button" className="btn-icon btn-ghost btn-xs" onClick={onClearSelection} title="关闭并取消聚焦">
+              <X size={15} />
+            </button>
+          </div>
         </div>
 
         <div className="insp-body">
@@ -448,7 +463,7 @@ export function TopologyInspector({
           {topoNode.kind !== 'entry' && (
             <div className="mt-16">
               <div className="insp-section-label flex items-center justify-between">
-                <span>代理隧道预览 {proxyPreview.length > 0 ? `(${detail?.proxies.length || topoNode.proxies?.length || 0})` : ''}</span>
+                <span>代理隧道预览 {proxyPreview.length > 0 ? `(${proxyPreview.length})` : ''}</span>
                 {detailLoading && <Spinner size={12} className="text-teal" />}
               </div>
               {proxyPreview.length === 0 ? (
@@ -477,18 +492,18 @@ export function TopologyInspector({
           {topoNode.kind === 'frpc' && topoNode.managed && topoNode.refId && (
             <div className="mt-16">
               <div className="insp-section-label flex items-center justify-between">
-                <span>Visitor 访问端（{(detail?.visitors || topoNode.visitors || []).length}）</span>
+                <span>Visitor 访问端（{visitorPreview.length}）</span>
                 {canOperate && (
                   <button type="button" className="btn btn-ghost btn-xs text-teal" onClick={() => setVisitorModalOpen(true)}>
                     <Plus size={12} /> 新增 Visitor
                   </button>
                 )}
               </div>
-              {((detail?.visitors || topoNode.visitors || []).length === 0) ? (
+              {visitorPreview.length === 0 ? (
                 <div className="insp-empty-proxies text-xs text-muted mt-8">暂无 Visitor 配置（可通过 Visitor 访问远端 stcp/sudp/xtcp 代理）</div>
               ) : (
                 <div className="insp-proxy-list mt-8">
-                  {(detail?.visitors || topoNode.visitors || []).slice(0, 12).map((v) => (
+                  {visitorPreview.map((v) => (
                     <div key={`${v.type}-${v.name}`} className="insp-proxy-item">
                       <div className="insp-proxy-top">
                         <span className="insp-proxy-name mono" title={v.name}>{v.name}</span>

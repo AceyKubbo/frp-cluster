@@ -29,14 +29,16 @@ import {
   ChevronUp,
   Network,
   RefreshCw,
+  Plus,
 } from 'lucide-react';
 import type { NodeDto, TopologyGraph, TopologyNode, TopologyEdge } from '../../shared/types';
-import { get, subscribeEvents, debounce } from '../api/client';
+import { get, post, subscribeEvents, debounce } from '../api/client';
 import { nodeTypes } from '../components/topology/TopologyNodes';
 import { edgeTypes } from '../components/topology/TopologyEdge';
 import { computeTopologyLayout, computeBfsFocus, NODE_DIM, type LayoutResult } from '../components/topology/layout';
 import { TopologyInspector, type TopoSelection } from '../components/topology/TopologyInspector';
-import { useTheme, useToast } from '../context/AppContext';
+import { ChannelCreateModal } from '../components/topology/ChannelCreateModal';
+import { useAuth, useTheme, useToast } from '../context/AppContext';
 import { errMsg, dateStamp, downloadBlob } from '../utils/format';
 
 function nodeColorForMiniMap(n: Node): string {
@@ -55,6 +57,8 @@ function TopologyInner() {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const { theme } = useTheme();
+  const { hasRole } = useAuth();
+  const canOperate = hasRole('operator');
   const { fitView, setCenter, getZoom, getNode } = useReactFlow();
 
   const [graph, setGraph] = useState<TopologyGraph | null>(null);
@@ -75,6 +79,8 @@ function TopologyInner() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [legendOpen, setLegendOpen] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [channelModalOpen, setChannelModalOpen] = useState(false);
+  const [refreshingNodeIds, setRefreshingNodeIds] = useState<Set<string>>(() => new Set());
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const savedPositionsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
@@ -103,6 +109,32 @@ function TopologyInner() {
       }
     },
     [toast],
+  );
+
+  const handleRefreshNode = useCallback(
+    async (nodeId: string) => {
+      if (!nodeId) return;
+      setRefreshingNodeIds((prev) => {
+        const next = new Set(prev);
+        next.add(nodeId);
+        return next;
+      });
+      try {
+        const res = await post<{ ok: boolean; message: string }>(`/nodes/${encodeURIComponent(nodeId)}/probe`);
+        if (res?.ok) toast.success('节点数据已刷新', res.message || '已重新采集该节点数据');
+        else toast.warning('节点刷新未通过', res?.message || '未获取到最新节点数据');
+        await loadData(true);
+      } catch (err) {
+        toast.error('刷新节点失败', errMsg(err));
+      } finally {
+        setRefreshingNodeIds((prev) => {
+          const next = new Set(prev);
+          next.delete(nodeId);
+          return next;
+        });
+      }
+    },
+    [loadData, toast],
   );
 
   useEffect(() => {
@@ -177,6 +209,12 @@ function TopologyInner() {
   }, [nodesCache]);
 
   const selectedNodeId = selection?.type === 'node' ? selection.id : null;
+  const initialChannelProxyId = useMemo(() => {
+    if (!selectedNodeId || !graph) return undefined;
+    const selected = graph.nodes.find((n) => n.id === selectedNodeId);
+    if (selected?.kind !== 'frpc' || !selected.managed) return undefined;
+    return selected.refId;
+  }, [selectedNodeId, graph]);
   const focusBfs = useMemo(() => computeBfsFocus(selectedNodeId, layoutResult.visibleEdges), [selectedNodeId, layoutResult.visibleEdges]);
 
   const anomalyIds = useMemo(() => {
@@ -210,11 +248,17 @@ function TopologyInner() {
         opacity = Math.min(opacity, 0.12);
         dimmed = true;
       }
+      const refId = n.data?.refId ? String(n.data.refId) : '';
       return {
         ...n,
         selected: n.id === selectedNodeId,
         style: { ...n.style, opacity, transition: 'opacity 200ms ease' },
-        data: { ...n.data, dimmed },
+        data: {
+          ...n.data,
+          dimmed,
+          onRefreshNode: handleRefreshNode,
+          refreshing: Boolean(refId && refreshingNodeIds.has(refId)),
+        },
       };
     });
 
@@ -244,7 +288,20 @@ function TopologyInner() {
 
     setRfNodes(computed);
     setRfEdgesState(rfEdges);
-  }, [layoutResult, selectedNodeId, chainFocus, onlyAnomaly, focusBfs, anomalyIds, showLabels, animatedFlow, selection, setRfNodes]);
+  }, [
+    layoutResult,
+    selectedNodeId,
+    chainFocus,
+    onlyAnomaly,
+    focusBfs,
+    anomalyIds,
+    showLabels,
+    animatedFlow,
+    selection,
+    setRfNodes,
+    handleRefreshNode,
+    refreshingNodeIds,
+  ]);
 
   // 拓扑结构或可见位置变化时执行 fitView；用位置签名做 key，避免普通 setRfNodes 重渲染取消待执行的 fitView
   const layoutFitKey = useMemo(
@@ -410,6 +467,20 @@ function TopologyInner() {
         </div>
 
         <div className="topo-toolbar-right">
+          <button
+            type="button"
+            className="btn btn-primary btn-sm topo-channel-btn"
+            onClick={() => setChannelModalOpen(true)}
+            disabled={!canOperate || !graph}
+            title={
+              !canOperate
+                ? '需要操作员或管理员权限'
+                : '快速创建 TCP/UDP/HTTP/HTTPS 代理或 STCP/SUDP/XTCP 加密点对点通道'
+            }
+          >
+            <Plus size={14} /> 新增通道
+          </button>
+
           <div className="topo-search-wrap">
             <div className="input-icon-wrap">
               <Search size={13} className="input-leading-icon" />
@@ -593,6 +664,17 @@ function TopologyInner() {
           </ReactFlow>
         )}
       </div>
+
+      {channelModalOpen && (
+        <ChannelCreateModal
+          nodes={nodesCache}
+          initialProxyNodeId={initialChannelProxyId}
+          onClose={() => setChannelModalOpen(false)}
+          onSaved={() => {
+            void loadData(true);
+          }}
+        />
+      )}
     </div>
   );
 }

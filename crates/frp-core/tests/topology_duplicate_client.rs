@@ -485,3 +485,161 @@ async fn topology_never_links_one_frpc_to_two_frps() {
             .all(|e| !(e["source"] == "node-f1" && e["target"] == "node-m-mx62")));
     }
 }
+
+#[tokio::test]
+async fn topology_same_named_frpcs_each_link_only_their_own_frps() {
+    let tmp = tempfile::tempdir().unwrap();
+    let core = make_core(&tmp).await;
+    let ts = "2026-12-28T00:00:00.000Z";
+    let f1_clients = json!([{
+        "key": "c1", "clientID": "c1", "runID": "c1", "user": "",
+        "hostname": "同名节点", "clientIP": "10.0.0.11", "version": "0.61.0",
+        "wireProtocol": "tcp", "online": true,
+    }])
+    .to_string();
+    let f2_clients = json!([{
+        "key": "c2", "clientID": "c2", "runID": "c2", "user": "",
+        "hostname": "同名节点", "clientIP": "10.0.0.12", "version": "0.61.0",
+        "wireProtocol": "tcp", "online": true,
+    }])
+    .to_string();
+
+    core.db
+        .run(move |conn| {
+            run_sql(
+                conn,
+                "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, timeout_ms, server_addr, server_port, client_id, upstream_node_id, created_at, updated_at) VALUES ('f1', 'default-pool', 'frps', 'frps-1', 'http://frps1.example.com:7500', 'admin', 6000, '10.0.0.1', 7000, '', NULL, ?1, ?2)",
+                &[json!(ts), json!(ts)],
+            )?;
+            run_sql(
+                conn,
+                "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, timeout_ms, server_addr, server_port, client_id, upstream_node_id, created_at, updated_at) VALUES ('f2', 'default-pool', 'frps', 'frps-2', 'http://frps2.example.com:7500', 'admin', 6000, '10.0.0.2', 7000, '', NULL, ?1, ?2)",
+                &[json!(ts), json!(ts)],
+            )?;
+            run_sql(
+                conn,
+                "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, timeout_ms, server_addr, server_port, client_id, upstream_node_id, created_at, updated_at) VALUES ('m1', 'default-pool', 'frpc', '同名节点', 'http://10.0.0.21:7400', 'admin', 6000, '10.0.0.1', 7000, '', 'f1', ?1, ?2)",
+                &[json!(ts), json!(ts)],
+            )?;
+            run_sql(
+                conn,
+                "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, timeout_ms, server_addr, server_port, client_id, upstream_node_id, created_at, updated_at) VALUES ('m2', 'default-pool', 'frpc', '同名节点', 'http://10.0.0.22:7400', 'admin', 6000, '10.0.0.2', 7000, '', 'f2', ?1, ?2)",
+                &[json!(ts), json!(ts)],
+            )?;
+            for (node_id, clients) in [("f1", f1_clients), ("f2", f2_clients)] {
+                run_sql(
+                    conn,
+                    "INSERT INTO node_states (node_id, status, latency_ms, version, checked_at, summary_json, server_info_json, proxies_json, clients_json) VALUES (?1, 'online', 10, '0.61.0', ?2, '{}', '{\"bindPort\":7000}', '[]', ?3)",
+                    &[json!(node_id), json!(ts), json!(clients)],
+                )?;
+            }
+            for (node_id, addr) in [("m1", "10.0.0.1"), ("m2", "10.0.0.2")] {
+                let info = format!("{{\"bindPort\":7000,\"serverAddr\":\"{addr}\"}}");
+                run_sql(
+                    conn,
+                    "INSERT INTO node_states (node_id, status, latency_ms, version, checked_at, summary_json, server_info_json, proxies_json, clients_json) VALUES (?1, 'online', 10, '0.61.0', ?2, '{}', ?3, '[]', '[]')",
+                    &[json!(node_id), json!(ts), json!(info)],
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    let graph = core
+        .db
+        .run(|conn| build_topology_graph(conn))
+        .await
+        .unwrap();
+    let edges = graph["edges"].as_array().unwrap();
+    let into = |target: &str| -> Vec<Value> {
+        edges
+            .iter()
+            .filter(|e| e["target"] == target)
+            .cloned()
+            .collect()
+    };
+
+    let into_m1 = into("node-m1");
+    assert_eq!(into_m1.len(), 1, "m1 应只有一条上游链路: {:?}", into_m1);
+    assert_eq!(into_m1[0]["source"], "node-f1");
+    let into_m2 = into("node-m2");
+    assert_eq!(into_m2.len(), 1, "m2 应只有一条上游链路: {:?}", into_m2);
+    assert_eq!(into_m2[0]["source"], "node-f2");
+    assert!(edges
+        .iter()
+        .all(|e| !(e["source"] == "node-f2" && e["target"] == "node-m1")));
+    assert!(edges
+        .iter()
+        .all(|e| !(e["source"] == "node-f1" && e["target"] == "node-m2")));
+    assert_eq!(graph["summary"]["frpc"], 2);
+    assert_eq!(graph["summary"]["discoveredOnly"], 0);
+}
+
+#[tokio::test]
+async fn topology_one_unbound_frpc_same_name_clients_never_merges_both_frps() {
+    let tmp = tempfile::tempdir().unwrap();
+    let core = make_core(&tmp).await;
+    let ts = "2026-12-28T00:00:00.000Z";
+    let f1_clients = json!([{
+        "key": "c1", "clientID": "c1", "runID": "c1", "user": "",
+        "hostname": "共享节点", "clientIP": "10.0.0.11", "version": "0.61.0",
+        "wireProtocol": "tcp", "online": true,
+    }])
+    .to_string();
+    let f2_clients = json!([{
+        "key": "c2", "clientID": "c2", "runID": "c2", "user": "",
+        "hostname": "共享节点", "clientIP": "10.0.0.12", "version": "0.61.0",
+        "wireProtocol": "tcp", "online": true,
+    }])
+    .to_string();
+
+    core.db
+        .run(move |conn| {
+            run_sql(
+                conn,
+                "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, timeout_ms, server_addr, server_port, client_id, upstream_node_id, created_at, updated_at) VALUES ('f1', 'default-pool', 'frps', 'frps-1', 'http://frps1.example.com:7500', 'admin', 6000, '10.0.0.1', 7000, '', NULL, ?1, ?2)",
+                &[json!(ts), json!(ts)],
+            )?;
+            run_sql(
+                conn,
+                "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, timeout_ms, server_addr, server_port, client_id, upstream_node_id, created_at, updated_at) VALUES ('f2', 'default-pool', 'frps', 'frps-2', 'http://frps2.example.com:7500', 'admin', 6000, '10.0.0.2', 7000, '', NULL, ?1, ?2)",
+                &[json!(ts), json!(ts)],
+            )?;
+            run_sql(
+                conn,
+                "INSERT INTO nodes (id, cluster_id, kind, name, endpoint, username, timeout_ms, server_addr, server_port, client_id, upstream_node_id, created_at, updated_at) VALUES ('m1', 'default-pool', 'frpc', '共享节点', 'http://10.0.0.21:7400', 'admin', 6000, '', 7000, '', NULL, ?1, ?2)",
+                &[json!(ts), json!(ts)],
+            )?;
+            for (node_id, clients) in [("f1", f1_clients), ("f2", f2_clients)] {
+                run_sql(
+                    conn,
+                    "INSERT INTO node_states (node_id, status, latency_ms, version, checked_at, summary_json, server_info_json, proxies_json, clients_json) VALUES (?1, 'online', 10, '0.61.0', ?2, '{}', '{\"bindPort\":7000}', '[]', ?3)",
+                    &[json!(node_id), json!(ts), json!(clients)],
+                )?;
+            }
+            run_sql(
+                conn,
+                "INSERT INTO node_states (node_id, status, latency_ms, version, checked_at, summary_json, server_info_json, proxies_json, clients_json) VALUES ('m1', 'online', 10, '0.61.0', ?1, '{}', '{\"bindPort\":7000}', '[]', '[]')",
+                &[json!(ts)],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    let graph = core
+        .db
+        .run(|conn| build_topology_graph(conn))
+        .await
+        .unwrap();
+    let nodes = graph["nodes"].as_array().unwrap();
+    let discovered = nodes
+        .iter()
+        .filter(|n| n["kind"] == "frpc" && n["managed"] == false)
+        .count();
+    assert_eq!(discovered, 2, "两台 frps 的客户端都应与同名已纳管节点保持独立: {:?}", nodes);
+    let edges = graph["edges"].as_array().unwrap();
+    let into_m1: Vec<&Value> = edges.iter().filter(|e| e["target"] == "node-m1").collect();
+    assert_eq!(into_m1.len(), 1, "m1 应只有一条上游链路: {:?}", into_m1);
+}

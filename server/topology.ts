@@ -268,10 +268,13 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
   for (const f of frpsNodes) laneClusterByFrpsId.set(f.id, f.clusterId);
 
   const connectedPairs = new Set<string>();
+  const linkedFrpcTargets = new Set<string>();
   const linkFrpsToFrpc = (frpsId: string, targetGraphNodeId: string, status: NodeStatus, label: string, proxyType?: string) => {
     const pairKey = `${frpsId}->${targetGraphNodeId}`;
-    if (connectedPairs.has(pairKey)) return;
+    // 一个 frpc 只能有一个上游 frps：即使匹配结果异常也绝不画出两个 frps 指向同一个 frpc
+    if (connectedPairs.has(pairKey) || linkedFrpcTargets.has(targetGraphNodeId)) return;
     connectedPairs.add(pairKey);
+    linkedFrpcTargets.add(targetGraphNodeId);
     addEdge({
       id: `e-tun-${safeIdPart(frpsId)}-${safeIdPart(targetGraphNodeId)}`,
       source: `node-${frpsId}`,
@@ -551,7 +554,7 @@ export function buildTopologyGraph(db: DatabaseSync): TopologyGraph {
       graphIdByFrpcId.set(m.id, frpcGraphId);
     }
 
-    const alreadyLinked = Array.from(connectedPairs).some((k) => k.endsWith(`->${frpcGraphId}`));
+    const alreadyLinked = linkedFrpcTargets.has(frpcGraphId);
     if (!alreadyLinked && upstream) {
       const rel = b.proxies.length
         ? b.proxies
