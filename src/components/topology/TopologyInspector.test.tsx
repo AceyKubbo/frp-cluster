@@ -240,6 +240,99 @@ describe('TopologyInspector 隧道列表与节点刷新', () => {
     expect(screen.getByLabelText('管理端地址')).toHaveValue('http://frps.example.com:17400');
   });
 
+  it('未纳管 frpc 节点下名称含 frpc 的隧道也展示快捷纳管入口', async () => {
+    const frps = {
+      ...makeNodeDto(),
+      id: 'f1',
+      kind: 'frps',
+      name: 'frps-1',
+      endpoint: 'http://frps.example.com:7500',
+      serverAddr: 'frps.example.com',
+      serverPort: 7000,
+    } as NodeDto;
+    const frpsDetail = {
+      node: frps,
+      serverInfo: { bindPort: 7000 },
+      proxies: [],
+      visitors: [],
+      clients: [],
+      storeProxies: [],
+      capabilities: frps.capabilities,
+      configAvailable: true,
+      checkedAt: '2026-12-30T00:00:00Z',
+    } as unknown as NodeDetailDto;
+    mocks.get.mockImplementation((url: string) =>
+      Promise.resolve(url === '/nodes/f1' ? frpsDetail : null),
+    );
+    const discoveredGraph = {
+      ...graph,
+      nodes: [
+        {
+          id: 'node-f1',
+          kind: 'frps',
+          laneId: 'lane-default-pool',
+          clusterId: 'default-pool',
+          label: 'frps-1',
+          sublabel: 'bind :7000',
+          status: 'online',
+          managed: true,
+          refId: 'f1',
+          badges: [],
+          ports: [7000],
+          metrics: {},
+          metadata: { endpoint: 'http://frps.example.com:7500', bindPort: 7000 },
+        },
+        {
+          id: 'disc-f1-nas',
+          kind: 'frpc',
+          laneId: 'lane-default-pool',
+          clusterId: 'default-pool',
+          label: 'nas-frpc-client',
+          sublabel: '192.168.1.10',
+          status: 'online',
+          managed: false,
+          badges: ['未直管'],
+          ports: [35410],
+          metrics: { proxyOnline: 1, proxyTotal: 1 },
+          proxies: [
+            {
+              name: 'nas_frpc',
+              type: 'tcp',
+              status: 'online',
+              localAddr: '127.0.0.1:',
+              remoteAddr: ':35410',
+              curConns: 0,
+              todayTrafficIn: 0,
+              todayTrafficOut: 0,
+            },
+          ],
+          metadata: { clientID: 'nas-frpc-client', clientId: 'nas-frpc-client', upstreamNodeId: 'f1' },
+        },
+      ],
+      edges: [
+        { id: 'e-tun-f1-disc', source: 'node-f1', target: 'disc-f1-nas', label: '1 条隧道', status: 'online' },
+      ],
+    } as unknown as TopologyGraph;
+    render(
+      <TopologyInspector
+        selection={{ type: 'node', id: 'disc-f1-nas' }}
+        graph={discoveredGraph}
+        visibleEdges={discoveredGraph.edges}
+        nodesMap={new Map([['f1', frps]])}
+        chainFocus={false}
+        onToggleChainFocus={vi.fn()}
+        onSelectNode={vi.fn()}
+        onClearSelection={vi.fn()}
+        onRefreshTopology={mocks.onRefreshTopology}
+      />,
+    );
+
+    const adoptButtons = await screen.findAllByRole('button', { name: /纳管 frpc/ });
+    expect(adoptButtons).toHaveLength(1);
+    fireEvent.click(adoptButtons[0]);
+    expect(screen.getByLabelText('管理端地址')).toHaveValue('http://frps.example.com:35410');
+  });
+
   it('已纳管节点展示移除节点按钮并回调节点 ID', async () => {
     render(
       <TopologyInspector

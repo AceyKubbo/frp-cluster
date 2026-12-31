@@ -79,6 +79,7 @@ export function TopologyInspector({
   const canOperate = hasRole('operator');
 
   const [detail, setDetail] = useState<NodeDetailDto | null>(null);
+  const [upstreamFrpsDetail, setUpstreamFrpsDetail] = useState<NodeDetailDto | null>(null);
   const [manualAdoptInitial, setManualAdoptInitial] = useState<ManualAdoptInitial | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailTick, setDetailTick] = useState(0);
@@ -183,6 +184,27 @@ export function TopologyInspector({
     return undefined;
   }, [topoNode, graph]);
 
+  const upstreamFrpsRefId =
+    topoNode?.kind === 'frpc' && !topoNode.managed ? upstreamFrps?.refId || '' : '';
+
+  useEffect(() => {
+    if (!upstreamFrpsRefId) {
+      setUpstreamFrpsDetail(null);
+      return;
+    }
+    let cancelled = false;
+    get<NodeDetailDto>(`/nodes/${encodeURIComponent(upstreamFrpsRefId)}`)
+      .then((res) => {
+        if (!cancelled) setUpstreamFrpsDetail(res);
+      })
+      .catch(() => {
+        if (!cancelled) setUpstreamFrpsDetail(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [upstreamFrpsRefId]);
+
   if (!selection || !graph) return null;
 
   // Edge inspector
@@ -252,33 +274,53 @@ export function TopologyInspector({
   const viaLanAdopt = Boolean(adoptEndpoint && lanEndpointRaw && adoptEndpoint === lanEndpointRaw);
   const viaFrpsAdopt = Boolean(adoptEndpoint && !viaLanAdopt && (activeCandidate || topoNode.metadata?.viaFrps));
   const adoptNote = topoNode.metadata?.adoptNote ? String(topoNode.metadata.adoptNote) : '';
-  const frpsEndpoint = detail?.node.endpoint || managedNodeDto?.endpoint || String(topoNode.metadata?.endpoint || '');
-  const frpsServerAddr = detail?.node.serverAddr || managedNodeDto?.serverAddr || '';
+  const tunnelFrpsNode = topoNode.kind === 'frps' ? topoNode : topoNode.kind === 'frpc' ? upstreamFrps : undefined;
+  const tunnelFrpsDto = tunnelFrpsNode?.refId ? nodesMap.get(tunnelFrpsNode.refId) : undefined;
+  const tunnelFrpsDetail = topoNode.kind === 'frps' ? detail : upstreamFrpsDetail;
+  const frpsEndpoint =
+    tunnelFrpsDetail?.node.endpoint ||
+    tunnelFrpsDto?.endpoint ||
+    String(tunnelFrpsNode?.metadata?.endpoint || '');
+  const frpsServerAddr =
+    tunnelFrpsDetail?.node.serverAddr ||
+    tunnelFrpsDto?.serverAddr ||
+    '';
   const frpsServerPort =
-    Number(detail?.serverInfo?.bindPort ?? detail?.serverInfo?.bind_port ?? managedNodeDto?.serverPort ?? 7000) || 7000;
+    Number(
+      tunnelFrpsDetail?.serverInfo?.bindPort ??
+        tunnelFrpsDetail?.serverInfo?.bind_port ??
+        tunnelFrpsDto?.serverPort ??
+        tunnelFrpsNode?.metadata?.bindPort ??
+        7000,
+    ) || 7000;
 
   const tunnelAdoptCandidateFor = (p: ProxyDto): AdminEndpointCandidate | null => {
-    if (topoNode.kind !== 'frps') return null;
+    const allowed = topoNode.kind === 'frps' || (topoNode.kind === 'frpc' && !topoNode.managed);
+    if (!allowed || !tunnelFrpsNode) return null;
     return buildSuspectedFrpcTunnelCandidate({
       proxy: p,
       frpsEndpoint,
       frpsServerAddr,
-      serverInfo: detail?.serverInfo,
+      serverInfo: tunnelFrpsDetail?.serverInfo,
     });
   };
 
   const openTunnelAdoptModal = (p: ProxyDto, cand: AdminEndpointCandidate) => {
-    const cid = p.clientId || '';
+    const cid = p.clientId || metaClientId || '';
+    const name =
+      topoNode.kind === 'frpc'
+        ? metaClientId || topoNode.label
+        : cid || p.name || `frpc-${topoNode.label}`;
     setManualAdoptInitial({
       kind: 'frpc',
-      name: cid || p.name || `frpc-${topoNode.label}`,
+      name,
       clientId: cid,
       clusterId: topoNode.clusterId,
       endpoint: cand.endpoint,
       ...(cand.tlsSkipVerify !== undefined ? { tlsSkipVerify: cand.tlsSkipVerify } : {}),
       serverAddr: frpsServerAddr || cleanHostInput(frpsEndpoint),
       serverPort: frpsServerPort,
-      upstreamNodeId: topoNode.refId || null,
+      upstreamNodeId: tunnelFrpsNode?.refId || null,
       tags: ['拓扑发现', '隧道纳管'],
     });
   };
