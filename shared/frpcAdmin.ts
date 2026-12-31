@@ -235,6 +235,102 @@ export function buildFrpcLanEndpoint(
   return isValidAdminEndpointUrl(endpoint) ? endpoint : '';
 }
 
+interface FrpcCandidateContext {
+  webPort: number;
+  serverInfo: Record<string, unknown>;
+  vhostHTTPPort: number;
+  vhostHTTPSPort: number;
+  frpsHostUrl: string;
+}
+
+function buildCandidateContext(opts: {
+  frpsEndpoint: string;
+  frpsServerAddr?: string;
+  frpsHostOverride?: string;
+  serverInfo?: Record<string, unknown> | null;
+  webServerPort?: number;
+}): FrpcCandidateContext {
+  const webPort = toPort(opts.webServerPort) || DEFAULT_FRPC_WEB_SERVER_PORT;
+  const serverInfo = opts.serverInfo || {};
+  const vhostHTTPPort = Number(serverInfo.vhostHTTPPort ?? serverInfo.vhost_http_port ?? 0) || 0;
+  const vhostHTTPSPort = Number(serverInfo.vhostHTTPSPort ?? serverInfo.vhost_https_port ?? 0) || 0;
+  const frpsHost = resolveFrpsDialHost({
+    frpsEndpoint: opts.frpsEndpoint,
+    frpsServerAddr: opts.frpsServerAddr,
+    frpsHostOverride: opts.frpsHostOverride,
+  });
+  return {
+    webPort,
+    serverInfo,
+    vhostHTTPPort,
+    vhostHTTPSPort,
+    frpsHostUrl: formatHostForUrl(frpsHost),
+  };
+}
+
+function buildCandidateForProxy(
+  p: ProxyDto,
+  ctx: FrpcCandidateContext,
+  matchedBy: 'localPort' | 'name',
+): AdminEndpointCandidate | null {
+  const type = String(p.type || '').toLowerCase();
+  if (type !== 'tcp' && type !== 'http' && type !== 'https') return null;
+  if (isProxyDisabled(p)) return null;
+  const proxyName = String(p.name || '');
+  const localPort = extractLocalPort(p);
+  const proxyOnline = isProxyOnline(p);
+  let endpoint = '';
+  let source: AdminEndpointCandidate['source'] = 'frps-tcp-proxy';
+  let remotePort: number | undefined;
+  let domain: string | undefined;
+  let tlsSkipVerify: boolean | undefined;
+
+  if (type === 'tcp') {
+    remotePort = extractRemotePort(p) || undefined;
+    if (!remotePort) return null;
+    endpoint = `http://${ctx.frpsHostUrl}:${remotePort}`;
+    source = 'frps-tcp-proxy';
+  } else {
+    domain = extractDomain(p, ctx.serverInfo);
+    if (!domain) return null;
+    const domainUrl = formatHostForUrl(domain);
+    if (type === 'http') {
+      const portSuffix = ctx.vhostHTTPPort > 0 && ctx.vhostHTTPPort !== 80 ? `:${ctx.vhostHTTPPort}` : '';
+      endpoint = `http://${domainUrl}${portSuffix}`;
+      source = 'frps-http-proxy';
+    } else {
+      const portSuffix = ctx.vhostHTTPSPort > 0 && ctx.vhostHTTPSPort !== 443 ? `:${ctx.vhostHTTPSPort}` : '';
+      endpoint = `https://${domainUrl}${portSuffix}`;
+      source = 'frps-https-proxy';
+      tlsSkipVerify = false;
+    }
+  }
+
+  if (!isValidAdminEndpointUrl(endpoint)) return null;
+
+  const localDesc = localPort > 0 ? `本地 :${localPort}` : (matchedBy === 'name' ? '按名称识别' : '');
+  const targetDesc =
+    type === 'tcp'
+      ? `frps :${remotePort} → ${localDesc || 'webServer'}`
+      : `${domain}${type === 'http' && ctx.vhostHTTPPort > 0 && ctx.vhostHTTPPort !== 80 ? ':' + ctx.vhostHTTPPort : ''} → ${localDesc || 'webServer'}`;
+  const label = `${type.toUpperCase()} 隧道 ${proxyName}（${targetDesc}）${proxyOnline ? '' : ' · 隧道离线'}`;
+
+  return {
+    endpoint,
+    source,
+    viaFrps: true,
+    proxyName,
+    proxyType: type,
+    ...(localPort > 0 ? { localPort } : {}),
+    ...(remotePort ? { remotePort } : {}),
+    ...(domain ? { customDomains: [domain] } : {}),
+    proxyOnline,
+    matchedBy,
+    label,
+    ...(tlsSkipVerify !== undefined ? { tlsSkipVerify } : {}),
+  };
+}
+
 /**
  * 从该客户端上报到 frps 的代理中，识别可用于直连 frpc webServer 的管理隧道。
  * 只匹配 localPort == webServerPort（默认 7400）或明确命名为 frpc webServer 的管理隧道，
@@ -248,17 +344,7 @@ export function buildFrpcAdminCandidates(opts: {
   serverInfo?: Record<string, unknown> | null;
   webServerPort?: number;
 }): AdminEndpointCandidate[] {
-  const webPort = toPort(opts.webServerPort) || DEFAULT_FRPC_WEB_SERVER_PORT;
-  const serverInfo = opts.serverInfo || {};
-  const vhostHTTPPort = Number(serverInfo.vhostHTTPPort ?? serverInfo.vhost_http_port ?? 0) || 0;
-  const vhostHTTPSPort = Number(serverInfo.vhostHTTPSPort ?? serverInfo.vhost_https_port ?? 0) || 0;
-  const frpsHost = resolveFrpsDialHost({
-    frpsEndpoint: opts.frpsEndpoint,
-    frpsServerAddr: opts.frpsServerAddr,
-    frpsHostOverride: opts.frpsHostOverride,
-  });
-  const frpsHostUrl = formatHostForUrl(frpsHost);
-
+  const ctx = buildCandidateContext(opts);
   const scored: Array<{ c: AdminEndpointCandidate; score: number; order: number }> = [];
   let order = 0;
 
@@ -269,7 +355,7 @@ export function buildFrpcAdminCandidates(opts: {
     const proxyName = String(p.name || '');
 
     const localPort = extractLocalPort(p);
-    const portMatched = localPort > 0 && localPort === webPort;
+    const portMatched = localPort > 0 && localPort === ctx.webPort;
     let matchedBy: 'localPort' | 'name' | null = null;
 
     if (portMatched) {
@@ -282,66 +368,15 @@ export function buildFrpcAdminCandidates(opts: {
     }
     if (!matchedBy) continue;
 
-    const proxyOnline = isProxyOnline(p);
-    let endpoint = '';
-    let source: AdminEndpointCandidate['source'] = 'frps-tcp-proxy';
-    let remotePort: number | undefined;
-    let domain: string | undefined;
-    let tlsSkipVerify: boolean | undefined;
-
-    if (type === 'tcp') {
-      remotePort = extractRemotePort(p) || undefined;
-      if (!remotePort) continue;
-      endpoint = `http://${frpsHostUrl}:${remotePort}`;
-      source = 'frps-tcp-proxy';
-    } else {
-      domain = extractDomain(p, serverInfo);
-      if (!domain) continue;
-      const domainUrl = formatHostForUrl(domain);
-      if (type === 'http') {
-        const portSuffix = vhostHTTPPort > 0 && vhostHTTPPort !== 80 ? `:${vhostHTTPPort}` : '';
-        endpoint = `http://${domainUrl}${portSuffix}`;
-        source = 'frps-http-proxy';
-      } else {
-        const portSuffix = vhostHTTPSPort > 0 && vhostHTTPSPort !== 443 ? `:${vhostHTTPSPort}` : '';
-        endpoint = `https://${domainUrl}${portSuffix}`;
-        source = 'frps-https-proxy';
-        tlsSkipVerify = false;
-      }
-    }
-
-    if (!isValidAdminEndpointUrl(endpoint)) continue;
-
-    const localDesc = localPort > 0 ? `本地 :${localPort}` : (matchedBy === 'name' ? '按名称识别' : '');
-    const targetDesc =
-      type === 'tcp'
-        ? `frps :${remotePort} → ${localDesc || 'webServer'}`
-        : `${domain}${type === 'http' && vhostHTTPPort > 0 && vhostHTTPPort !== 80 ? ':' + vhostHTTPPort : ''} → ${localDesc || 'webServer'}`;
-    const label = `${type.toUpperCase()} 隧道 ${proxyName}（${targetDesc}）${proxyOnline ? '' : ' · 隧道离线'}`;
+    const candidate = buildCandidateForProxy(p, ctx, matchedBy);
+    if (!candidate) continue;
 
     let score = 0;
-    if (proxyOnline) score += 100;
+    if (candidate.proxyOnline) score += 100;
     if (matchedBy === 'localPort') score += 40;
     if (type === 'tcp') score += 20;
 
-    scored.push({
-      order: order++,
-      score,
-      c: {
-        endpoint,
-        source,
-        viaFrps: true,
-        proxyName,
-        proxyType: type,
-        ...(localPort > 0 ? { localPort } : {}),
-        ...(remotePort ? { remotePort } : {}),
-        ...(domain ? { customDomains: [domain] } : {}),
-        proxyOnline,
-        matchedBy,
-        label,
-        ...(tlsSkipVerify !== undefined ? { tlsSkipVerify } : {}),
-      },
-    });
+    scored.push({ order: order++, score, c: candidate });
   }
 
   scored.sort((a, b) => b.score - a.score || a.order - b.order);
@@ -354,6 +389,30 @@ export function buildFrpcAdminCandidates(opts: {
     if (out.length >= 8) break;
   }
   return out;
+}
+
+/**
+ * 快捷纳管入口：识别单条 tcp/http/https 隧道是否为疑似 frpc 管理端。
+ * 与自动发现不同，这里按需求放宽为「本地端口为 frpc webServer 端口（默认 7400）或隧道名称包含 frpc」。
+ */
+export function buildSuspectedFrpcTunnelCandidate(opts: {
+  proxy: ProxyDto;
+  frpsEndpoint: string;
+  frpsServerAddr?: string;
+  frpsHostOverride?: string;
+  serverInfo?: Record<string, unknown> | null;
+  webServerPort?: number;
+}): AdminEndpointCandidate | null {
+  const p = opts.proxy;
+  const type = String(p.type || '').toLowerCase();
+  if (type !== 'tcp' && type !== 'http' && type !== 'https') return null;
+  if (isProxyDisabled(p)) return null;
+  const ctx = buildCandidateContext(opts);
+  const localPort = extractLocalPort(p);
+  const portMatched = localPort > 0 && localPort === ctx.webPort;
+  const nameMatched = /frpc/i.test(String(p.name || ''));
+  if (!portMatched && !nameMatched) return null;
+  return buildCandidateForProxy(p, ctx, portMatched ? 'localPort' : 'name');
 }
 
 /**

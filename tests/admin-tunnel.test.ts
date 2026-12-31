@@ -4,6 +4,7 @@ import type { ClientInfoDto, ProxyDto } from '../shared/types';
 import {
   buildFrpcAdminCandidates,
   buildFrpcLanEndpoint,
+  buildSuspectedFrpcTunnelCandidate,
   findManagedFrpcForClient,
   isLanHost,
   matchClientProxies,
@@ -213,6 +214,51 @@ test('SSRF 元数据防护：拒绝把云元数据地址作为推荐管理入口
   });
   // frpsHost 覆盖与 endpoint 均被拦截回退 127.0.0.1；evil-http 元数据域名被拦截
   assert.ok(cands.every((c) => !c.endpoint.includes('169.254.169.254') && !c.endpoint.includes('metadata.google.internal')));
+});
+
+test('疑似 frpc 隧道快捷纳管：tcp/http/https 本地端口 7400 或名称含 frpc 时给出候选', () => {
+  const byName = buildSuspectedFrpcTunnelCandidate({
+    proxy: tcpProxy({ name: 'my-frpc', localPort: 19000, remotePort: 29000 }),
+    frpsEndpoint: 'http://frps.example.com:7500',
+  });
+  assert.equal(byName?.endpoint, 'http://frps.example.com:29000');
+  assert.equal(byName?.matchedBy, 'name');
+
+  const byPort = buildSuspectedFrpcTunnelCandidate({
+    proxy: tcpProxy({ name: 'random', localPort: 7400, remotePort: 17400 }),
+    frpsEndpoint: 'http://frps.example.com:7500',
+  });
+  assert.equal(byPort?.endpoint, 'http://frps.example.com:17400');
+  assert.equal(byPort?.matchedBy, 'localPort');
+
+  const http = buildSuspectedFrpcTunnelCandidate({
+    proxy: tcpProxy({ name: 'anything', type: 'http', localPort: 7400, remotePort: undefined, remoteAddr: 'admin.example.com', customDomains: ['admin.example.com'] }),
+    frpsEndpoint: 'http://frps.example.com:7500',
+    serverInfo: { vhostHTTPPort: 8080 },
+  });
+  assert.equal(http?.endpoint, 'http://admin.example.com:8080');
+
+  const https = buildSuspectedFrpcTunnelCandidate({
+    proxy: tcpProxy({ name: 'frpc-web', type: 'https', localPort: 8443, remotePort: undefined, remoteAddr: 'secure.example.com', customDomains: ['secure.example.com'] }),
+    frpsEndpoint: 'http://frps.example.com:7500',
+    serverInfo: { vhostHTTPSPort: 8443 },
+  });
+  assert.equal(https?.endpoint, 'https://secure.example.com:8443');
+  assert.equal(https?.tlsSkipVerify, false);
+
+  // 普通隧道与非 tcp/http/https 协议不提供快捷入口
+  assert.equal(
+    buildSuspectedFrpcTunnelCandidate({ proxy: tcpProxy({ name: 'ssh', localPort: 22, remotePort: 20022 }), frpsEndpoint: 'http://frps.example.com:7500' }),
+    null,
+  );
+  assert.equal(
+    buildSuspectedFrpcTunnelCandidate({ proxy: tcpProxy({ name: 'frpc-secret', type: 'stcp', localPort: 7400, remotePort: undefined }), frpsEndpoint: 'http://frps.example.com:7500' }),
+    null,
+  );
+  assert.equal(
+    buildSuspectedFrpcTunnelCandidate({ proxy: tcpProxy({ name: 'frpc', type: 'udp', localPort: 7400, remotePort: 17400 }), frpsEndpoint: 'http://frps.example.com:7500' }),
+    null,
+  );
 });
 
 test('matchClientProxies 不串用同 user 下属于其它 clientId 的隧道；findManagedFrpcForClient 支持 endpoint 反查已纳管', () => {

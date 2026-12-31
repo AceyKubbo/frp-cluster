@@ -173,6 +173,73 @@ describe('TopologyInspector 隧道列表与节点刷新', () => {
     expect(mocks.onRefreshTopology).toHaveBeenCalledTimes(1);
   });
 
+  it('frps 隧道列表中疑似 frpc 的 tcp/http/https 隧道右侧展示快捷纳管入口', async () => {
+    const frps = {
+      ...makeNodeDto(),
+      id: 'f1',
+      kind: 'frps',
+      name: 'frps-1',
+      endpoint: 'http://frps.example.com:7500',
+      serverAddr: 'frps.example.com',
+      serverPort: 7000,
+    } as NodeDto;
+    const baseProxy = { status: 'online', curConns: 0, todayTrafficIn: 0, todayTrafficOut: 0 };
+    const detail = {
+      node: frps,
+      serverInfo: { bindPort: 7000, vhostHTTPPort: 8080 },
+      proxies: [
+        { ...baseProxy, name: 'frpc-admin', type: 'tcp', localAddr: '127.0.0.1:7400', remoteAddr: ':17400', localPort: 7400, remotePort: 17400, clientId: 'cid-1' },
+        { ...baseProxy, name: 'office-frpc-web', type: 'http', localAddr: '127.0.0.1:9000', remoteAddr: 'frpc.example.com', customDomains: ['frpc.example.com'] },
+        { ...baseProxy, name: 'ssh', type: 'tcp', localAddr: '127.0.0.1:22', remoteAddr: ':20022', localPort: 22, remotePort: 20022 },
+      ],
+      visitors: [],
+      clients: [],
+      storeProxies: [],
+      capabilities: frps.capabilities,
+      configAvailable: true,
+      checkedAt: '2026-12-30T00:00:00Z',
+    } as unknown as NodeDetailDto;
+    mocks.get.mockResolvedValue(detail);
+    const frpsGraph = {
+      ...graph,
+      nodes: [
+        {
+          id: 'node-f1',
+          kind: 'frps',
+          laneId: 'lane-default-pool',
+          clusterId: 'default-pool',
+          label: 'frps-1',
+          sublabel: 'bind :7000',
+          status: 'online',
+          managed: true,
+          refId: 'f1',
+          badges: [],
+          ports: [7000],
+          metrics: {},
+          metadata: { endpoint: 'http://frps.example.com:7500' },
+        },
+      ],
+    } as unknown as TopologyGraph;
+    render(
+      <TopologyInspector
+        selection={{ type: 'node', id: 'node-f1' }}
+        graph={frpsGraph}
+        visibleEdges={[]}
+        nodesMap={new Map([['f1', frps]])}
+        chainFocus={false}
+        onToggleChainFocus={vi.fn()}
+        onSelectNode={vi.fn()}
+        onClearSelection={vi.fn()}
+        onRefreshTopology={mocks.onRefreshTopology}
+      />,
+    );
+
+    const adoptButtons = await screen.findAllByRole('button', { name: /纳管 frpc/ });
+    expect(adoptButtons).toHaveLength(2);
+    fireEvent.click(adoptButtons[0]);
+    expect(screen.getByLabelText('管理端地址')).toHaveValue('http://frps.example.com:17400');
+  });
+
   it('已纳管节点展示移除节点按钮并回调节点 ID', async () => {
     render(
       <TopologyInspector

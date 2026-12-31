@@ -24,6 +24,7 @@ import {
   KeyRound,
   Eye,
   EyeOff,
+  Cable,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -37,6 +38,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import type {
+  AdminEndpointCandidate,
   ConfigBackupDto,
   MetricPoint,
   NodeCapabilities,
@@ -45,6 +47,7 @@ import type {
   ProxyDto,
   VisitorDto,
 } from '../../../shared/types';
+import { buildSuspectedFrpcTunnelCandidate, cleanHostInput } from '../../../shared/frpcAdmin';
 import { get, post, put, del } from '../../api/client';
 import {
   Drawer,
@@ -65,6 +68,7 @@ import {
 import { ProxyEditorModal, isSecretType } from './ProxyEditorModal';
 import { VisitorEditorModal } from './VisitorEditorModal';
 import { DiscoverClientsModal } from './DiscoverClientsModal';
+import { ManualAdoptModal, type ManualAdoptInitial } from '../topology/ManualAdoptModal';
 import { useAuth, useToast, useUI } from '../../context/AppContext';
 import {
   errMsg,
@@ -182,6 +186,7 @@ export function NodeDetailDrawer({
 
   // discover & confirm dialogs
   const [discoverOpen, setDiscoverOpen] = useState(false);
+  const [tunnelAdoptInitial, setTunnelAdoptInitial] = useState<ManualAdoptInitial | null>(null);
   const [confirmCfg, setConfirmCfg] = useState<{ mode: 'save' | 'reload' | 'restart' } | null>(null);
   const [confirmAction, setConfirmAction] = useState<'restart' | 'stop' | 'clearOffline' | 'reload' | 'deleteNode' | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<ConfigBackupDto | null>(null);
@@ -404,6 +409,24 @@ export function NodeDetailDrawer({
       return true;
     });
   }, [detail?.visitors, visitorType, visitorQ]);
+
+  const openTunnelAdopt = (p: ProxyDto, cand: AdminEndpointCandidate) => {
+    if (!node) return;
+    const cid = p.clientId || '';
+    const bindPort = Number(detail?.serverInfo?.bindPort ?? detail?.serverInfo?.bind_port ?? node.serverPort ?? 7000) || 7000;
+    setTunnelAdoptInitial({
+      kind: 'frpc',
+      name: cid || p.name || `frpc-${node.name}`,
+      clientId: cid,
+      clusterId: node.clusterId,
+      endpoint: cand.endpoint,
+      ...(cand.tlsSkipVerify !== undefined ? { tlsSkipVerify: cand.tlsSkipVerify } : {}),
+      serverAddr: node.serverAddr || cleanHostInput(node.endpoint),
+      serverPort: bindPort,
+      upstreamNodeId: node.id,
+      tags: ['隧道纳管'],
+    });
+  };
 
   const openVisitorForProxy = (p: ProxyDto) => {
     let serverName = p.name;
@@ -765,6 +788,15 @@ export function NodeDetailDrawer({
                         const isStore = node.kind === 'frpc' && p.source === 'store';
                         const isSecret = isSecretType(p.type);
                         const errInfo = p.err || (p.status === 'start error' ? '启动失败' : '');
+                        const tunnelCand =
+                          isFrps && node
+                            ? buildSuspectedFrpcTunnelCandidate({
+                                proxy: p,
+                                frpsEndpoint: node.endpoint,
+                                frpsServerAddr: node.serverAddr,
+                                serverInfo: detail?.serverInfo,
+                              })
+                            : null;
                         return (
                           <tr key={`${p.type}-${p.name}`}>
                             <td>
@@ -810,6 +842,15 @@ export function NodeDetailDrawer({
                                     </button>
                                   )}
                                 </div>
+                              ) : tunnelCand && canOperate ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-xs"
+                                  title={`快捷纳管 frpc：${tunnelCand.label}`}
+                                  onClick={() => openTunnelAdopt(p, tunnelCand)}
+                                >
+                                  <Cable size={12} /> 纳管 frpc
+                                </button>
                               ) : (
                                 <span className="text-xs text-muted" title={node.kind === 'frps' ? 'frps 端代理为服务端聚合视图' : undefined}>{isFrps ? '服务端只读' : '只读'}</span>
                               )}
@@ -1236,6 +1277,17 @@ export function NodeDetailDrawer({
 
       {discoverOpen && node && (
         <DiscoverClientsModal defaultFrpsId={node.id} onClose={() => setDiscoverOpen(false)} onDone={() => notifyChanged()} />
+      )}
+
+      {tunnelAdoptInitial && (
+        <ManualAdoptModal
+          initial={tunnelAdoptInitial}
+          onClose={() => setTunnelAdoptInitial(null)}
+          onDone={() => {
+            toast.success('客户端纳管完成，正在刷新节点数据');
+            notifyChanged();
+          }}
+        />
       )}
 
       {deleteProxyTarget && (

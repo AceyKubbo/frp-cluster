@@ -16,7 +16,8 @@ import {
   AlertTriangle,
   GitBranch,
 } from 'lucide-react';
-import type { AdminEndpointCandidate, NodeDetailDto, NodeDto, TopologyEdge, TopologyGraph, TopologyNode } from '../../../shared/types';
+import type { AdminEndpointCandidate, NodeDetailDto, NodeDto, ProxyDto, TopologyEdge, TopologyGraph, TopologyNode } from '../../../shared/types';
+import { buildSuspectedFrpcTunnelCandidate, cleanHostInput } from '../../../shared/frpcAdmin';
 import { get, post } from '../../api/client';
 import { Badge, StatusBadge, StatusDot, ProgressBar, CopyButton, EmptyState, Spinner, ConfirmDialog } from '../ui';
 import { ProxyEditorModal, isSecretType } from '../nodes/ProxyEditorModal';
@@ -251,6 +252,36 @@ export function TopologyInspector({
   const viaLanAdopt = Boolean(adoptEndpoint && lanEndpointRaw && adoptEndpoint === lanEndpointRaw);
   const viaFrpsAdopt = Boolean(adoptEndpoint && !viaLanAdopt && (activeCandidate || topoNode.metadata?.viaFrps));
   const adoptNote = topoNode.metadata?.adoptNote ? String(topoNode.metadata.adoptNote) : '';
+  const frpsEndpoint = detail?.node.endpoint || managedNodeDto?.endpoint || String(topoNode.metadata?.endpoint || '');
+  const frpsServerAddr = detail?.node.serverAddr || managedNodeDto?.serverAddr || '';
+  const frpsServerPort =
+    Number(detail?.serverInfo?.bindPort ?? detail?.serverInfo?.bind_port ?? managedNodeDto?.serverPort ?? 7000) || 7000;
+
+  const tunnelAdoptCandidateFor = (p: ProxyDto): AdminEndpointCandidate | null => {
+    if (topoNode.kind !== 'frps') return null;
+    return buildSuspectedFrpcTunnelCandidate({
+      proxy: p,
+      frpsEndpoint,
+      frpsServerAddr,
+      serverInfo: detail?.serverInfo,
+    });
+  };
+
+  const openTunnelAdoptModal = (p: ProxyDto, cand: AdminEndpointCandidate) => {
+    const cid = p.clientId || '';
+    setManualAdoptInitial({
+      kind: 'frpc',
+      name: cid || p.name || `frpc-${topoNode.label}`,
+      clientId: cid,
+      clusterId: topoNode.clusterId,
+      endpoint: cand.endpoint,
+      ...(cand.tlsSkipVerify !== undefined ? { tlsSkipVerify: cand.tlsSkipVerify } : {}),
+      serverAddr: frpsServerAddr || cleanHostInput(frpsEndpoint),
+      serverPort: frpsServerPort,
+      upstreamNodeId: topoNode.refId || null,
+      tags: ['拓扑发现', '隧道纳管'],
+    });
+  };
 
   const openAdoptModal = () => {
     let upstreamHost = '';
@@ -492,18 +523,31 @@ export function TopologyInspector({
                 </div>
               ) : (
                 <div className="insp-proxy-list mt-8">
-                  {proxyPreview.map((p) => (
-                    <div key={`${p.type}-${p.name}`} className="insp-proxy-item">
-                      <div className="insp-proxy-top">
-                        <span className="insp-proxy-name" title={p.name}>{p.name}</span>
-                        <Badge variant="blue" mono>{p.type}</Badge>
-                        <StatusDot status={p.status} size={7} />
+                  {proxyPreview.map((p) => {
+                    const tunnelCand = tunnelAdoptCandidateFor(p);
+                    return (
+                      <div key={`${p.type}-${p.name}`} className="insp-proxy-item">
+                        <div className="insp-proxy-top">
+                          <span className="insp-proxy-name" title={p.name}>{p.name}</span>
+                          <Badge variant="blue" mono>{p.type}</Badge>
+                          <StatusDot status={p.status} size={7} />
+                          {tunnelCand && canOperate && (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-xs insp-proxy-adopt"
+                              title={`快捷纳管 frpc：${tunnelCand.label}`}
+                              onClick={() => openTunnelAdoptModal(p, tunnelCand)}
+                            >
+                              <Cable size={11} /> 纳管 frpc
+                            </button>
+                          )}
+                        </div>
+                        <div className="insp-proxy-addr mono" title={`${p.localAddr} -> ${p.remoteAddr}`}>
+                          {p.localAddr || '-'} → {p.customDomains?.length ? p.customDomains[0] : p.remoteAddr || (isSecretType(p.type) ? '加密共享（需 Visitor）' : '-')}
+                        </div>
                       </div>
-                      <div className="insp-proxy-addr mono" title={`${p.localAddr} -> ${p.remoteAddr}`}>
-                        {p.localAddr || '-'} → {p.customDomains?.length ? p.customDomains[0] : p.remoteAddr || (isSecretType(p.type) ? '加密共享（需 Visitor）' : '-')}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

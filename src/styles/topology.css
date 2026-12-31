@@ -853,6 +853,13 @@ html[data-theme="light"] .topology-stage::after {
   border-radius: 7px;
   padding: 7px 9px;
 }
+.insp-proxy-adopt {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  gap: 3px;
+}
 .insp-proxy-top {
   display: flex;
   align-items: center;
