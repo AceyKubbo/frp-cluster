@@ -365,10 +365,9 @@ jobs:
           ls -lh
 
       - name: Create GitHub Release and upload files
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3.1.1
         with:
           tag_name: ${{ needs.version.outputs.release_tag }}
-          target_commitish: ${{ github.sha }}
           name: FrpCluster ${{ needs.version.outputs.release_tag }}
           generate_release_notes: true
           draft: false
