@@ -2,6 +2,11 @@ name: Build Desktop
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      # 版本号变更（src-tauri/tauri.conf.json 中的 version）时自动构建并发布 Release
+      - 'src-tauri/tauri.conf.json'
     tags:
       - 'v*'
   pull_request:
@@ -23,8 +28,98 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  version:
+    name: 检测版本变化
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      should_build: ${{ steps.detect.outputs.should_build }}
+      version: ${{ steps.detect.outputs.version }}
+      release_tag: ${{ steps.detect.outputs.release_tag }}
+      prerelease: ${{ steps.detect.outputs.prerelease }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve build version and release tag
+        id: detect
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+
+          BASE_VERSION="$(jq -r '.version' src-tauri/tauri.conf.json)"
+          APP_VERSION="$BASE_VERSION"
+          SHOULD_BUILD="true"
+          RELEASE_TAG=""
+
+          if [[ "$EVENT_NAME" == "push" && "$REF" == "refs/heads/main" ]]; then
+            # 仅当 src-tauri/tauri.conf.json 的 version 相对上一次提交发生变化时才构建
+            PREV_VERSION=""
+            if [[ -n "${BEFORE_SHA:-}" && ! "$BEFORE_SHA" =~ ^0+$ ]]; then
+              if git cat-file -e "${BEFORE_SHA}:src-tauri/tauri.conf.json" 2>/dev/null; then
+                PREV_VERSION="$(git show "${BEFORE_SHA}:src-tauri/tauri.conf.json" | jq -r '.version')"
+              fi
+            elif git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+              PREV_VERSION="$(git show HEAD^:src-tauri/tauri.conf.json | jq -r '.version')"
+            fi
+
+            if [[ "$BASE_VERSION" == "$PREV_VERSION" ]]; then
+              echo "版本号未变化（${BASE_VERSION}），跳过构建"
+              SHOULD_BUILD="false"
+            else
+              echo "检测到版本号变化：${PREV_VERSION:-<无>} -> ${BASE_VERSION}"
+              RELEASE_TAG="v${BASE_VERSION}"
+            fi
+          elif [[ "$REF" == refs/tags/v* ]]; then
+            APP_VERSION="${REF_NAME#v}"
+            RELEASE_TAG="${REF_NAME}"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" && -n "${INPUT_RELEASE_TAG:-}" ]]; then
+            RAW_TAG="${INPUT_RELEASE_TAG#refs/tags/}"
+            APP_VERSION="${RAW_TAG#v}"
+            if [[ "$RAW_TAG" != v* ]]; then
+              RAW_TAG="v${RAW_TAG}"
+            fi
+            RELEASE_TAG="$RAW_TAG"
+          fi
+
+          if [[ "$SHOULD_BUILD" == "true" && ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::无法解析有效的语义化版本号: '${APP_VERSION}'（期望形如 1.0.0）"
+            exit 1
+          fi
+
+          if [[ -n "$RELEASE_TAG" ]] && ! git check-ref-format "refs/tags/${RELEASE_TAG}"; then
+            echo "::error::无效的 Git 标签名: '${RELEASE_TAG}'"
+            exit 1
+          fi
+
+          PRERELEASE="false"
+          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+
+          {
+            echo "should_build=${SHOULD_BUILD}"
+            echo "version=${APP_VERSION}"
+            echo "release_tag=${RELEASE_TAG}"
+            echo "prerelease=${PRERELEASE}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Resolved app version: ${APP_VERSION}"
+          echo "Should build: ${SHOULD_BUILD}"
+          echo "Release tag: ${RELEASE_TAG:-<none>}"
+
   check:
     name: 编译与前端检查
+    needs: version
+    if: needs.version.outputs.should_build == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -80,8 +175,8 @@ jobs:
 
   build:
     name: 打包 ${{ matrix.name }}
-    needs: check
-    if: ${{ github.event_name != 'pull_request' }}
+    needs: [version, check]
+    if: needs.version.outputs.should_build == 'true' && github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -141,30 +236,14 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile --no-progress
 
-      - name: Resolve build version
+      - name: Prepare Tauri version override
         shell: bash
         env:
-          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          APP_VERSION: ${{ needs.version.outputs.version }}
         run: |
           set -euo pipefail
-          BASE_VERSION="$(jq -r '.version' src-tauri/tauri.conf.json)"
-          APP_VERSION="$BASE_VERSION"
-
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            APP_VERSION="${GITHUB_REF_NAME#v}"
-          elif [[ -n "${INPUT_RELEASE_TAG:-}" ]]; then
-            RAW_TAG="${INPUT_RELEASE_TAG#refs/tags/}"
-            APP_VERSION="${RAW_TAG#v}"
-          fi
-
-          if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::无法解析有效的语义化版本号: '${APP_VERSION}'（期望形如 1.0.0）"
-            exit 1
-          fi
-
           # 通过临时配置文件覆盖版本号，避免污染仓库内已跟踪文件与 Cargo.lock
-          jq -n --arg v "$APP_VERSION" '{version: $v}' > tauri.version.ci.json
-          echo "APP_VERSION=${APP_VERSION}" >> "$GITHUB_ENV"
+          printf '{"version":"%s"}\n' "$APP_VERSION" > tauri.version.ci.json
           echo "Resolved app version: ${APP_VERSION}"
 
       - name: Build Tauri desktop app
@@ -179,6 +258,8 @@ jobs:
 
       - name: Stage release assets
         shell: bash
+        env:
+          APP_VERSION: ${{ needs.version.outputs.version }}
         run: |
           set -euo pipefail
           mkdir -p release-assets
@@ -229,8 +310,8 @@ jobs:
 
   release:
     name: 发布 GitHub Release
-    needs: [check, build]
-    if: ${{ github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')) }}
+    needs: [version, check, build]
+    if: needs.version.outputs.should_build == 'true' && github.event_name != 'pull_request' && needs.version.outputs.release_tag != ''
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     permissions:
@@ -256,44 +337,15 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           ls -lh
 
-      - name: Resolve release tag
-        id: meta
-        shell: bash
-        env:
-          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            TAG="${GITHUB_REF_NAME}"
-          else
-            RAW="${INPUT_RELEASE_TAG#refs/tags/}"
-            if [[ "$RAW" != v* ]]; then
-              RAW="v${RAW}"
-            fi
-            TAG="$RAW"
-          fi
-
-          if ! git check-ref-format "refs/tags/${TAG}"; then
-            echo "::error::无效的 Git 标签名: '${TAG}'"
-            exit 1
-          fi
-
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          if [[ "$TAG" == *-* ]]; then
-            echo "prerelease=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "prerelease=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Create GitHub Release and upload files
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
+          tag_name: ${{ needs.version.outputs.release_tag }}
           target_commitish: ${{ github.sha }}
-          name: FrpCluster ${{ steps.meta.outputs.tag }}
+          name: FrpCluster ${{ needs.version.outputs.release_tag }}
           generate_release_notes: true
           draft: false
-          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
           overwrite_files: true
           fail_on_unmatched_files: true
           files: release-assets/*

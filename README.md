@@ -64,7 +64,7 @@ cargo check --workspace --locked
 cargo test --workspace --locked
 ```
 
-指定打包格式：`bun ./node_modules/@tauri-apps/cli/tauri.js build --bundles nsis|dmg|deb,appimage`。推送 `v*` 标签会自动触发跨平台打包并创建 GitHub Release。
+指定打包格式：`bun ./node_modules/@tauri-apps/cli/tauri.js build --bundles nsis|dmg|deb,appimage`。推送 `v*` 标签，或在 `main` 分支修改 `src-tauri/tauri.conf.json` 中的版本号，都会自动触发跨平台打包并创建对应版本的 GitHub Release（`v<版本号>`）。
 
 ## 首次启动与接入
 
