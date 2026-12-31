@@ -186,12 +186,15 @@ jobs:
           - name: windows-x64
             os: windows-latest
             bundles: nsis
+          # GitHub 托管 Apple Silicon (arm64)  runner 经常排队超时，统一使用 Intel runner 交叉编译两个架构
           - name: macos-arm64
-            os: macos-15
+            os: macos-15-intel
             bundles: dmg
+            target: aarch64-apple-darwin
           - name: macos-x64
             os: macos-15-intel
             bundles: dmg
+            target: x86_64-apple-darwin
           - name: linux-x64
             os: ubuntu-22.04
             bundles: deb,appimage
@@ -227,6 +230,13 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Add macOS Rust targets
+        if: ${{ runner.os == 'macOS' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
@@ -248,21 +258,34 @@ jobs:
 
       - name: Build Tauri desktop app
         shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
+          target_args=()
+          if [[ -n "${MATRIX_TARGET:-}" ]]; then
+            target_args+=(--target "$MATRIX_TARGET")
+          fi
           bun ./node_modules/@tauri-apps/cli/tauri.js build \
             --ci \
             --bundles "${{ matrix.bundles }}" \
             --config tauri.version.ci.json \
+            "${target_args[@]}" \
             -- --locked
 
       - name: Stage release assets
         shell: bash
         env:
           APP_VERSION: ${{ needs.version.outputs.version }}
+          MATRIX_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
           mkdir -p release-assets
+
+          BUNDLE_DIR="target/release/bundle"
+          if [[ -n "${MATRIX_TARGET:-}" ]]; then
+            BUNDLE_DIR="target/${MATRIX_TARGET}/release/bundle"
+          fi
 
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
             shopt -s nullglob
@@ -277,9 +300,9 @@ jobs:
               "release-assets/FrpCluster_${APP_VERSION}_windows-x64-portable.exe"
           elif [[ "${RUNNER_OS}" == "macOS" ]]; then
             shopt -s nullglob
-            dmg_files=(target/release/bundle/dmg/*.dmg)
+            dmg_files=("${BUNDLE_DIR}"/dmg/*.dmg)
             if (( ${#dmg_files[@]} == 0 )); then
-              echo "::error::未找到 macOS DMG 安装包 (target/release/bundle/dmg/*.dmg)"
+              echo "::error::未找到 macOS DMG 安装包 (${BUNDLE_DIR}/dmg/*.dmg)"
               exit 1
             fi
             cp "${dmg_files[@]}" release-assets/
